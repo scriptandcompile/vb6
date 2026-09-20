@@ -1156,11 +1156,12 @@ mod tests {
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-label"));
         assert!(html.contains("Hello"));
-        // Default VB6 label has NonWrapping word wrap and a border by default.
+        // Default VB6 label has NonWrapping word wrap (mapped to normal, zeroed by diff) and a border by default.
         // Font properties are inline because VB6 properties include default font.
+        // white-space: normal is zeroed by diff_against since it matches the default
         assert!(
-            html.contains("white-space: nowrap") && html.contains("border:"),
-            "Label at VB6 defaults should have nowrap and border, got: {html}"
+            !html.contains("white-space:") && html.contains("border:"),
+            "Label at VB6 defaults should have zeroed white-space and border, got: {html}"
         );
     }
 

@@ -294,7 +294,7 @@ impl LayoutStyle {
         let _ = config;
         LayoutStyle {
             color: Some(color_to_css(&VB_WINDOW_TEXT)),
-            white_space: Some("pre-wrap".to_string()),
+            white_space: Some("normal".to_string()),
             text_align: Some("left".to_string()),
             box_shadow: Some(THREE_D_BOX_SHADOW.to_string()),
             ..LayoutStyle::default()
@@ -772,8 +772,8 @@ mod tests {
         let defaults = LayoutStyle::default_label(&config);
         assert!(defaults.background_color.is_none()); // Transparent by default
         assert!(defaults.color.is_some());
-        // word wrap → pre-wrap by default
-        assert_eq!(defaults.white_space, Some("pre-wrap".to_string()));
+        // word wrap → normal by default
+        assert_eq!(defaults.white_space, Some("normal".to_string()));
         assert!(defaults.box_shadow.is_some());
     }
 
