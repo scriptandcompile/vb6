@@ -409,6 +409,12 @@ impl Color {
     /// # }
     /// ```
     pub fn from_hex(input: &str) -> Result<Color, ErrorKind> {
+        const EXPECTED_LENGTH: usize = 11;
+
+        if input.len() != EXPECTED_LENGTH {
+            return Err(ErrorKind::Form(FormError::HexColorParseError));
+        }
+
         let kind_ascii = &input[2..4];
 
         let kind = u8::from_str_radix(kind_ascii, 16)
@@ -435,5 +441,104 @@ impl Color {
             .map_err(|_| ErrorKind::Form(FormError::HexColorParseError))?;
 
         Ok(Color::new(red, green, blue))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn from_hex_valid_rgb() {
+        let color = Color::from_hex("&H00FF0000&").expect("should parse");
+        assert_eq!(color, Color::RGB { red: 0x00, green: 0x00, blue: 0xFF });
+    }
+
+    #[test]
+    fn from_hex_valid_rgb_all_components() {
+        let color = Color::from_hex("&H00BBCCFF&").expect("should parse");
+        assert_eq!(color, Color::RGB { red: 0xFF, green: 0xCC, blue: 0xBB });
+    }
+
+    #[test]
+    fn from_hex_valid_system() {
+        let color = Color::from_hex("&H80000000&").expect("should parse");
+        assert_eq!(color, Color::System { index: 0x00 });
+    }
+
+    #[test]
+    fn from_hex_valid_system_with_index() {
+        let color = Color::from_hex("&H8000000F&").expect("should parse");
+        assert_eq!(color, Color::System { index: 0x0F });
+    }
+
+    #[test]
+    fn from_hex_too_short_empty() {
+        let result = Color::from_hex("");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_too_short_partial() {
+        let result = Color::from_hex("&H");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_too_short_truncated() {
+        let result = Color::from_hex("&H00FF00");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_too_long() {
+        let result = Color::from_hex("&H00FF000000&");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_invalid_kind_bytes() {
+        let result = Color::from_hex("&H0XFF0000&");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_invalid_rgb_component() {
+        let result = Color::from_hex("&H00GGCCFF&");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_invalid_kind_value_nonzero_non80() {
+        let result = Color::from_hex("&H01FF0000&");
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn from_hex_black() {
+        let color = Color::from_hex("&H00000000&").expect("should parse");
+        assert_eq!(color, Color::RGB { red: 0x00, green: 0x00, blue: 0x00 });
+    }
+
+    #[test]
+    fn from_hex_white() {
+        let color = Color::from_hex("&H00FFFFFF&").expect("should parse");
+        assert_eq!(color, Color::RGB { red: 0xFF, green: 0xFF, blue: 0xFF });
+    }
+
+    #[test]
+    fn roundtrip_rgb() {
+        let original = Color::RGB { red: 0xAB, green: 0xCD, blue: 0xEF };
+        let vb_string = original.to_vb_string();
+        let parsed = Color::from_hex(&vb_string).expect("should parse");
+        assert_eq!(original, parsed);
+    }
+
+    #[test]
+    fn roundtrip_system() {
+        let original = Color::System { index: 0x0A };
+        let vb_string = original.to_vb_string();
+        let parsed = Color::from_hex(&vb_string).expect("should parse");
+        assert_eq!(original, parsed);
     }
 }
