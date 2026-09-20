@@ -431,7 +431,7 @@ fn button_style() -> String {
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
-  border: 1px solid var(--vb6-button-border);
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
   padding: 2px 8px;
   cursor: default;"#
         .to_string()
@@ -857,7 +857,7 @@ mod tests {
     fn button_style_uses_button_colors() {
         let css = scoped_css();
         assert!(css.contains("background-color: var(--vb6-button-bg)"));
-        assert!(css.contains("border: 1px solid var(--vb6-button-border)"));
+        assert!(css.contains("box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white"));
     }
 
     #[test]
