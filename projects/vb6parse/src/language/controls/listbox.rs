@@ -317,6 +317,26 @@ impl From<Properties> for ListBoxProperties {
             prop.get_i32("WhatsThisHelpID", list_box_prop.whats_this_help_id);
         list_box_prop.width = prop.get_i32("Width", list_box_prop.width);
 
+        if let Some(ref mut font) = list_box_prop.font {
+            if let Some(name) = prop.get("FontName") {
+                font.name.clone_from(name);
+            }
+            if let Some(size) = prop.get("FontSize")
+                && let Ok(s) = size.parse::<f32>()
+            {
+                font.size = s;
+            }
+            if prop.get_bool("FontBold", false) {
+                font.weight = 700;
+            }
+            if prop.get_bool("FontItalic", false) {
+                font.italic = true;
+            }
+            if prop.get_bool("FontUnderline", false) {
+                font.underline = true;
+            }
+        }
+
         list_box_prop
     }
 }
