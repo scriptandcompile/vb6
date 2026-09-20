@@ -448,9 +448,16 @@ impl Renderer for TauriRenderer {
                     }
                     frame_style.push_str(&format!("height: {:.1}px", container.size.height));
                 }
+                let align_class = align_class_name(&container.style.align);
+                let class_attr = if align_class.is_empty() {
+                    "vb6-frame".to_owned()
+                } else {
+                    format!("vb6-frame {}", align_class)
+                };
                 html.push_str(&format!(
-                    r#"<fieldset id="{}" class="vb6-frame" style="{}">"#,
+                    r#"<fieldset id="{}" class="{}" style="{}">"#,
                     html_escape(&container.name),
+                    html_escape(&class_attr),
                     html_escape(&frame_style)
                 ));
                 let legend_caption = TauriRenderer::process_mnemonic(caption);
@@ -470,10 +477,16 @@ impl Renderer for TauriRenderer {
                     }
                     container_style.push_str(&format!("height: {:.1}px", container.size.height));
                 }
+                let align_class = align_class_name(&container.style.align);
+                let class_attr = if align_class.is_empty() {
+                    format!("vb6-{}", container.control_type.css_class())
+                } else {
+                    format!("vb6-{} {}", container.control_type.css_class(), align_class)
+                };
                 html.push_str(&format!(
-                    r#"<div id="{}" class="vb6-{}" style="{}">"#,
+                    r#"<div id="{}" class="{}" style="{}">"#,
                     html_escape(&container.name),
-                    container.control_type.css_class(),
+                    html_escape(&class_attr),
                     html_escape(&container_style)
                 ));
             }
@@ -575,6 +588,17 @@ fn html_escape(s: &str) -> String {
         .replace('>', "&gt;")
         .replace('"', "&quot;")
         .replace('\'', "&#x27;")
+}
+
+/// Returns a CSS align class name (e.g. "vb6-align-top") or empty string.
+fn align_class_name(align: &Option<String>) -> String {
+    match align.as_deref() {
+        Some("top") => "vb6-align-top".to_string(),
+        Some("bottom") => "vb6-align-bottom".to_string(),
+        Some("left") => "vb6-align-left".to_string(),
+        Some("right") => "vb6-align-right".to_string(),
+        _ => String::new(),
+    }
 }
 
 /// Build a `title` attribute string from a leaf's tooltip.

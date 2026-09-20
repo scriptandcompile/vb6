@@ -388,7 +388,8 @@ fn vb6_rule(selector: &str, props: &str) -> String {
 // ── Per-control CSS properties ────────────────────────────────────────
 
 fn form_style() -> String {
-    r#"  background-color: var(--vb6-bg);
+    r#"  position: relative;
+  background-color: var(--vb6-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);"#
@@ -396,7 +397,8 @@ fn form_style() -> String {
 }
 
 fn label_style() -> String {
-    r#"  background-color: var(--vb6-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -405,7 +407,8 @@ fn label_style() -> String {
 }
 
 fn textbox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -423,7 +426,8 @@ fn textbox_blur_selection_style() -> String {
 }
 
 fn button_style() -> String {
-    r#"  background-color: var(--vb6-button-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-button-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -434,7 +438,8 @@ fn button_style() -> String {
 }
 
 fn frame_style() -> String {
-    r#"  background-color: var(--vb6-bg);
+    r#"  position: relative;
+  background-color: var(--vb6-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -443,7 +448,8 @@ fn frame_style() -> String {
 }
 
 fn picturebox_style() -> String {
-    r#"  background-color: var(--vb6-bg);
+    r#"  position: relative;
+  background-color: var(--vb6-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -469,7 +475,8 @@ fn align_right_style() -> String {
 }
 
 fn image_style() -> String {
-    r#"  background-color: transparent;
+    r#"  position: absolute;
+  background-color: transparent;
   border: none;"#
         .to_string()
 }
@@ -481,19 +488,22 @@ fn mnemonic_style() -> String {
 }
 
 fn checkbox_style() -> String {
-    r#"  font-family: var(--vb6-font-family);
+    r#"  position: absolute;
+  font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);"#
         .to_string()
 }
 
 fn optionbutton_style() -> String {
-    r#"  font-family: var(--vb6-font-family);
+    r#"  position: absolute;
+  font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);"#
         .to_string()
 }
 
 fn combobox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -503,7 +513,8 @@ fn combobox_style() -> String {
 }
 
 fn listbox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -513,7 +524,8 @@ fn listbox_style() -> String {
 }
 
 fn hscrollbar_style() -> String {
-    r#"  -webkit-appearance: none;
+    r#"  position: absolute;
+  -webkit-appearance: none;
   appearance: none;
   background-color: transparent;
   border: none;
@@ -522,7 +534,8 @@ fn hscrollbar_style() -> String {
 }
 
 fn vscrollbar_style() -> String {
-    r#"  -webkit-appearance: none;
+    r#"  position: absolute;
+  -webkit-appearance: none;
   appearance: none;
   background-color: transparent;
   border: none;
@@ -532,17 +545,20 @@ fn vscrollbar_style() -> String {
 }
 
 fn shape_style() -> String {
-    r#"  background-color: transparent;
+    r#"  position: absolute;
+  background-color: transparent;
   border: 1px solid var(--vb6-fg);"#
         .to_string()
 }
 
 fn line_style() -> String {
-    String::new()
+    r#"  position: absolute;"#
+        .to_string()
 }
 
 fn timer_style() -> String {
-    String::new()
+    r#"  position: absolute;"#
+        .to_string()
 }
 
 /// Classic Windows 95 style scrollbar track (horizontal).
@@ -595,7 +611,8 @@ fn disabled_control_style() -> String {
 }
 
 fn drive_listbox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -604,7 +621,8 @@ fn drive_listbox_style() -> String {
 }
 
 fn dir_listbox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
@@ -613,7 +631,8 @@ fn dir_listbox_style() -> String {
 }
 
 fn file_listbox_style() -> String {
-    r#"  background-color: var(--vb6-window-bg);
+    r#"  position: absolute;
+  background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);

@@ -606,7 +606,13 @@ impl Renderer for WebSysRenderer {
         let el = self.doc.create_element(tag).expect("create element");
 
         el.set_id(&container.name);
-        el.set_class_name(&format!("vb6-{}", container.control_type.css_class()));
+        let align_class = align_class_name(&container.style.align);
+        let class_name = if align_class.is_empty() {
+            format!("vb6-{}", container.control_type.css_class())
+        } else {
+            format!("vb6-{} {}", container.control_type.css_class(), align_class)
+        };
+        el.set_class_name(&class_name);
         let mut style_css = self.style_attr(&container.style, container.visible, container.enabled);
         if container.size.width > 0.0 {
             if !style_css.is_empty() {
@@ -762,6 +768,18 @@ impl CssInjector for WebSysRenderer {
         if let Some(body) = self.doc.body() {
             let _ = body.append_child(&style);
         }
+    }
+}
+
+/// Returns a CSS align class name (e.g. "vb6-align-top") or empty string.
+#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
+fn align_class_name(align: &Option<String>) -> String {
+    match align.as_deref() {
+        Some("top") => "vb6-align-top".to_string(),
+        Some("bottom") => "vb6-align-bottom".to_string(),
+        Some("left") => "vb6-align-left".to_string(),
+        Some("right") => "vb6-align-right".to_string(),
+        _ => String::new(),
     }
 }
 
