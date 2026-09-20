@@ -591,6 +591,9 @@ fn convert_control(
     // Convert position/size and determine layout control type
     let (position, size, layout_type) = extract_position_size_type(control.kind(), scale_mode, dpi);
 
+    // Apply position and size to the style so they appear in the rendered CSS
+    style.set_position(position, size);
+
     // Build the node — containers recurse, leaves are terminal
     match control.kind() {
         // Container: Frame
