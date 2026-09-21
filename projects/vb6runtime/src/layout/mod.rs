@@ -48,6 +48,239 @@ pub mod theme;
 /// Full VB6 CSS stylesheet with scoped selectors for platform isolation.
 pub mod vb6_css;
 
+
+use model::LayoutNode;
+use renderer::{HeadlessRenderer, Renderer};
+
+/// A form included in the HTML snapshot.
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct SnapshotForm {
+    /// The handle assigned to this form.
+    pub handle: FormHandle,
+    /// The VB6 form name (e.g. "Form1").
+    pub name: String,
+    /// The form's caption as shown in the window title bar.
+    pub caption: String,
+    /// Whether the form is currently visible.
+    pub visible: bool,
+    /// Whether the form is currently enabled.
+    pub enabled: bool,
+    /// Rendered width in pixels.
+    pub width: f64,
+    /// Rendered height in pixels.
+    pub height: f64,
+    /// Rendered number of child nodes (controls + containers).
+    pub child_count: usize,
+    /// The rendered HTML fragment for this form.
+    pub html: String,
+}
+
+/// A complete HTML snapshot of all loaded VB6 forms.
+///
+/// This is used for debugging styling and structural issues — it produces
+/// a self-contained HTML document that can be saved to disk and opened in
+/// any browser to inspect the exact DOM that vb6interpret is rendering.
+#[derive(Clone, Debug)]
+pub struct HtmlSnapshot {
+    /// The CSS stylesheet used for rendering.
+    pub css: String,
+    /// All loaded forms with their rendered HTML.
+    pub forms: Vec<SnapshotForm>,
+    /// Total number of loaded forms.
+    pub form_count: usize,
+    /// Total number of visible forms.
+    pub visible_form_count: usize,
+    /// Total number of child nodes across all forms.
+    pub total_children: usize,
+}
+
+/// Build a complete, self-contained HTML document that includes all loaded
+/// forms with their CSS styles and inline rendered markup.
+///
+/// The output is designed for debugging — it can be saved to a `.html` file
+/// and opened in any browser to inspect the exact DOM structure and styles
+/// that vb6interpret is producing.
+///
+/// # Arguments
+/// * `with_scope` — The renderer configuration. Pass `false`
+///   for a standalone document (no `.vb6-app` scope wrapper), or
+///   `true` to include the scope wrapper for isolation.
+pub fn build_html_snapshot(
+    with_scope: bool,
+) -> Result<HtmlSnapshot, String> {
+    let renderer = HeadlessRenderer::new(with_scope);
+
+    // Collect form data
+    let form_handles = form_store::handles();
+
+    let mut forms = Vec::with_capacity(form_handles.len());
+    let mut total_children = 0usize;
+    let mut visible_count = 0usize;
+
+    for handle in form_handles {
+        let form_data = match form_store::get(handle, |form| {
+            (
+                form.name.clone(),
+                form.caption.clone(),
+                form.visible,
+                form.enabled,
+                form.root_node.clone(),
+            )
+        }) {
+            Some(d) => d,
+            None => continue,
+        };
+
+        let (form_name, form_caption, visible, enabled, root_node) = form_data;
+
+        if visible {
+            visible_count += 1;
+        }
+
+        let child_count = count_children(&root_node);
+        total_children += child_count;
+
+        let (width, height) = match &root_node {
+            LayoutNode::Container(c) => (c.size.width as f64, c.size.height as f64),
+            _ => (0.0, 0.0),
+        };
+
+        let html = renderer.render_node(&root_node);
+
+        forms.push(SnapshotForm {
+            handle,
+            name: form_name,
+            caption: form_caption,
+            visible,
+            enabled,
+            width,
+            height,
+            child_count,
+            html,
+        });
+    }
+
+    let css = vb6_css::bare_css();
+    let form_count = forms.len();
+
+    Ok(HtmlSnapshot {
+        css,
+        forms,
+        form_count,
+        visible_form_count: visible_count,
+        total_children,
+    })
+}
+
+/// Build a complete HTML document string from the snapshot data.
+///
+/// The returned string is a valid, self-contained HTML file that can be
+/// saved to disk and opened in any browser.
+pub fn html_to_document(snapshot: &HtmlSnapshot, title: Option<&str>) -> String {
+    let doc_title = title.unwrap_or("VB6 Runtime — HTML Snapshot");
+
+    // Build a JSON-encoded debug metadata block
+    let forms_json = serde_json::to_string_pretty(&snapshot.forms).unwrap_or_else(|_| "[]".to_string());
+    let metadata_json = serde_json::json!({
+        "form_count": snapshot.form_count,
+        "visible_form_count": snapshot.visible_form_count,
+        "total_children": snapshot.total_children,
+        "forms": snapshot.forms.iter().map(|f| {
+            serde_json::json!({
+                "handle": f.handle,
+                "name": f.name,
+                "caption": f.caption,
+                "visible": f.visible,
+                "enabled": f.enabled,
+                "width": f.width,
+                "height": f.height,
+                "child_count": f.child_count,
+                "html_length": f.html.len(),
+            })
+        }).collect::<Vec<_>>(),
+    });
+
+    let metadata_html = format!(
+        "<pre id=\"vb6-debug\" data-metadata=\"{}\">{}</pre>",
+        html_escape(&metadata_json.to_string()),
+        forms_json
+    );
+
+    format!(
+        r#"<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{}</title>
+    <style>
+{css}
+        /* Snapshot layout — not part of VB6 styling */
+        * {{ margin: 0; padding: 0; box-sizing: border-box; }}
+        body {{ padding: 16px; }}
+        #vb6-debug {{ max-height: 50vh; overflow: auto; border: 1px solid #ccc; margin-bottom: 16px; }}
+    </style>
+</head>
+<body>
+{debug_metadata}{forms_html}
+</body>
+</html>"#,
+        html_escape(doc_title),
+        css = snapshot.css,
+        debug_metadata = metadata_html,
+        forms_html = snapshot.forms.iter().map(|f| {
+            let section_title = if f.caption.is_empty() {
+                format!("Form #{} ({})", f.handle, html_escape(&f.name))
+            } else {
+                format!("Form #{} ({}) — {}", f.handle, html_escape(&f.name), html_escape(&f.caption))
+            };
+            let visibility = if f.visible { "VISIBLE" } else { "HIDDEN" };
+            let enabled = if f.enabled { "enabled" } else { "disabled" };
+            format!(
+                r#"<h2>{section_title} [{visibility} {enabled}] {width}×{height}px, {children} controls</h2>
+<section>{form_html}</section>
+<hr>"#,
+                width = format_float(f.width),
+                height = format_float(f.height),
+                children = f.child_count,
+                form_html = f.html,
+            )
+        }).collect::<String>(),
+    )
+}
+
+/// Build the full HTML snapshot document and return the string.
+///
+/// Convenience wrapper around [`build_html_snapshot`] + [`html_to_document`].
+pub fn snapshot_html(title: Option<&str>, with_scope: bool) -> Result<String, String> {
+    let snapshot = build_html_snapshot(with_scope)?;
+    Ok(html_to_document(&snapshot, title))
+}
+
+/// Count the total number of child nodes (recursive) in a layout tree.
+fn count_children(node: &LayoutNode) -> usize {
+    match node {
+        LayoutNode::Container(c) => c.children.len() + c.children.iter().map(count_children).sum::<usize>(),
+        LayoutNode::Leaf(_) => 0,
+    }
+}
+
+fn format_float(v: f64) -> String {
+    if v.fract() == 0.0 {
+        format!("{v:.1}")
+    } else {
+        format!("{v}")
+    }
+}
+
+fn html_escape(s: &str) -> String {
+    s.replace('&', "&amp;")
+        .replace('<', "&lt;")
+        .replace('>', "&gt;")
+        .replace('"', "&quot;")
+        .replace('\'', "&#x27;")
+}
+
 use model::style::LayoutStyle;
 
 // Re-export converter types at the module level for convenience.

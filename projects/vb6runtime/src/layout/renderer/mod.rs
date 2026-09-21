@@ -34,6 +34,10 @@
 use super::diff_tree::{DiffChange, DiffTree};
 use super::model::{LayoutContainer, LayoutLeaf, LayoutNode, LayoutStyle};
 
+/// Platform-agnostic HTML renderer available on all targets.
+pub mod headless;
+pub use headless::HeadlessRenderer;
+
 #[cfg(not(target_arch = "wasm32"))]
 pub mod tauri;
 #[cfg(not(target_arch = "wasm32"))]
