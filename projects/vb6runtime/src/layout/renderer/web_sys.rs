@@ -31,6 +31,7 @@ use std::collections::HashMap;
 use crate::layout::diff_tree::{DiffChange, DiffKind, DiffTree};
 use crate::layout::model::NodeId;
 use crate::layout::model::{LayoutContainer, LayoutLeaf, LayoutNode};
+use crate::layout::renderer::common::{align_class_name, process_mnemonic, tag_for_control};
 use crate::layout::renderer::Renderer;
 use crate::layout::theme::{CssInjector, ThemeRenderer, Vb6Theme};
 
@@ -769,79 +770,6 @@ impl CssInjector for WebSysRenderer {
             let _ = body.append_child(&style);
         }
     }
-}
-
-/// Returns a CSS align class name (e.g. "vb6-align-top") or empty string.
-#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
-fn align_class_name(align: &Option<String>) -> String {
-    match align.as_deref() {
-        Some("top") => "vb6-align-top".to_string(),
-        Some("bottom") => "vb6-align-bottom".to_string(),
-        Some("left") => "vb6-align-left".to_string(),
-        Some("right") => "vb6-align-right".to_string(),
-        _ => String::new(),
-    }
-}
-
-/// Map a [`LayoutControlType`] to an HTML tag name for use in element creation.
-#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
-fn tag_for_control(control_type: LayoutControlType) -> &'static str {
-    match control_type {
-        LayoutControlType::Form | LayoutControlType::MDIForm | LayoutControlType::Label => "div",
-        LayoutControlType::TextBox => "input",
-        LayoutControlType::CommandButton => "button",
-        LayoutControlType::Frame => "fieldset",
-        LayoutControlType::PictureBox => "div",
-        LayoutControlType::Image => "img",
-        LayoutControlType::CheckBox => "input",
-        LayoutControlType::OptionButton => "input",
-        LayoutControlType::ComboBox => "select",
-        LayoutControlType::ListBox => "div",
-        LayoutControlType::HScrollBar | LayoutControlType::VScrollBar => "input",
-        LayoutControlType::Timer => "div",
-        LayoutControlType::Shape => "div",
-        LayoutControlType::Line => "svg",
-        LayoutControlType::DriveListBox
-        | LayoutControlType::DirListBox
-        | LayoutControlType::FileListBox => "select",
-        LayoutControlType::Data | LayoutControlType::Custom => "div",
-    }
-}
-
-/// Process a VB6 caption string to handle ampersand mnemonics.
-///
-/// VB6 uses `&` to mark mnemonic/accelerator keys:
-/// - `&OK` → `<span class="vb6-mnemonic">O</span>K` (underlined via CSS)
-/// - `A&BB&C` → `<span class="vb6-mnemonic">A</span>BB<span class="vb6-mnemonic">C</span>` (each & marks the next char)
-/// - `&&` → `&` (escaped ampersand)
-///
-/// The result wraps the mnemonic characters in a `<span class="vb6-mnemonic">`
-/// element so CSS can style them (typically underline + font-weight).
-fn process_mnemonic(caption: &str) -> String {
-    let mut result = String::with_capacity(caption.len() + 8);
-    let mut chars = caption.chars().peekable();
-
-    while let Some(c) = chars.next() {
-        if c == '&' {
-            if let Some(&next) = chars.peek() {
-                if next == '&' {
-                    result.push('&');
-                    chars.next();
-                } else {
-                    chars.next();
-                    result.push_str("<span class=\"vb6-mnemonic\">");
-                    result.push(next);
-                    result.push_str("</span>");
-                }
-            } else {
-                result.push('&');
-            }
-        } else {
-            result.push(c);
-        }
-    }
-
-    result
 }
 
 #[cfg(test)]
