@@ -378,8 +378,8 @@ pub fn set_page_ready_info(form_html: String, form_name: String, engine_handle: 
 /// - `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
 #[command]
 pub fn snapshot_html(title: Option<String>, with_scope: bool) -> String {
-    match vb6runtime::layout::snapshot_html(title.as_deref(), with_scope) {
-        Ok(html) => html,
+    match vb6runtime::layout::build_html_snapshot(with_scope) {
+        Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
         Err(e) => format!("<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>", e),
     }
 }

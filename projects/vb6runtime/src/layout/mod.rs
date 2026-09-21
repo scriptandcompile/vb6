@@ -249,14 +249,6 @@ pub fn html_to_document(snapshot: &HtmlSnapshot, title: Option<&str>) -> String 
     )
 }
 
-/// Build the full HTML snapshot document and return the string.
-///
-/// Convenience wrapper around [`build_html_snapshot`] + [`html_to_document`].
-pub fn snapshot_html(title: Option<&str>, with_scope: bool) -> Result<String, String> {
-    let snapshot = build_html_snapshot(with_scope)?;
-    Ok(html_to_document(&snapshot, title))
-}
-
 /// Count the total number of child nodes (recursive) in a layout tree.
 fn count_children(node: &LayoutNode) -> usize {
     match node {
