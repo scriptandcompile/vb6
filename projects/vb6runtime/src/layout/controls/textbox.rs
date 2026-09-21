@@ -54,18 +54,20 @@ pub fn build_textbox_style(props: &TextBoxProperties, config: &LayoutConfig) -> 
         style.overflow = Some("auto".to_string());
     }
 
-    style.box_shadow = match props.appearance {
-        vb6parse::language::Appearance::ThreeD => Some(
-            "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
-        ),
-        vb6parse::language::Appearance::Flat => None,
-    };
-
     style.cursor = mouse_pointer_css(props.mouse_pointer);
     style.direction = if matches!(props.right_to_left, TextDirection::RightToLeft) {
         Some("rtl".to_string())
     } else {
         None
+    };
+
+    // Flat appearance needs inline box-shadow: none to override CSS class's 3D bevel.
+    // ThreeD matches the default → zeroed by diff_against → CSS class provides it.
+    style.box_shadow = match props.appearance {
+        vb6parse::language::Appearance::ThreeD => Some(
+            "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
+        ),
+        vb6parse::language::Appearance::Flat => Some("none".to_string()),
     };
 
     // Diff against VB6 defaults — set matching fields to None
@@ -110,7 +112,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_textbox_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none" to override CSS class
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 
     #[test]

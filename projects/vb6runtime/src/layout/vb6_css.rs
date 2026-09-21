@@ -402,7 +402,8 @@ fn label_style() -> String {
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
-  overflow: hidden;"#
+  overflow: hidden;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -413,7 +414,8 @@ fn textbox_style() -> String {
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
   border: 1px solid var(--vb6-button-border);
-  resize: none;"#
+  resize: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -443,7 +445,8 @@ fn frame_style() -> String {
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
-  border-radius: 2px;"#
+  border-radius: 2px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -454,7 +457,8 @@ fn picturebox_style() -> String {
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
   border: 1px solid var(--vb6-button-border);
-  overflow: hidden;"#
+  overflow: hidden;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -477,7 +481,8 @@ fn align_right_style() -> String {
 fn image_style() -> String {
     r#"  position: absolute;
   background-color: transparent;
-  border: none;"#
+  border: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -490,14 +495,16 @@ fn mnemonic_style() -> String {
 fn checkbox_style() -> String {
     r#"  position: absolute;
   font-family: var(--vb6-font-family);
-  font-size: var(--vb6-font-size);"#
+  font-size: var(--vb6-font-size);
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
 fn optionbutton_style() -> String {
     r#"  position: absolute;
   font-family: var(--vb6-font-family);
-  font-size: var(--vb6-font-size);"#
+  font-size: var(--vb6-font-size);
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -508,7 +515,8 @@ fn combobox_style() -> String {
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
   border: 1px solid var(--vb6-button-border);
-  border-radius: 0;"#
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -519,7 +527,8 @@ fn listbox_style() -> String {
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
   border: 1px solid var(--vb6-button-border);
-  border-radius: 0;"#
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -529,7 +538,8 @@ fn hscrollbar_style() -> String {
   appearance: none;
   background-color: transparent;
   border: none;
-  height: 16px;"#
+  height: 16px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
@@ -540,7 +550,8 @@ fn vscrollbar_style() -> String {
   background-color: transparent;
   border: none;
   width: 16px;
-  writing-mode: vertical-lr;"#
+  writing-mode: vertical-lr;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 

@@ -24,6 +24,9 @@ pub fn build_button_style(props: &CommandButtonProperties, config: &LayoutConfig
         Style::Standard => None,
         Style::Graphical => Some(color_to_css(&props.back_color)),
     };
+
+    // ThreeD matches default → zeroed by diff_against (CSS class provides it).
+    // Flat needs inline box-shadow: none to override CSS class's 3D bevel.
     style.box_shadow = match props.appearance {
         vb6parse::language::Appearance::ThreeD => Some(
             "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),

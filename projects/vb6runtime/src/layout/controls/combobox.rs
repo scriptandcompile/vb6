@@ -40,7 +40,7 @@ pub fn build_combobox_style(props: &ComboBoxProperties, config: &LayoutConfig) -
         vb6parse::language::Appearance::ThreeD => Some(
             "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
         ),
-        vb6parse::language::Appearance::Flat => None,
+        vb6parse::language::Appearance::Flat => Some("none".to_string()),
     };
 
     style.cursor = mouse_pointer_css(props.mouse_pointer);
@@ -90,7 +90,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_combobox_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none" to override CSS class
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 
     #[test]
