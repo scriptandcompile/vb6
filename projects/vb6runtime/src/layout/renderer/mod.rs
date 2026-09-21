@@ -34,6 +34,12 @@
 use super::diff_tree::{DiffChange, DiffTree};
 use super::model::{LayoutContainer, LayoutLeaf, LayoutNode, LayoutStyle};
 
+/// Shared helper functions used across all renderers.
+pub mod common;
+
+/// Control rendering dispatch module.
+pub mod controls;
+
 /// Platform-agnostic HTML renderer available on all targets.
 pub mod headless;
 pub use headless::HeadlessRenderer;
