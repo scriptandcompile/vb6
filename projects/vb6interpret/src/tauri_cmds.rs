@@ -360,6 +360,31 @@ pub fn set_page_ready_info(form_html: String, form_name: String, engine_handle: 
 }
 
 // ---------------------------------------------------------------------------
+// HTML snapshot
+// ---------------------------------------------------------------------------
+
+/// Tauri command: generate a complete HTML snapshot of all loaded VB6 forms.
+///
+/// Returns a self-contained HTML document that includes:
+/// - The full VB6 CSS stylesheet
+/// - Rendered HTML for every loaded form
+/// - Debug metadata (form names, handles, dimensions, visibility, child counts)
+///
+/// The output is designed for debugging — it can be saved to disk and opened
+/// in any browser to inspect the exact DOM structure and styles.
+///
+/// Arguments:
+/// - `title` — Optional title for the HTML document
+/// - `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
+#[command]
+pub fn snapshot_html(title: Option<String>, with_scope: bool) -> String {
+    match vb6runtime::layout::snapshot_html(title.as_deref(), with_scope) {
+        Ok(html) => html,
+        Err(e) => format!("<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>", e),
+    }
+}
+
+// ---------------------------------------------------------------------------
 // Variant serialization helper
 // ---------------------------------------------------------------------------
 
