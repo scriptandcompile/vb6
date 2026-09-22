@@ -48,6 +48,8 @@ impl Default for LayoutLeaf {
             image_src: None,
             listbox_style: None,
             list_items: vec![],
+            caption: None,
+            alignment: None,
         }
     }
 }
@@ -319,6 +321,14 @@ pub struct LayoutLeaf {
 
     /// ListBox items for checkbox mode rendering.
     pub list_items: Vec<String>,
+
+    /// Caption text for CheckBox/OptionButton controls (separate from checked state in `value`).
+    pub caption: Option<String>,
+
+    /// Justify alignment for CheckBox/OptionButton: "left" or "right".
+    /// Controls whether the checkbox/radio box appears on the left or right side.
+    /// Text always stays left-aligned.
+    pub alignment: Option<String>,
 }
 
 impl LayoutLeaf {
