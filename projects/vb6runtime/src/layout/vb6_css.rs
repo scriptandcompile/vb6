@@ -279,8 +279,12 @@ fn scoped_control_rules() -> Vec<String> {
         vb6_rule(".vb6-app .vb6-align-left", &align_left_style()),
         vb6_rule(".vb6-app .vb6-align-right", &align_right_style()),
         vb6_rule(".vb6-app .vb6-image", &image_style()),
-        vb6_rule(".vb6-app .vb6-checkbox", &checkbox_style()),
-        vb6_rule(".vb6-app .vb6-optionbutton", &optionbutton_style()),
+        vb6_rule(".vb6-app input.vb6-checkbox", &checkbox_input_box_style()),
+        vb6_rule(".vb6-app input.vb6-optionbutton", &optionbutton_input_box_style()),
+        vb6_rule(".vb6-app label.vb6-checkbox", &checkbox_label_style()),
+        vb6_rule(".vb6-app label.vb6-checkbox input[type=checkbox]", &checkbox_input_style()),
+        vb6_rule(".vb6-app label.vb6-optionbutton", &optionbutton_label_style()),
+        vb6_rule(".vb6-app label.vb6-optionbutton input[type=radio]", &optionbutton_input_style()),
         vb6_rule(".vb6-app .vb6-combobox", &combobox_style()),
         vb6_rule(".vb6-app .vb6-listbox", &listbox_style()),
         vb6_rule(".vb6-app .vb6-hscrollbar", &hscrollbar_style()),
@@ -343,8 +347,12 @@ fn bare_control_rules() -> Vec<String> {
         vb6_rule(".vb6-align-left", &align_left_style()),
         vb6_rule(".vb6-align-right", &align_right_style()),
         vb6_rule(".vb6-image", &image_style()),
-        vb6_rule(".vb6-checkbox", &checkbox_style()),
-        vb6_rule(".vb6-optionbutton", &optionbutton_style()),
+        vb6_rule("input.vb6-checkbox", &checkbox_input_box_style()),
+        vb6_rule("input.vb6-optionbutton", &optionbutton_input_box_style()),
+        vb6_rule("label.vb6-checkbox", &checkbox_label_style()),
+        vb6_rule("label.vb6-checkbox input[type=checkbox]", &checkbox_input_style()),
+        vb6_rule("label.vb6-optionbutton", &optionbutton_label_style()),
+        vb6_rule("label.vb6-optionbutton input[type=radio]", &optionbutton_input_style()),
         vb6_rule(".vb6-combobox", &combobox_style()),
         vb6_rule(".vb6-listbox", &listbox_style()),
         vb6_rule(".vb6-hscrollbar", &hscrollbar_style()),
@@ -402,8 +410,7 @@ fn label_style() -> String {
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
-  overflow: hidden;
-  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
+  overflow: hidden;"#
         .to_string()
 }
 
@@ -492,18 +499,46 @@ fn mnemonic_style() -> String {
         .to_string()
 }
 
-fn checkbox_style() -> String {
-    r#"  position: absolute;
-  font-family: var(--vb6-font-family);
-  font-size: var(--vb6-font-size);
+fn checkbox_input_box_style() -> String {
+    r#"  vertical-align: middle;
+  margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
 
-fn optionbutton_style() -> String {
-    r#"  position: absolute;
+fn optionbutton_input_box_style() -> String {
+    r#"  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
+        .to_string()
+}
+
+fn checkbox_label_style() -> String {
+    r#"  display: flex;
+  align-items: center;
   font-family: var(--vb6-font-family);
-  font-size: var(--vb6-font-size);
+  font-size: var(--vb6-font-size);"#
+        .to_string()
+}
+
+fn optionbutton_label_style() -> String {
+    r#"  display: flex;
+  align-items: center;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);"#
+        .to_string()
+}
+
+fn checkbox_input_style() -> String {
+    r#"  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
+        .to_string()
+}
+
+fn optionbutton_input_style() -> String {
+    r#"  vertical-align: middle;
+  margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;"#
         .to_string()
 }
