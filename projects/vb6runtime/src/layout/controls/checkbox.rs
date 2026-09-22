@@ -6,7 +6,7 @@
 //! - `font` → `font_family`, `font_size`, `font_weight`, `font_style`, `text_decoration`
 
 use vb6parse::language::{
-    CheckBoxProperties, JustifyAlignment, OptionButtonProperties, TextDirection,
+    CheckBoxProperties, OptionButtonProperties, TextDirection,
 };
 
 use super::super::LayoutConfig;
@@ -50,11 +50,6 @@ pub fn build_checkbox_style(props: &CheckBoxProperties, config: &LayoutConfig) -
         Some("rtl".to_string())
     } else {
         None
-    };
-
-    style.text_align = match props.alignment {
-        JustifyAlignment::LeftJustify => Some("left".to_string()),
-        JustifyAlignment::RightJustify => Some("right".to_string()),
     };
 
     // Diff against VB6 defaults — set matching fields to None
@@ -103,11 +98,6 @@ pub fn build_optionbutton_style(
         Some("rtl".to_string())
     } else {
         None
-    };
-
-    style.text_align = match props.alignment {
-        JustifyAlignment::LeftJustify => Some("left".to_string()),
-        JustifyAlignment::RightJustify => Some("right".to_string()),
     };
 
     // Diff against VB6 defaults — set matching fields to None
