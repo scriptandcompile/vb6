@@ -19,8 +19,9 @@ use std::collections::HashMap;
 use base64::{Engine as _, engine::general_purpose::STANDARD};
 use image::DynamicImage;
 use vb6parse::language::{
-    Activation, BorderStyle, Control, ControlKind, Form, FormBorderStyle, MDIForm, MultiLine,
-    ReferenceOrValue, ScaleMode, ScrollBars, TabStop, TextDirection, Visibility,
+    Activation, BorderStyle, Control, ControlKind, Form, FormBorderStyle, JustifyAlignment,
+    MDIForm, MultiLine, ReferenceOrValue, ScaleMode, ScrollBars, TabStop, TextDirection,
+    Visibility,
 };
 use vb6parse::parsers::{ConcreteSyntaxTree, SyntaxKind};
 
@@ -775,6 +776,8 @@ fn convert_control(
             is_cancel: extract_is_cancel(control.kind()),
             combo_style: extract_combo_style(control.kind()),
             use_mnemonic: extract_use_mnemonic(control.kind()),
+            caption: extract_caption(control.kind()),
+            alignment: extract_alignment(control.kind()),
             ..Default::default()
         }))),
     }
@@ -1147,6 +1150,47 @@ fn extract_value(kind: &ControlKind) -> Option<String> {
         ControlKind::Shape { .. } => None,
         ControlKind::Line { .. } => None,
         ControlKind::Custom { .. } | ControlKind::Ole { .. } | ControlKind::Menu { .. } => None,
+    }
+}
+
+/// Extract the caption text from a [`ControlKind`] for CheckBox/OptionButton controls.
+///
+/// Returns `None` when the control doesn't have a caption or the caption is empty.
+fn extract_caption(kind: &ControlKind) -> Option<String> {
+    match kind {
+        ControlKind::CheckBox { properties, .. } => {
+            if !properties.caption.is_empty() {
+                Some(properties.caption.clone())
+            } else {
+                None
+            }
+        }
+        ControlKind::OptionButton { properties, .. } => {
+            if !properties.caption.is_empty() {
+                Some(properties.caption.clone())
+            } else {
+                None
+            }
+        }
+        _ => None,
+    }
+}
+
+/// Extract the justify alignment from a [`ControlKind`] for CheckBox/OptionButton controls.
+///
+/// Returns "left" or "right" indicating where the checkbox/radio box should appear.
+/// Text always stays left-aligned regardless of this setting.
+fn extract_alignment(kind: &ControlKind) -> Option<String> {
+    match kind {
+        ControlKind::CheckBox { properties, .. } => match properties.alignment {
+            JustifyAlignment::LeftJustify => Some("left".to_string()),
+            JustifyAlignment::RightJustify => Some("right".to_string()),
+        },
+        ControlKind::OptionButton { properties, .. } => match properties.alignment {
+            JustifyAlignment::LeftJustify => Some("left".to_string()),
+            JustifyAlignment::RightJustify => Some("right".to_string()),
+        },
+        _ => None,
     }
 }
 
