@@ -82,6 +82,8 @@ pub fn render_leaf(leaf: &LayoutLeaf, style: &str, value: &str, _disabled: &str)
             leaf.is_cancel,
             &leaf.tooltip,
             leaf.tabindex,
+            &leaf.caption,
+            &leaf.alignment,
         ),
         LayoutControlType::OptionButton => optionbutton::render(
             &leaf.name,
@@ -92,6 +94,8 @@ pub fn render_leaf(leaf: &LayoutLeaf, style: &str, value: &str, _disabled: &str)
             leaf.is_cancel,
             &leaf.tooltip,
             leaf.tabindex,
+            &leaf.caption,
+            &leaf.alignment,
         ),
         LayoutControlType::HScrollBar | LayoutControlType::VScrollBar => {
             let min = leaf.range_min.unwrap_or(0);
