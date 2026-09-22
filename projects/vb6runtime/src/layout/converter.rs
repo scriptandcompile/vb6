@@ -190,7 +190,7 @@ fn convert_form_impl(
     }
 
     // Build form-level style
-    let style = build_form_style(&form.properties, dpi);
+    let style = build_form_style(&form.properties, dpi, width, height);
 
     // Build the root container (represents the form's client area)
     let root_container = LayoutContainer {
@@ -281,7 +281,7 @@ fn convert_mdi_form_impl(
     }
 
     // Build form-level style
-    let style = build_mdi_form_style(&mdi.properties, dpi);
+    let style = build_mdi_form_style(&mdi.properties, dpi, width, height);
 
     let root_container = LayoutContainer {
         name: mdi.name.clone(),
@@ -487,10 +487,12 @@ fn collect_layout_control_names(control: &Control, names: &mut Vec<String>) {
 // Style builders for forms
 // ---------------------------------------------------------------------------
 
-fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32) -> LayoutStyle {
+fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, width: f32, height: f32) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
         color: Some(color_to_css(&props.fore_color)),
+        width: Some(width),
+        height: Some(height),
         ..Default::default()
     };
 
@@ -512,9 +514,11 @@ fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32) -> Lay
     style
 }
 
-fn build_mdi_form_style(props: &vb6parse::language::MDIFormProperties, dpi: u32) -> LayoutStyle {
+fn build_mdi_form_style(props: &vb6parse::language::MDIFormProperties, dpi: u32, width: f32, height: f32) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
+        width: Some(width),
+        height: Some(height),
         ..Default::default()
     };
 

@@ -33,6 +33,7 @@ export const set_env: (a: number, b: number, c: number, d: number) => void;
 export const show_form: (a: number, b: number, c: number, d: number, e: number) => void;
 export const show_form_by_handle: (a: number, b: number) => void;
 export const show_form_by_handle_with_container: (a: number, b: number, c: number, d: number) => void;
+export const snapshot_html: (a: number, b: number, c: number, d: number) => void;
 export const tokenize_vb6_code: (a: number, b: number, c: number) => void;
 export const unload_form: (a: number, b: number, c: number, d: number) => void;
 export const update_form: (a: number, b: number) => void;

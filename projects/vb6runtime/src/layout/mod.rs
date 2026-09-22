@@ -807,7 +807,7 @@ mod tests {
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
         let html = render(handle, &renderer::TauriRenderer::new(false));
-        assert!(html.is_empty());
+        assert!(html.contains("vb6-form"));
     }
 
     #[test]
@@ -1331,8 +1331,11 @@ mod tests {
         // Default VB6 button: display is diffed out (matches default),
         // background-color is diffed out (Standard uses CSS class),
         // font remains inline because VB6 default properties include a font
+        let btn_tag = html.split_once(r#"<button id="cmdOK" "#).unwrap().1;
+        let btn_attrs_end = btn_tag.find(r#" tabindex="#).unwrap();
+        let btn_attrs = &btn_tag[..btn_attrs_end];
         assert!(
-            !html.contains("background-color:") && html.contains("font-family:"),
+            !btn_attrs.contains("background-color:") && html.contains("font-family:"),
             "Standard button should have no background-color (CSS class) but font inline from VB6 defaults, got: {html}"
         );
     }
@@ -2619,7 +2622,7 @@ mod tests {
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
         let renderer = renderer::TauriRenderer::new(false);
         let html = render(handle, &renderer);
-        assert!(html.is_empty());
+        assert!(html.contains("vb6-form"));
     }
 
     #[test]

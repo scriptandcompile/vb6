@@ -33,27 +33,6 @@ pub fn build_page(
     let form_name_json = serde_json::to_string(form_name).unwrap_or_else(|_| "\"\"".into());
     let engine_handle = engine_handle.to_string();
 
-    let (fw, fh) = vb6runtime::layout::renderer::TauriRenderer::form_dimensions(form_handle);
-    let body_style = if fw > 0.0 || fh > 0.0 {
-        format!(
-            " style=\"{}{}{}{}\"",
-            if fw > 0.0 {
-                format!("width:{fw:.1}px;")
-            } else {
-                String::new()
-            },
-            if fw > 0.0 { "" } else { "width:100%;" },
-            if fh > 0.0 {
-                format!("height:{fh:.1}px;")
-            } else {
-                String::new()
-            },
-            if fh > 0.0 { "" } else { "height:100%;" }
-        )
-    } else {
-        " style=\"width:100%;height:100%;\"".to_string()
-    };
-
     let title = if form_caption.is_empty() {
         "VB6Interpret".to_string()
     } else {
@@ -71,7 +50,7 @@ pub fn build_page(
 {css}
     </style>
 </head>
-<body{body_style}>{form_html}</body>
+<body class="vb6-app">{form_html}</body>
     <script>
     (function () {{
         'use strict';
@@ -201,8 +180,6 @@ pub fn build_page(
                     cancelBtn.click();
                     e.preventDefault();
                 }}
-            }}
-        }});
     }})();
     </script>
 </body>

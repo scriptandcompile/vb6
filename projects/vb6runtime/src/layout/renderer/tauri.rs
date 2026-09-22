@@ -7,7 +7,7 @@
 //!
 //! | VB6 Control | HTML Element |
 //! |-------------|-------------|
-//! | Form | *children only (no wrapper)* |
+//! | Form | `<div class="vb6-form">` with children inside |
 //! | Label | `<div class="vb6-label">` |
 //! | TextBox | `<input type="text">` or `<textarea>` |
 //! | CommandButton | `<button class="vb6-commandbutton">` |
@@ -33,6 +33,7 @@ use crate::layout::renderer::{Renderer, controls};
 
 use crate::layout::diff_tree::{DiffChange, DiffKind, DiffTree};
 use crate::layout::model::LayoutControlType;
+use crate::layout::renderer::common::html_escape;
 
 // Re-export common helpers for use in tests
 #[cfg(test)]
@@ -211,12 +212,17 @@ impl Renderer for TauriRenderer {
 
         let mut html = String::new();
 
-        // Form renders its children directly — no wrapper div.
+        // Form renders as a .vb6-form wrapper div with its children inside.
         match container.control_type {
             LayoutControlType::Form => {
+                html.push_str(&format!(
+                    r#"<div class="vb6-form" style="{}">"#,
+                    html_escape(&style)
+                ));
                 for child in &container.children {
                     html.push_str(&self.render_node(child));
                 }
+                html.push_str("</div>");
             }
             LayoutControlType::Frame => {
                 let open_tag = controls::frame::render(container, &style);

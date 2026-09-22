@@ -155,8 +155,9 @@ pub fn show_form(form_bytes: &[u8], container_id: &str) -> Result<JsValue, JsErr
     let model = layout::get_form(handle, |f| f.root_node.clone())
         .ok_or_else(|| JsError::new("form not found after loading"))?;
     let dom_root = renderer.render_node(&model);
+    let scoped_root = renderer.build_scoped_root(&dom_root);
     container
-        .append_child(&dom_root)
+        .append_child(&scoped_root)
         .map_err(|_| JsError::new("failed to append form to container"))?;
 
     Ok(handle.into())
@@ -334,8 +335,9 @@ pub fn update_form_with_container(handle: u32, container_id: &str) -> Result<(),
     container.set_inner_html("");
     let renderer = layout::renderer::WebSysRenderer::new(doc);
     let dom_root = renderer.render_node(&model);
+    let scoped_root = renderer.build_scoped_root(&dom_root);
     container
-        .append_child(&dom_root)
+        .append_child(&scoped_root)
         .map_err(|_| JsError::new("failed to append form to container"))?;
 
     Ok(())
@@ -383,8 +385,9 @@ fn render_form_into_container(
     let model = layout::get_form(handle, |f| f.root_node.clone())
         .ok_or_else(|| JsError::new("form not found after loading"))?;
     let dom_root = renderer.render_node(&model);
+    let scoped_root = renderer.build_scoped_root(&dom_root);
     container
-        .append_child(&dom_root)
+        .append_child(&scoped_root)
         .map_err(|_| JsError::new("failed to append form to container"))?;
 
     Ok(handle)

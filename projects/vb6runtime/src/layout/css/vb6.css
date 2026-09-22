@@ -1,0 +1,390 @@
+/* ==========================================================================
+   vb6.css — VB6 control styles
+   ==========================================================================
+   
+   This is a static CSS stylesheet loaded directly by Rust via `include_str!()`.
+   No dynamic generation. Both WASM and Tauri use the same file.
+   
+   - `.vb6-app` is the scope root (container element) for both renderers
+   - Theme variables are defined at `:root` and overridden by theme classes
+   ========================================================================== */
+
+/* ── Theme variables (default — Windows Classic) ─────────────────────── */
+
+:root {
+  --vb6-bg: rgb(192, 192, 192);
+  --vb6-fg: rgb(0, 0, 0);
+  --vb6-window-bg: #ffffff;
+  --vb6-window-text: #000000;
+  --vb6-button-bg: rgb(192, 192, 192);
+  --vb6-button-border: rgb(120, 120, 120);
+  --vb6-highlight: rgb(0, 0, 128);
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: rgb(0, 0, 128);
+  --vb6-disabled-opacity: 0.5;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+}
+
+/* ── Root reset (scoped to .vb6-app) ─────────────────────────────────── */
+
+.vb6-app {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  overflow: hidden;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  line-height: 1.2;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── html/body fill the Tauri webview via flexbox ─────────────────────── */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* ── Form fills the vb6-app scope root ────────────────────────────────── */
+
+.vb6-app .vb6-form {
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+}
+
+/* ── Label ────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-label {
+  position: absolute;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  overflow: hidden;
+}
+
+/* ── TextBox ──────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-textbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  resize: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-app .vb6-textbox:focus::selection {
+  background: #0078d4;
+  color: var(--vb6-window-text);
+}
+
+.vb6-app .vb6-textbox:not(:focus)::selection {
+  background: rgba(0, 0, 0, 0.1);
+  color: var(--vb6-window-text);
+}
+
+/* ── CommandButton ────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-commandbutton {
+  position: absolute;
+  background-color: var(--vb6-button-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  padding: 2px 8px;
+  cursor: default;
+}
+
+/* ── Frame ────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-frame {
+  position: relative;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border-radius: 2px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── PictureBox ───────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-picturebox {
+  position: relative;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  overflow: hidden;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── Align controls ───────────────────────────────────────────────────── */
+
+.vb6-app .vb6-align-top {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+}
+
+.vb6-app .vb6-align-bottom {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: 0;
+}
+
+.vb6-app .vb6-align-left {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  left: 0;
+}
+
+.vb6-app .vb6-align-right {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  right: 0;
+}
+
+/* ── Image ────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-image {
+  position: absolute;
+  background-color: transparent;
+  border: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── CheckBox / OptionButton (checkbox/radio box itself) ──────────────── */
+
+.vb6-app input.vb6-checkbox {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-app input.vb6-optionbutton {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── CheckBox / OptionButton (label wrapper) ─────────────────────────── */
+
+.vb6-app label.vb6-checkbox {
+  display: flex;
+  align-items: center;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+}
+
+.vb6-app label.vb6-optionbutton {
+  display: flex;
+  align-items: center;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+}
+
+/* ── CheckBox / OptionButton (inputs inside labels) ──────────────────── */
+
+.vb6-app label.vb6-checkbox input[type=checkbox] {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-app label.vb6-optionbutton input[type=radio] {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ComboBox ─────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-combobox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ListBox ──────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-listbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ScrollBars ───────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-hscrollbar {
+  position: absolute;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  border: none;
+  height: 16px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-app .vb6-vscrollbar {
+  position: absolute;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  border: none;
+  width: 16px;
+  writing-mode: vertical-lr;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ScrollBar tracks ─────────────────────────────────────────────────── */
+
+.vb6-app .vb6-hscrollbar::-webkit-slider-runnable-track {
+  height: 8px;
+  background: var(--vb6-button-bg);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+.vb6-app .vb6-vscrollbar::-webkit-slider-runnable-track {
+  width: 8px;
+  height: 100%;
+  background: var(--vb6-button-bg);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+/* ── ScrollBar thumbs ─────────────────────────────────────────────────── */
+
+.vb6-app .vb6-hscrollbar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 8px;
+  background: linear-gradient(to right, rgb(255, 255, 255), rgb(192, 192, 192));
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+.vb6-app .vb6-vscrollbar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 12px;
+  background: linear-gradient(to top, rgb(255, 255, 255), rgb(192, 192, 192));
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+/* ── Shape ────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-shape {
+  position: absolute;
+  background-color: transparent;
+  border: 1px solid var(--vb6-fg);
+}
+
+/* ── Line ─────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-line {
+  position: absolute;
+}
+
+/* ── Timer ────────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-timer {
+  position: absolute;
+}
+
+/* ── Drive/Dir/File ListBoxes ─────────────────────────────────────────── */
+
+.vb6-app .vb6-dritelb,
+.vb6-app .vb6-dirlistbox,
+.vb6-app .vb6-filelistbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+}
+
+/* ── Disabled controls ────────────────────────────────────────────────── */
+
+.vb6-app .vb6-commandbutton:disabled,
+.vb6-app .vb6-textbox:disabled,
+.vb6-app .vb6-checkbox:disabled,
+.vb6-app .vb6-optionbutton:disabled,
+.vb6-app .vb6-combobox:disabled,
+.vb6-app .vb6-listbox:disabled,
+.vb6-app .vb6-hscrollbar:disabled,
+.vb6-app .vb6-vscrollbar:disabled {
+  color: rgb(128, 128, 128);
+}
+
+/* ── Mnemonics ────────────────────────────────────────────────────────── */
+
+.vb6-app .vb6-mnemonic {
+  text-decoration: underline;
+  cursor: default;
+}
+
+/* ── Dark theme override ──────────────────────────────────────────────── */
+
+.vb6-app.theme-dark {
+  --vb6-bg: #1e1e1e;
+  --vb6-fg: #d4d4d4;
+  --vb6-window-bg: #3c3c3c;
+  --vb6-window-text: #cccccc;
+  --vb6-button-bg: #3c3c3c;
+  --vb6-button-border: #555555;
+  --vb6-highlight: #0067c0;
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: #0067c0;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+  --vb6-disabled-opacity: 0.5;
+}
+
+/* ── Fluent (Windows 11) theme override ───────────────────────────────── */
+
+.vb6-app.theme-fluent {
+  --vb6-bg: #f3f3f3;
+  --vb6-fg: #202020;
+  --vb6-window-bg: #ffffff;
+  --vb6-window-text: #1a1a1a;
+  --vb6-button-bg: #f3f3f3;
+  --vb6-button-border: #c8c8c8;
+  --vb6-highlight: #0067c0;
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: #0067c0;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+  --vb6-disabled-opacity: 0.5;
+}

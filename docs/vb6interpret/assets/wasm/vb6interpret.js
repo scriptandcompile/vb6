@@ -772,6 +772,42 @@ export function show_form_by_handle_with_container(handle, container_id) {
 }
 
 /**
+ * Generate a complete HTML snapshot of all loaded VB6 forms.
+ *
+ * Returns a self-contained HTML document as a JSON string that includes:
+ * - The full VB6 CSS stylesheet
+ * - Rendered HTML for every loaded form
+ * - Debug metadata (form names, handles, dimensions, visibility, child counts)
+ *
+ * The output is designed for debugging — it can be saved to disk and opened
+ * in any browser to inspect the exact DOM structure and styles.
+ *
+ * # Arguments
+ * * `title` — Optional title for the HTML document
+ * * `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
+ * @param {string | null | undefined} title
+ * @param {boolean} with_scope
+ * @returns {any}
+ */
+export function snapshot_html(title, with_scope) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        var ptr0 = isLikeNone(title) ? 0 : passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        var len0 = WASM_VECTOR_LEN;
+        wasm.snapshot_html(retptr, ptr0, len0, with_scope);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Tokenizes VB6 code and returns a list of `TokenInfo` objects for quick preview.
  *
  * # Errors

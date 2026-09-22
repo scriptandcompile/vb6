@@ -109,7 +109,7 @@ pub fn load_form(form_data: Vec<u8>) -> u32 {
 /// needs to reflect the update.
 #[command]
 pub fn update_form(handle: u32) -> String {
-    layout::render(handle, &layout::renderer::TauriRenderer::new(false))
+    layout::render(handle, &layout::renderer::TauriRenderer::new(true))
 }
 
 /// Result of starting a project from the webview.

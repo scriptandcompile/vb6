@@ -216,7 +216,7 @@ mod integration_tests {
     #[test]
     fn empty_form_has_no_control_elements() {
         let html = render_form("empty_form.frm");
-        assert!(html.is_empty(), "empty form should produce no HTML");
+        assert!(html.contains("vb6-form"), "empty form should produce vb6-form wrapper");
         assert!(
             !html.contains("vb6-label"),
             "should not have label controls"

@@ -527,7 +527,7 @@ impl LoadedProject {
         );
         let html = vb6runtime::layout::render(
             handle,
-            &vb6runtime::layout::renderer::TauriRenderer::new(false),
+            &vb6runtime::layout::renderer::TauriRenderer::new(true),
         );
 
         Ok((html, handle))

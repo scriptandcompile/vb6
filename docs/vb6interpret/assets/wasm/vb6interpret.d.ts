@@ -302,6 +302,23 @@ export function show_form_by_handle(handle: number): void;
 export function show_form_by_handle_with_container(handle: number, container_id: string): void;
 
 /**
+ * Generate a complete HTML snapshot of all loaded VB6 forms.
+ *
+ * Returns a self-contained HTML document as a JSON string that includes:
+ * - The full VB6 CSS stylesheet
+ * - Rendered HTML for every loaded form
+ * - Debug metadata (form names, handles, dimensions, visibility, child counts)
+ *
+ * The output is designed for debugging — it can be saved to disk and opened
+ * in any browser to inspect the exact DOM structure and styles.
+ *
+ * # Arguments
+ * * `title` — Optional title for the HTML document
+ * * `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
+ */
+export function snapshot_html(title: string | null | undefined, with_scope: boolean): any;
+
+/**
  * Tokenizes VB6 code and returns a list of `TokenInfo` objects for quick preview.
  *
  * # Errors
@@ -384,6 +401,7 @@ export interface InitOutput {
     readonly show_form: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly show_form_by_handle: (a: number, b: number) => void;
     readonly show_form_by_handle_with_container: (a: number, b: number, c: number, d: number) => void;
+    readonly snapshot_html: (a: number, b: number, c: number, d: number) => void;
     readonly tokenize_vb6_code: (a: number, b: number, c: number) => void;
     readonly unload_form: (a: number, b: number, c: number, d: number) => void;
     readonly update_form: (a: number, b: number) => void;

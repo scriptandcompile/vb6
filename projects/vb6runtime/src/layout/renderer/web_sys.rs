@@ -614,20 +614,10 @@ impl Renderer for WebSysRenderer {
             format!("vb6-{} {}", container.control_type.css_class(), align_class)
         };
         el.set_class_name(&class_name);
-        let mut style_css = self.style_attr(&container.style, container.visible, container.enabled);
-        if container.size.width > 0.0 {
-            if !style_css.is_empty() {
-                style_css.push_str("; ");
-            }
-            style_css.push_str(&format!("width: {:.1}px", container.size.width));
+        let style_css = self.style_attr(&container.style, container.visible, container.enabled);
+        if !style_css.is_empty() {
+            el.set_attribute("style", &style_css).ok();
         }
-        if container.size.height > 0.0 {
-            if !style_css.is_empty() {
-                style_css.push_str("; ");
-            }
-            style_css.push_str(&format!("height: {:.1}px", container.size.height));
-        }
-        el.set_attribute("style", &style_css).ok();
 
         if let Some(ref caption) = container.caption {
             if container.control_type == LayoutControlType::Frame {
