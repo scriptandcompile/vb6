@@ -62,6 +62,18 @@ export function clear_files(): void;
 export function debug_vb6_code(code: string, pause_after_steps: number): any;
 
 /**
+ * Destroy the form chrome wrapper from the DOM.
+ *
+ * Removes the chrome container (title bar + content) for the given form handle
+ * from the document. Does NOT unload the form from the layout store.
+ *
+ * # Arguments
+ *
+ * * `form_handle` — The form handle returned by [`show_form_with_chrome`].
+ */
+export function destroy_form_window(form_handle: number, _container_id: string): void;
+
+/**
  * Dispose a session and free its resources.
  */
 export function dispose_state(state_handle: number): boolean;
@@ -161,6 +173,15 @@ export function hide_form(handle: number): void;
  * container identified by `container_id`.
  */
 export function hide_form_with_container(handle: number, container_id: string): void;
+
+/**
+ * Initialize global drag handlers for form chrome windows.
+ *
+ * Must be called once during playground initialization. After this call,
+ * all form windows created with [`show_form_with_chrome`] will support
+ * dragging via their title bars.
+ */
+export function init_form_drag(): void;
 
 /**
  * Initializes the panic hook for better error messages in the browser console.
@@ -267,6 +288,9 @@ export function set_env(name: string, value: string): void;
  * Parse form bytes (as produced by a VB6 `.frm` file), load into the layout
  * engine, and render the DOM tree into the container identified by `container_id`.
  *
+ * This is the legacy (no-chrome) version. Use [`show_form_with_chrome`] for
+ * the playground which provides title bars, close buttons, and dragging.
+ *
  * Returns a handle that can be used with [`hide_form`], [`show_form_by_handle`],
  * [`unload_form`], and [`update_form`].
  *
@@ -302,6 +326,24 @@ export function show_form_by_handle(handle: number): void;
 export function show_form_by_handle_with_container(handle: number, container_id: string): void;
 
 /**
+ * Show a form with chrome wrapper (title bar + close button + drag support).
+ *
+ * This is the primary entry point for displaying VB6 forms in the playground.
+ * It parses the form, renders it via the layout engine, wraps the result in
+ * a chrome container, and sets up drag/close handlers.
+ *
+ * # Arguments
+ *
+ * * `form_bytes` — Raw bytes of a VB6 `.frm` file.
+ * * `container_id` — The `id` attribute of the DOM element to use as a content container.
+ *
+ * # Returns
+ *
+ * The form handle on success, or a `JsError` string on failure.
+ */
+export function show_form_with_chrome(form_bytes: Uint8Array, container_id: string): any;
+
+/**
  * Generate a complete HTML snapshot of all loaded VB6 forms.
  *
  * Returns a self-contained HTML document as a JSON string that includes:
@@ -314,9 +356,8 @@ export function show_form_by_handle_with_container(handle: number, container_id:
  *
  * # Arguments
  * * `title` — Optional title for the HTML document
- * * `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
  */
-export function snapshot_html(title: string | null | undefined, with_scope: boolean): any;
+export function snapshot_html(title?: string | null): any;
 
 /**
  * Tokenizes VB6 code and returns a list of `TokenInfo` objects for quick preview.
@@ -376,6 +417,7 @@ export interface InitOutput {
     readonly call_sub: (a: number, b: number, c: number, d: number) => void;
     readonly clear_files: () => void;
     readonly debug_vb6_code: (a: number, b: number, c: number, d: number) => void;
+    readonly destroy_form_window: (a: number, b: number, c: number, d: number) => void;
     readonly dispose_state: (a: number) => number;
     readonly dump_clock: (a: number) => void;
     readonly dump_env: (a: number) => void;
@@ -387,6 +429,7 @@ export interface InitOutput {
     readonly get_output: (a: number, b: number) => void;
     readonly hide_form: (a: number, b: number) => void;
     readonly hide_form_with_container: (a: number, b: number, c: number, d: number) => void;
+    readonly init_form_drag: (a: number) => void;
     readonly init_panic_hook: () => void;
     readonly install_file: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly install_setting: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
@@ -401,13 +444,16 @@ export interface InitOutput {
     readonly show_form: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly show_form_by_handle: (a: number, b: number) => void;
     readonly show_form_by_handle_with_container: (a: number, b: number, c: number, d: number) => void;
-    readonly snapshot_html: (a: number, b: number, c: number, d: number) => void;
+    readonly show_form_with_chrome: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly snapshot_html: (a: number, b: number, c: number) => void;
     readonly tokenize_vb6_code: (a: number, b: number, c: number) => void;
     readonly unload_form: (a: number, b: number, c: number, d: number) => void;
     readonly update_form: (a: number, b: number) => void;
     readonly update_form_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly wasmproject_new: () => number;
-    readonly __wasm_bindgen_func_elem_367: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_384: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_794: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_386: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_export3: (a: number) => void;

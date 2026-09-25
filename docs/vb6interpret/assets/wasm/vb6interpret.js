@@ -158,6 +158,34 @@ export function debug_vb6_code(code, pause_after_steps) {
 }
 
 /**
+ * Destroy the form chrome wrapper from the DOM.
+ *
+ * Removes the chrome container (title bar + content) for the given form handle
+ * from the document. Does NOT unload the form from the layout store.
+ *
+ * # Arguments
+ *
+ * * `form_handle` — The form handle returned by [`show_form_with_chrome`].
+ * @param {number} form_handle
+ * @param {string} _container_id
+ */
+export function destroy_form_window(form_handle, _container_id) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(_container_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.destroy_form_window(retptr, form_handle, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        if (r1) {
+            throw takeObject(r0);
+        }
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Dispose a session and free its resources.
  * @param {number} state_handle
  * @returns {boolean}
@@ -415,6 +443,27 @@ export function hide_form_with_container(handle, container_id) {
         const ptr0 = passStringToWasm0(container_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
         const len0 = WASM_VECTOR_LEN;
         wasm.hide_form_with_container(retptr, handle, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        if (r1) {
+            throw takeObject(r0);
+        }
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Initialize global drag handlers for form chrome windows.
+ *
+ * Must be called once during playground initialization. After this call,
+ * all form windows created with [`show_form_with_chrome`] will support
+ * dragging via their title bars.
+ */
+export function init_form_drag() {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.init_form_drag(retptr);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -687,6 +736,9 @@ export function set_env(name, value) {
  * Parse form bytes (as produced by a VB6 `.frm` file), load into the layout
  * engine, and render the DOM tree into the container identified by `container_id`.
  *
+ * This is the legacy (no-chrome) version. Use [`show_form_with_chrome`] for
+ * the playground which provides title bars, close buttons, and dragging.
+ *
  * Returns a handle that can be used with [`hide_form`], [`show_form_by_handle`],
  * [`unload_form`], and [`update_form`].
  *
@@ -772,6 +824,45 @@ export function show_form_by_handle_with_container(handle, container_id) {
 }
 
 /**
+ * Show a form with chrome wrapper (title bar + close button + drag support).
+ *
+ * This is the primary entry point for displaying VB6 forms in the playground.
+ * It parses the form, renders it via the layout engine, wraps the result in
+ * a chrome container, and sets up drag/close handlers.
+ *
+ * # Arguments
+ *
+ * * `form_bytes` — Raw bytes of a VB6 `.frm` file.
+ * * `container_id` — The `id` attribute of the DOM element to use as a content container.
+ *
+ * # Returns
+ *
+ * The form handle on success, or a `JsError` string on failure.
+ * @param {Uint8Array} form_bytes
+ * @param {string} container_id
+ * @returns {any}
+ */
+export function show_form_with_chrome(form_bytes, container_id) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passArray8ToWasm0(form_bytes, wasm.__wbindgen_export);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(container_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.show_form_with_chrome(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Generate a complete HTML snapshot of all loaded VB6 forms.
  *
  * Returns a self-contained HTML document as a JSON string that includes:
@@ -784,17 +875,15 @@ export function show_form_by_handle_with_container(handle, container_id) {
  *
  * # Arguments
  * * `title` — Optional title for the HTML document
- * * `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
- * @param {string | null | undefined} title
- * @param {boolean} with_scope
+ * @param {string | null} [title]
  * @returns {any}
  */
-export function snapshot_html(title, with_scope) {
+export function snapshot_html(title) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
         var ptr0 = isLikeNone(title) ? 0 : passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
         var len0 = WASM_VECTOR_LEN;
-        wasm.snapshot_html(retptr, ptr0, len0, with_scope);
+        wasm.snapshot_html(retptr, ptr0, len0);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -988,6 +1077,12 @@ function __wbg_get_imports() {
         __wbg___wbindgen_throw_5d9e815e6fdf150f: function(arg0, arg1) {
             throw new Error(getStringFromWasm0(arg0, arg1));
         },
+        __wbg__wbg_cb_unref_997e73d32238e655: function(arg0) {
+            getObject(arg0)._wbg_cb_unref();
+        },
+        __wbg_addEventListener_4967264d5d055e3f: function() { return handleError(function (arg0, arg1, arg2, arg3, arg4) {
+            getObject(arg0).addEventListener(getStringFromWasm0(arg1, arg2), getObject(arg3), arg4 !== 0);
+        }, arguments); },
         __wbg_addEventListener_9534e2dc12044ee4: function() { return handleError(function (arg0, arg1, arg2, arg3) {
             getObject(arg0).addEventListener(getStringFromWasm0(arg1, arg2), getObject(arg3));
         }, arguments); },
@@ -1006,6 +1101,21 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).call(getObject(arg1));
             return addHeapObject(ret);
         }, arguments); },
+        __wbg_className_ff521206be3457a9: function(arg0, arg1) {
+            const ret = getObject(arg1).className;
+            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+        },
+        __wbg_clientX_997500aa23d483d1: function(arg0) {
+            const ret = getObject(arg0).clientX;
+            return ret;
+        },
+        __wbg_clientY_52b1b3958eb93e2d: function(arg0) {
+            const ret = getObject(arg0).clientY;
+            return ret;
+        },
         __wbg_confirm_a41ee5e3ca8534e4: function(arg0, arg1) {
             const ret = window.confirm(getStringFromWasm0(arg0, arg1));
             return ret;
@@ -1014,10 +1124,6 @@ function __wbg_get_imports() {
             const ret = getObject(arg0).createElement(getStringFromWasm0(arg1, arg2));
             return addHeapObject(ret);
         }, arguments); },
-        __wbg_createTextNode_6d2db3073c3d6df6: function(arg0, arg1, arg2) {
-            const ret = getObject(arg0).createTextNode(getStringFromWasm0(arg1, arg2));
-            return addHeapObject(ret);
-        },
         __wbg_document_c7f486c52d63d24e: function(arg0) {
             const ret = getObject(arg0).document;
             return isLikeNone(ret) ? 0 : addHeapObject(ret);
@@ -1041,6 +1147,10 @@ function __wbg_get_imports() {
             const ret = eval(getStringFromWasm0(arg0, arg1));
             return addHeapObject(ret);
         }, arguments); },
+        __wbg_firstElementChild_c4359d5571e95230: function(arg0) {
+            const ret = getObject(arg0).firstElementChild;
+            return isLikeNone(ret) ? 0 : addHeapObject(ret);
+        },
         __wbg_fromCodePoint_ec6e6b9b53f68733: function() { return handleError(function (arg0) {
             const ret = String.fromCodePoint(arg0 >>> 0);
             return addHeapObject(ret);
@@ -1076,10 +1186,37 @@ function __wbg_get_imports() {
             const ret = getObject(arg0)[arg1 >>> 0];
             return addHeapObject(ret);
         },
+        __wbg_id_a2ad1f89e66cf394: function(arg0, arg1) {
+            const ret = getObject(arg1).id;
+            const ptr1 = passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
+            getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
+        },
         __wbg_instanceof_ArrayBuffer_d4ff01f8247925ae: function(arg0) {
             let result;
             try {
                 result = getObject(arg0) instanceof ArrayBuffer;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_Element_c95c45635d03047e: function(arg0) {
+            let result;
+            try {
+                result = getObject(arg0) instanceof Element;
+            } catch (_) {
+                result = false;
+            }
+            const ret = result;
+            return ret;
+        },
+        __wbg_instanceof_HtmlElement_bd89ce6abf9dad44: function(arg0) {
+            let result;
+            try {
+                result = getObject(arg0) instanceof HTMLElement;
             } catch (_) {
                 result = false;
             }
@@ -1176,6 +1313,10 @@ function __wbg_get_imports() {
             const ret = Reflect.ownKeys(getObject(arg0));
             return addHeapObject(ret);
         }, arguments); },
+        __wbg_parentNode_bf0725ead93471cf: function(arg0) {
+            const ret = getObject(arg0).parentNode;
+            return isLikeNone(ret) ? 0 : addHeapObject(ret);
+        },
         __wbg_prompt_20552ae58c489bab: function(arg0, arg1, arg2, arg3, arg4) {
             const ret = window.prompt(getStringFromWasm0(arg1, arg2), getStringFromWasm0(arg3, arg4));
             var ptr1 = isLikeNone(ret) ? 0 : passStringToWasm0(ret, wasm.__wbindgen_export, wasm.__wbindgen_export2);
@@ -1186,12 +1327,13 @@ function __wbg_get_imports() {
         __wbg_prototypesetcall_ae9f5e7459250748: function(arg0, arg1, arg2) {
             Uint8Array.prototype.set.call(getArrayU8FromWasm0(arg0, arg1), getObject(arg2));
         },
+        __wbg_querySelector_e621a716a5ee2aa9: function() { return handleError(function (arg0, arg1, arg2) {
+            const ret = getObject(arg0).querySelector(getStringFromWasm0(arg1, arg2));
+            return isLikeNone(ret) ? 0 : addHeapObject(ret);
+        }, arguments); },
         __wbg_removeChild_2d5088cc0caca88a: function() { return handleError(function (arg0, arg1) {
             const ret = getObject(arg0).removeChild(getObject(arg1));
             return addHeapObject(ret);
-        }, arguments); },
-        __wbg_replaceWith_ab64da4acb54496b: function() { return handleError(function (arg0, arg1) {
-            getObject(arg0).replaceWith(getObject(arg1));
         }, arguments); },
         __wbg_resolvedOptions_a8a5a3f370c62607: function(arg0) {
             const ret = getObject(arg0).resolvedOptions();
@@ -1249,31 +1391,48 @@ function __wbg_get_imports() {
             const ret = typeof window === 'undefined' ? null : window;
             return isLikeNone(ret) ? 0 : addHeapObject(ret);
         },
+        __wbg_stopPropagation_39aa52c205e873cd: function(arg0) {
+            getObject(arg0).stopPropagation();
+        },
+        __wbg_target_3e80dc66a5936e87: function(arg0) {
+            const ret = getObject(arg0).target;
+            return isLikeNone(ret) ? 0 : addHeapObject(ret);
+        },
         __wbg_value_c227f843d21da141: function(arg0) {
             const ret = getObject(arg0).value;
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 168, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_367);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_384);
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000002: function(arg0) {
+        __wbindgen_generic_0000000000000002: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 319, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_794);
+            return addHeapObject(ret);
+        },
+        __wbindgen_generic_0000000000000003: function(arg0, arg1) {
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 194, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_386);
+            return addHeapObject(ret);
+        },
+        __wbindgen_generic_0000000000000004: function(arg0) {
             // Cast intrinsic for `F64 -> Externref`.
             const ret = arg0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000003: function(arg0) {
+        __wbindgen_generic_0000000000000005: function(arg0) {
             // Cast intrinsic for `I64 -> Externref`.
             const ret = arg0;
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000004: function(arg0, arg1) {
+        __wbindgen_generic_0000000000000006: function(arg0, arg1) {
             // Cast intrinsic for `Ref(String) -> Externref`.
             const ret = getStringFromWasm0(arg0, arg1);
             return addHeapObject(ret);
         },
-        __wbindgen_generic_0000000000000005: function(arg0) {
+        __wbindgen_generic_0000000000000007: function(arg0) {
             // Cast intrinsic for `U64 -> Externref`.
             const ret = BigInt.asUintN(64, arg0);
             return addHeapObject(ret);
@@ -1292,8 +1451,16 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_367(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_367(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_386(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_386(arg0, arg1);
+}
+
+function __wasm_bindgen_func_elem_384(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_384(arg0, arg1, addHeapObject(arg2));
+}
+
+function __wasm_bindgen_func_elem_794(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_794(arg0, arg1, addHeapObject(arg2));
 }
 
 const WasmProjectFinalization = (typeof FinalizationRegistry === 'undefined')

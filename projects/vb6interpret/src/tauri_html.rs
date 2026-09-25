@@ -13,7 +13,6 @@
 //!   every webview unconditionally (it does not depend on `withGlobalTauri`).
 
 #[cfg(feature = "tauri")]
-#[allow(dead_code)]
 /// Build the complete HTML page shown in the Tauri webview for a form project.
 ///
 /// `form_html` is the rendered VB6 control markup (injected directly into
@@ -50,7 +49,7 @@ pub fn build_page(
 {css}
     </style>
 </head>
-<body class="vb6-app">{form_html}</body>
+<body>{form_html}</body>
     <script>
     (function () {{
         'use strict';

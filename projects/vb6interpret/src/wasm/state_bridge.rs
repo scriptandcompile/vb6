@@ -318,10 +318,9 @@ pub fn dump_files() -> Result<JsValue, JsError> {
 ///
 /// # Arguments
 /// * `title` — Optional title for the HTML document
-/// * `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
 #[wasm_bindgen]
-pub fn snapshot_html(title: Option<String>, with_scope: bool) -> Result<JsValue, JsError> {
-    let html = match vb6runtime::layout::build_html_snapshot(with_scope) {
+pub fn snapshot_html(title: Option<String>) -> Result<JsValue, JsError> {
+    let html = match vb6runtime::layout::build_html_snapshot() {
         Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
         Err(e) => format!("<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>", e),
     };

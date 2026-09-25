@@ -525,10 +525,7 @@ impl LoadedProject {
             event_procedures,
             &vb6runtime::layout::LayoutConfig::default(),
         );
-        let html = vb6runtime::layout::render(
-            handle,
-            &vb6runtime::layout::renderer::TauriRenderer::new(true),
-        );
+        let html = vb6runtime::layout::render(handle, &vb6runtime::layout::renderer::TauriRenderer);
 
         Ok((html, handle))
     }

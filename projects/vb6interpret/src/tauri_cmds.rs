@@ -109,7 +109,7 @@ pub fn load_form(form_data: Vec<u8>) -> u32 {
 /// needs to reflect the update.
 #[command]
 pub fn update_form(handle: u32) -> String {
-    layout::render(handle, &layout::renderer::TauriRenderer::new(true))
+    layout::render(handle, &layout::renderer::TauriRenderer)
 }
 
 /// Result of starting a project from the webview.
@@ -375,12 +375,14 @@ pub fn set_page_ready_info(form_html: String, form_name: String, engine_handle: 
 ///
 /// Arguments:
 /// - `title` — Optional title for the HTML document
-/// - `with_scope` — Whether to wrap forms in a `.vb6-app` scope root
 #[command]
-pub fn snapshot_html(title: Option<String>, with_scope: bool) -> String {
-    match vb6runtime::layout::build_html_snapshot(with_scope) {
+pub fn snapshot_html(title: Option<String>) -> String {
+    match vb6runtime::layout::build_html_snapshot() {
         Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
-        Err(e) => format!("<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>", e),
+        Err(e) => format!(
+            "<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>",
+            e
+        ),
     }
 }
 
