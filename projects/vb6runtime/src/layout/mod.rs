@@ -33,6 +33,9 @@ pub mod diff_engine;
 pub mod diff_tree;
 /// Mutable state store for loaded forms.
 pub mod form_store;
+/// Form window chrome (title bar, close button, drag) — WASM only.
+#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
+pub mod form_chrome;
 /// Menubar and context/popup menu rendering.
 pub mod menu;
 /// Core layout types (nodes, positions, sizes, styles).

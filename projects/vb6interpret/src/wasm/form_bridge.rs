@@ -167,9 +167,6 @@ pub fn show_form_with_chrome(form_bytes: &[u8], container_id: &str) -> Result<Js
     wire_default_cancel_key_handler();
 
     // Inject chrome CSS before moving doc into the renderer
-    layout::vb6_css::chrome_css()
-        .as_bytes()
-        .is_empty(); // just to avoid unused warning
     inject_chrome_css(&doc);
 
     let container = doc
