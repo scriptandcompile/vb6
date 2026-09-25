@@ -160,6 +160,29 @@ input.vb6-checkbox {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  background-color: white;
+  border: 1px solid var(--vb6-button-border);
+  cursor: pointer;
+  position: relative;
+}
+
+input.vb6-checkbox:checked {
+  background-color: white;
+}
+
+input.vb6-checkbox:checked::before {
+  content: "\2713";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: black;
+  font-size: 12px;
+  line-height: 1;
 }
 
 input.vb6-optionbutton {
@@ -190,6 +213,29 @@ label.vb6-checkbox input[type=checkbox] {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  background-color: white;
+  border: 1px solid var(--vb6-button-border);
+  cursor: pointer;
+  position: relative;
+}
+
+label.vb6-checkbox input[type=checkbox]:checked {
+  background-color: white;
+}
+
+label.vb6-checkbox input[type=checkbox]:checked::before {
+  content: "\2713";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: black;
+  font-size: 12px;
+  line-height: 1;
 }
 
 label.vb6-optionbutton input[type=radio] {

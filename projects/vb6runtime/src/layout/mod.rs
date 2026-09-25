@@ -698,7 +698,6 @@ mod tests {
 
     #[test]
     fn get_diff_detects_child_insertion() {
-        use super::model::LayoutLeaf;
         let _lock = lock_test();
         form_store::reset();
         let form = make_test_form_with_label();
@@ -709,13 +708,13 @@ mod tests {
         // Insert a new child — diff engine can detect structural changes.
         let inserted = get_form_mut(handle, |f| {
             if let LayoutNode::Container(ref mut rc) = f.root_node {
-                rc.children.push(LayoutNode::Leaf(LayoutLeaf {
+                use crate::layout::model::{container::LabelLayout, LayoutLeaf};
+                rc.children.push(LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
                     name: "NewLabel".into(),
-                    control_type: super::model::LayoutControlType::Label,
                     visible: true,
                     enabled: true,
                     ..Default::default()
-                }));
+                })));
                 true
             } else {
                 false
