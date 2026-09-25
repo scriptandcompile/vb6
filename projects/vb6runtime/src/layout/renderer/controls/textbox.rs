@@ -3,7 +3,6 @@
 //! Renders as `<input type="text">` or `<textarea>` for multi-line.
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a TextBox control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -18,14 +17,7 @@ pub fn render(
     tabindex: Option<i32>,
 ) -> String {
     let disabled = if enabled { "" } else { " disabled" };
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
-    render_with_attrs(
-        name, style, value, disabled, &leaf, false, false, None, false,
-    )
+    render_with_attrs(name, style, value, disabled, false, false, None, false, tooltip, tabindex)
 }
 
 /// Render a TextBox with pre-computed attributes.
@@ -35,11 +27,12 @@ pub fn render_with_attrs(
     style: &str,
     value: &str,
     disabled: &str,
-    leaf: &LayoutLeaf,
     is_password: bool,
     is_locked: bool,
     maxlength: Option<i32>,
     is_multiline: bool,
+    tooltip: &Option<String>,
+    tabindex: Option<i32>,
 ) -> String {
     if is_multiline {
         let readonly = if is_locked { " readonly" } else { "" };
@@ -51,8 +44,8 @@ pub fn render_with_attrs(
             disabled,
             readonly,
             max,
-            title_attr(leaf),
-            tabindex_attr(leaf),
+            title_attr(tooltip),
+            tabindex_attr(tabindex),
             html_escape(value)
         )
     } else {
@@ -68,8 +61,8 @@ pub fn render_with_attrs(
             disabled,
             readonly,
             max,
-            title_attr(leaf),
-            tabindex_attr(leaf)
+            title_attr(tooltip),
+            tabindex_attr(tabindex)
         )
     }
 }

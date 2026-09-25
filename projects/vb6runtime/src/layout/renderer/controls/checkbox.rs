@@ -4,7 +4,6 @@
 //! with flexbox-based alignment: checkbox box position controlled by alignment, text always left-aligned.
 
 use crate::layout::renderer::common::{html_escape, process_mnemonic, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a CheckBox control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -40,12 +39,6 @@ pub fn render(
         None => String::new(),
     };
 
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
-
     if caption_html.is_empty() {
         format!(
             r#"<input id="{}" class="vb6-checkbox" type="checkbox" {} style="{}{}"{}{}{}>"#,
@@ -54,8 +47,8 @@ pub fn render(
             html_escape(style),
             html_escape(grayed_style),
             disabled,
-            title_attr(&leaf),
-            tabindex_attr(&leaf)
+            title_attr(tooltip),
+            tabindex_attr(tabindex)
         )
     } else {
         let is_right = alignment.as_deref() == Some("right");
@@ -67,8 +60,8 @@ pub fn render(
                 html_escape(name),
                 html_escape(style),
                 html_escape(grayed_style),
-                title_attr(&leaf),
-                tabindex_attr(&leaf),
+                title_attr(tooltip),
+                tabindex_attr(tabindex),
                 caption_html,
                 if checked { "checked" } else { "" },
                 disabled
@@ -80,8 +73,8 @@ pub fn render(
                 html_escape(name),
                 html_escape(style),
                 html_escape(grayed_style),
-                title_attr(&leaf),
-                tabindex_attr(&leaf),
+                title_attr(tooltip),
+                tabindex_attr(tabindex),
                 if checked { "checked" } else { "" },
                 disabled,
                 caption_html

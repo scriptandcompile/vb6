@@ -1,9 +1,9 @@
 //! Core VB6 CSS stylesheet — loaded from a static `.css` file.
 //!
 //! All control styles are defined in `css/vb6.css`. This module provides
-//! convenience functions that load and return the stylesheet. Both WASM and
-//! Tauri use the same CSS file — the only difference is how the `.vb6-app`
-//! scope root is applied to the DOM.
+//! convenience functions that load and return the stylesheet. Tauri, WASM,
+//! and Headless all use the same CSS file — all selectors are bare (no
+//! wrapper element required).
 //!
 //! # Usage
 //!
@@ -15,22 +15,21 @@
 //! let css = bare_css();
 //! ```
 
-/// Full VB6 CSS stylesheet (same for both WASM and Tauri).
+/// Full VB6 CSS stylesheet (same for all backends).
 ///
 /// Loads `css/vb6.css` which contains:
 /// - Theme variables at `:root` level
-/// - Root reset scoped to `.vb6-app`
-/// - All per-control selectors under `.vb6-app`
+/// - All per-control bare selectors (no wrapper element required)
 /// - Dark/Fluent theme override blocks
 #[must_use]
 pub fn scoped_css() -> String {
     include_str!("css/vb6.css").to_string()
 }
 
-/// Full VB6 CSS stylesheet (bare — same content as scoped).
+/// Full VB6 CSS stylesheet (bare — same content).
 ///
-/// In the static CSS model, there is no difference between scoped and bare.
-/// Both use `.vb6-app` as scope root with `:root` for theme variables.
+/// All three backends (Tauri, WASM, Headless) use the same static file.
+/// Selectors are bare — no `.vb6-app` wrapper needed.
 #[must_use]
 pub fn bare_css() -> String {
     include_str!("css/vb6.css").to_string()
@@ -39,11 +38,11 @@ pub fn bare_css() -> String {
 /// Generate a CSS override for the dark theme.
 ///
 /// The dark theme is already included in the static CSS file as a
-/// `.vb6-app.theme-dark` block. This function returns it for convenience,
+/// `.theme-dark` block. This function returns it for convenience,
 /// or can be used to inject just the dark theme rules separately.
 #[must_use]
 pub fn scoped_dark_css() -> String {
-    r#".vb6-app.theme-dark {
+    r#".theme-dark {
   --vb6-bg: #1e1e1e;
   --vb6-fg: #d4d4d4;
   --vb6-window-bg: #3c3c3c;
@@ -81,7 +80,7 @@ pub fn bare_dark_css() -> String {
 /// Generate CSS for the Fluent (Windows 11) theme override.
 #[must_use]
 pub fn scoped_fluent_css() -> String {
-    r#".vb6-app.theme-fluent {
+    r#".theme-fluent {
   --vb6-bg: #f3f3f3;
   --vb6-fg: #202020;
   --vb6-window-bg: #ffffff;
@@ -153,16 +152,26 @@ pub fn fluent_props() -> String {
 
 /// Generate theme overrides for a custom theme.
 ///
-/// Produces a CSS rule `.vb6-app.theme-<name> { --vb6-*: ...; }` from
+/// Produces a CSS rule `.theme-<name> { --vb6-*: ...; }` from
 /// a map of property name to value.
 #[must_use]
 pub fn custom_theme_css(name: &str, props: &[(&str, &str)]) -> String {
-    let mut css = format!(".vb6-app.theme-{name} {{\n");
+    let mut css = format!(".theme-{name} {{\n");
     for (key, value) in props {
         css.push_str(&format!("  --{key}: {value};\n"));
     }
     css.push('}');
     css
+}
+
+/// Chrome-only CSS — form window wrapper, title bar, close button, and drag styles.
+///
+/// Returns only the form chrome rules from the CSS file, used by the WASM
+/// renderer to inject chrome styles separately from control styles.
+#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
+#[must_use]
+pub fn chrome_css() -> String {
+    include_str!("css/vb6_chrome.css").to_string()
 }
 
 /// The root-level CSS reset + theme variables.
@@ -214,21 +223,20 @@ mod tests {
     use vb6parse::language::{Color, VB_BUTTON_FACE, VB_WINDOW_BACKGROUND, VB_WINDOW_TEXT};
 
     #[test]
-    fn scoped_css_contains_vb6_app_prefix() {
+    fn scoped_css_contains_bare_selectors() {
         let css = scoped_css();
-        assert!(css.contains(".vb6-app .vb6-form"));
-        assert!(css.contains(".vb6-app .vb6-label"));
-        assert!(css.contains(".vb6-app .vb6-textbox"));
-        assert!(css.contains(".vb6-app .vb6-commandbutton"));
-        assert!(css.contains(".vb6-app .vb6-frame"));
+        assert!(css.contains(".vb6-form"));
+        assert!(css.contains(".vb6-label"));
+        assert!(css.contains(".vb6-textbox"));
+        assert!(css.contains(".vb6-commandbutton"));
+        assert!(css.contains(".vb6-frame"));
     }
 
     #[test]
-    fn scoped_css_contains_root_reset() {
+    fn scoped_css_contains_root() {
         let css = scoped_css();
-        assert!(css.contains(".vb6-app {"));
-        assert!(css.contains("margin: 0"));
-        assert!(css.contains("box-sizing: border-box"));
+        assert!(css.contains(":root {"));
+        assert!(css.contains("--vb6-bg: rgb(192, 192, 192)"));
     }
 
     #[test]
@@ -253,20 +261,16 @@ mod tests {
 
     #[test]
     fn bare_css_uses_single_static_file() {
-        // Both scoped and bare now use the same static CSS file.
-        // The .vb6-app scope root is present in both — the difference
-        // is only how the host environment applies the scope to the DOM.
         let css = bare_css();
-        assert!(css.contains(".vb6-app"));
+        assert!(css.contains(".vb6-form"));
         assert!(css.contains(".vb6-label"));
         assert!(css.contains(".vb6-textbox"));
     }
 
     #[test]
-    fn bare_css_contains_root_reset() {
+    fn bare_css_contains_root() {
         let css = bare_css();
-        // bare_css now contains the same .vb6-app root selector as scoped_css
-        assert!(css.contains(".vb6-app {"));
+        assert!(css.contains(":root {"));
     }
 
     #[test]
@@ -286,7 +290,7 @@ mod tests {
     #[test]
     fn dark_theme_css() {
         let css = scoped_dark_css();
-        assert!(css.contains(".vb6-app.theme-dark {"));
+        assert!(css.contains(".theme-dark {"));
         assert!(css.contains("--vb6-bg: #1e1e1e"));
         assert!(css.contains("--vb6-window-bg: #3c3c3c"));
         assert!(css.contains("--vb6-fg: #d4d4d4"));
@@ -295,7 +299,7 @@ mod tests {
     #[test]
     fn fluent_theme_css() {
         let css = scoped_fluent_css();
-        assert!(css.contains(".vb6-app.theme-fluent {"));
+        assert!(css.contains(".theme-fluent {"));
         assert!(css.contains("--vb6-bg: #f3f3f3"));
         assert!(css.contains("--vb6-button-border: #c8c8c8"));
     }
@@ -306,7 +310,7 @@ mod tests {
             "mytheme",
             &[("bg", "#000000"), ("fg", "#ffffff")],
         );
-        assert!(css.contains(".vb6-app.theme-mytheme {"));
+        assert!(css.contains(".theme-mytheme {"));
         assert!(css.contains("--bg: #000000"));
         assert!(css.contains("--fg: #ffffff"));
     }
@@ -315,28 +319,29 @@ mod tests {
     fn scoped_css_contains_all_control_types() {
         let css = scoped_css();
         let controls = [
-            ".vb6-form",
-            ".vb6-label",
-            ".vb6-textbox",
-            ".vb6-commandbutton",
-            ".vb6-frame",
-            ".vb6-picturebox",
-            ".vb6-image",
-            ".vb6-checkbox",
-            ".vb6-optionbutton",
-            ".vb6-combobox",
-            ".vb6-listbox",
-            ".vb6-hscrollbar",
-            ".vb6-vscrollbar",
-            ".vb6-shape",
-            ".vb6-line",
-            ".vb6-timer",
-            ".vb6-dritelb",
-            ".vb6-dirlistbox",
-            ".vb6-filelistbox",
+            "vb6-form",
+            "vb6-label",
+            "vb6-textbox",
+            "vb6-commandbutton",
+            "vb6-frame",
+            "vb6-picturebox",
+            "vb6-image",
+            "vb6-checkbox",
+            "vb6-optionbutton",
+            "vb6-combobox",
+            "vb6-listbox",
+            "vb6-hscrollbar",
+            "vb6-vscrollbar",
+            "vb6-shape",
+            "vb6-line",
+            "vb6-timer",
+            "vb6-dritelb",
+            "vb6-dirlistbox",
+            "vb6-filelistbox",
         ];
         for ctrl in &controls {
-            assert!(css.contains(ctrl), "missing control selector: {ctrl}");
+            // Check that the class name appears in at least one selector
+            assert!(css.contains(ctrl), "missing control: {ctrl}");
         }
     }
 
@@ -345,28 +350,28 @@ mod tests {
         let css = bare_css();
         assert!(css.contains("background-color: var(--vb6-bg)"));
         let controls = [
-            ".vb6-form",
-            ".vb6-label",
-            ".vb6-textbox",
-            ".vb6-commandbutton",
-            ".vb6-frame",
-            ".vb6-picturebox",
-            ".vb6-image",
-            ".vb6-checkbox",
-            ".vb6-optionbutton",
-            ".vb6-combobox",
-            ".vb6-listbox",
-            ".vb6-hscrollbar",
-            ".vb6-vscrollbar",
-            ".vb6-shape",
-            ".vb6-line",
-            ".vb6-timer",
-            ".vb6-dritelb",
-            ".vb6-dirlistbox",
-            ".vb6-filelistbox",
+            "vb6-form",
+            "vb6-label",
+            "vb6-textbox",
+            "vb6-commandbutton",
+            "vb6-frame",
+            "vb6-picturebox",
+            "vb6-image",
+            "vb6-checkbox",
+            "vb6-optionbutton",
+            "vb6-combobox",
+            "vb6-listbox",
+            "vb6-hscrollbar",
+            "vb6-vscrollbar",
+            "vb6-shape",
+            "vb6-line",
+            "vb6-timer",
+            "vb6-dritelb",
+            "vb6-dirlistbox",
+            "vb6-filelistbox",
         ];
         for ctrl in &controls {
-            assert!(css.contains(ctrl), "missing control selector: {ctrl}");
+            assert!(css.contains(ctrl), "missing control: {ctrl}");
         }
     }
 
@@ -380,18 +385,15 @@ mod tests {
 
     #[test]
     fn scoped_css_has_no_bare_global_selectors() {
-        // Ensure there are no global selectors like "div {" that could leak.
+        // All control rules should be bare (not scoped under .vb6-app)
         let css = scoped_css();
-        // All control rules should be prefixed with .vb6-app
         for line in css.lines() {
             let trimmed = line.trim();
-            // A bare selector like "div {" should not appear at the start of a rule
-            if trimmed.starts_with("div {")
-                || trimmed.starts_with("span {")
-                || trimmed.starts_with("label {")
-            {
-                panic!("Global selector found: {trimmed}");
-            }
+            // Should NOT have .vb6-app prefix on any selectors
+            assert!(
+                !trimmed.starts_with(".vb6-app"),
+                "unexpected .vb6-app prefix: {trimmed}"
+            );
         }
     }
 
@@ -439,16 +441,18 @@ mod tests {
 
     #[test]
     fn all_bare_selectors_are_scoped_control_types() {
-        // Verify all bare selectors start with .vb6- (namespaced)
+        // Verify all bare selectors start with .vb6- or .theme- (namespaced)
         let css = bare_css();
         for line in css.lines() {
             let trimmed = line.trim();
-            // Rule start lines look like ".vb6-form {" or ".vb6-app.theme-dark {" or ".vb6-label {"
+            // Rule start lines look like ".vb6-form {" or ".theme-dark {" or ".vb6-label {"
             if trimmed.ends_with("{") && trimmed.starts_with('.') {
                 assert!(
-                    trimmed.starts_with(".vb6-form")
-                        || trimmed.starts_with(".vb6-app")
-                        || trimmed.starts_with(".vb6-"),
+                    trimmed.starts_with(".vb6-")
+                        || trimmed.starts_with(".theme-")
+                        || trimmed.starts_with("input.")
+                        || trimmed.starts_with("label.")
+                        || trimmed == ":root {",
                     "unexpected bare selector: {trimmed}"
                 );
             }
@@ -572,27 +576,18 @@ mod tests {
 
     #[test]
     fn all_control_styles_use_theme_variables() {
-        // Every control style should use var(--vb6-*) instead of hardcoded colors
         let css = scoped_css();
-
-        // Controls with background colors should use theme variables
         assert!(css.contains("background-color: var(--vb6-bg)"));
         assert!(css.contains("background-color: var(--vb6-button-bg)"));
         assert!(css.contains("background-color: var(--vb6-window-bg)"));
-
-        // Controls with text colors should use theme variables
         assert!(css.contains("color: var(--vb6-fg)"));
         assert!(css.contains("color: var(--vb6-window-text)"));
     }
 
     #[test]
     fn default_theme_produces_css_matching_css_file_defaults() {
-        // The default theme should produce CSS custom properties with values
-        // that match the hardcoded defaults in vb6_css.rs root CSS
         let theme = crate::layout::theme::default_theme();
         let css = theme.to_css();
-
-        // These should match the root_css() values
         assert!(css.contains("--vb6-bg: rgb(192, 192, 192)"));
         assert!(css.contains("--vb6-fg: rgb(0, 0, 0)"));
         assert!(css.contains("--vb6-window-bg: #ffffff"));

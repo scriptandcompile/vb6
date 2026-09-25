@@ -4,7 +4,6 @@
 //! Checkbox mode: `<div class="vb6-listbox vb6-listbox-checkbox">` with checkbox inputs.
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a ListBox control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -19,11 +18,6 @@ pub fn render(
     tabindex: Option<i32>,
     items: &[String],
 ) -> String {
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
     if is_checkbox {
         let disabled_attr = if !enabled { " disabled" } else { "" };
         let mut item_html = String::new();
@@ -42,7 +36,7 @@ pub fn render(
             r#"<div id="{}" class="vb6-listbox vb6-listbox-checkbox" style="{}"{}>{}</div>"#,
             html_escape(name),
             html_escape(style),
-            title_attr(&leaf),
+            title_attr(tooltip),
             item_html
         )
     } else {
@@ -52,8 +46,8 @@ pub fn render(
             html_escape(name),
             html_escape(style),
             disabled,
-            title_attr(&leaf),
-            tabindex_attr(&leaf)
+            title_attr(tooltip),
+            tabindex_attr(tabindex)
         )
     }
 }

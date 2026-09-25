@@ -17,41 +17,7 @@ use crate::layout::renderer::Renderer;
 /// This is a platform-agnostic renderer suitable for generating HTML
 /// snapshots for debugging. The output is identical to `TauriRenderer`.
 #[derive(Debug, Clone, Default)]
-pub struct HeadlessRenderer {
-    /// Whether to wrap output in `.vb6-app` scope root.
-    pub with_scope: bool,
-}
-
-impl HeadlessRenderer {
-    /// Create a new `HeadlessRenderer` instance.
-    ///
-    /// # Arguments
-    /// * `with_scope` — If `true`, wrap output in `.vb6-app` scope root.
-    #[must_use]
-    pub fn new(with_scope: bool) -> Self {
-        Self { with_scope }
-    }
-
-    /// Generate the opening tag for the scope root, if enabled.
-    #[must_use]
-    pub fn root_open(&self) -> String {
-        if self.with_scope {
-            r#"<div class="vb6-app" id="vb6-container">"#.to_string()
-        } else {
-            String::new()
-        }
-    }
-
-    /// Generate the closing tag for the scope root, if enabled.
-    #[must_use]
-    pub fn root_close(&self) -> String {
-        if self.with_scope {
-            "</div>".to_string()
-        } else {
-            String::new()
-        }
-    }
-}
+pub struct HeadlessRenderer;
 
 impl Renderer for HeadlessRenderer {
     type Output = String;
@@ -64,97 +30,8 @@ impl Renderer for HeadlessRenderer {
     }
 
     fn render_leaf(&self, leaf: &LayoutLeaf) -> String {
-        let style = self.style_attr(&leaf.style, leaf.visible, leaf.enabled);
-        let value = leaf.value.as_deref().unwrap_or("");
-        let disabled = if leaf.enabled { "" } else { " disabled" };
-
-        // Multi-line TextBox needs special handling for the textarea tag.
-        if leaf.control_type == LayoutControlType::TextBox && leaf.style.multi_line {
-            let readonly = if leaf.is_locked { " readonly" } else { "" };
-            let maxlength = leaf
-                .max_length
-                .map(|n| format!(" maxlength=\"{}\"", n))
-                .unwrap_or_default();
-            use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-            format!(
-                r#"<textarea id="{}" class="vb6-textbox" style="{}"{}{}{}{}{}>{}</textarea>"#,
-                html_escape(&leaf.name),
-                html_escape(&style),
-                disabled,
-                readonly,
-                maxlength,
-                title_attr(leaf),
-                tabindex_attr(leaf),
-                html_escape(value)
-            )
-        // Single-line TextBox with password mode.
-        } else if leaf.control_type == LayoutControlType::TextBox && leaf.password_char.is_some() {
-            let readonly = if leaf.is_locked { " readonly" } else { "" };
-            let maxlength = leaf
-                .max_length
-                .map(|n| format!(" maxlength=\"{}\"", n))
-                .unwrap_or_default();
-            use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-            format!(
-                r#"<input id="{}" class="vb6-textbox" type="password" value="{}" style="{}"{}{}{}{}{}>"#,
-                html_escape(&leaf.name),
-                html_escape(value),
-                html_escape(&style),
-                disabled,
-                readonly,
-                maxlength,
-                title_attr(leaf),
-                tabindex_attr(leaf)
-            )
-        // Special ListBox checkbox mode needs custom rendering.
-        } else if leaf.control_type == LayoutControlType::ListBox
-            && leaf.listbox_style.as_deref() == Some("checkbox")
-        {
-            use crate::layout::renderer::common::{html_escape, title_attr};
-            let disabled_attr = if !leaf.enabled { " disabled" } else { "" };
-            let mut items = String::new();
-            for (i, item) in leaf.list_items.iter().enumerate() {
-                let escaped_item = html_escape(item);
-                items.push_str(&format!(
-                    r#"<label><input type="checkbox" id="{}_item{}"{}>{}</input> {}</label>"#,
-                    html_escape(&leaf.name),
-                    i,
-                    disabled_attr,
-                    escaped_item,
-                    escaped_item
-                ));
-            }
-            format!(
-                r#"<div id="{}" class="vb6-listbox vb6-listbox-checkbox" style="{}"{}>{}</div>"#,
-                html_escape(&leaf.name),
-                html_escape(&style),
-                title_attr(leaf),
-                items
-            )
-        // Special case: TextBox with max_length but not multi-line or password
-        } else if leaf.control_type == LayoutControlType::TextBox && leaf.max_length.is_some() {
-            let input_type = "text";
-            let readonly = if leaf.is_locked { " readonly" } else { "" };
-            let maxlength = leaf
-                .max_length
-                .map(|n| format!(" maxlength=\"{}\"", n))
-                .unwrap_or_default();
-            use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-            format!(
-                r#"<input id="{}" class="vb6-textbox" type="{}" value="{}" style="{}"{}{}{}{}{}>"#,
-                html_escape(&leaf.name),
-                html_escape(input_type),
-                html_escape(value),
-                html_escape(&style),
-                disabled,
-                readonly,
-                maxlength,
-                title_attr(leaf),
-                tabindex_attr(leaf)
-            )
-        } else {
-            super::controls::render_leaf(leaf, &style, value, disabled)
-        }
+        let style = self.style_attr(leaf.style(), leaf.visible(), leaf.enabled());
+        super::controls::render_leaf_html(leaf, &style)
     }
 
     fn render_container(&self, container: &LayoutContainer) -> String {

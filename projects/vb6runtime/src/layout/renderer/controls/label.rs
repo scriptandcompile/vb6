@@ -3,7 +3,6 @@
 //! Renders as `<div class="vb6-label">` with optional mnemonic processing.
 
 use crate::layout::renderer::common::{html_escape, process_mnemonic, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a Label control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -31,16 +30,8 @@ pub fn render(
         r#"<div id="{}" class="vb6-label" style="{}"{}{}>{}</div>"#,
         html_escape(name),
         html_escape(style),
-        title_attr(&LayoutLeaf {
-            tooltip: tooltip.clone(),
-            tabindex,
-            ..Default::default()
-        }),
-        tabindex_attr(&LayoutLeaf {
-            tooltip: tooltip.clone(),
-            tabindex,
-            ..Default::default()
-        }),
+        title_attr(tooltip),
+        tabindex_attr(tabindex),
         inner
     )
 }

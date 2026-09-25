@@ -100,15 +100,8 @@ pub struct HtmlSnapshot {
 /// The output is designed for debugging — it can be saved to a `.html` file
 /// and opened in any browser to inspect the exact DOM structure and styles
 /// that vb6interpret is producing.
-///
-/// # Arguments
-/// * `with_scope` — The renderer configuration. Pass `false`
-///   for a standalone document (no `.vb6-app` scope wrapper), or
-///   `true` to include the scope wrapper for isolation.
-pub fn build_html_snapshot(
-    with_scope: bool,
-) -> Result<HtmlSnapshot, String> {
-    let renderer = HeadlessRenderer::new(with_scope);
+pub fn build_html_snapshot() -> Result<HtmlSnapshot, String> {
+    let renderer = HeadlessRenderer;
 
     // Collect form data
     let form_handles = form_store::handles();
@@ -387,7 +380,7 @@ pub fn get_form_mut<T>(
 ///
 /// # Example
 /// ```ignore
-/// let html = layout::render(handle, &renderer::TauriRenderer::new(false));
+/// let html = layout::render(handle, &renderer::TauriRenderer::default());
 /// // or for WASM:
 /// // let dom = layout::render(handle, &renderer::WebSysRenderer::new(doc));
 /// ```
@@ -561,7 +554,7 @@ mod tests {
         let form = make_test_form_with_label();
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty(), "html was empty: {html}");
         assert!(html.contains("vb6-label"), "html missing vb6-label: {html}");
@@ -573,7 +566,7 @@ mod tests {
         let form = make_test_form_with_label();
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(true);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty());
     }
@@ -590,7 +583,7 @@ mod tests {
 
     #[test]
     fn render_invalid_handle_panics() {
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let result = std::panic::catch_unwind(|| {
             render(999, &renderer);
         });
@@ -605,7 +598,7 @@ mod tests {
         let config = LayoutConfig::default();
         let handle1 = load_form(&FormRoot::Form(form1), vec![], &config);
         let handle2 = load_form(&FormRoot::Form(form2), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html1 = render(handle1, &renderer);
         let html2 = render(handle2, &renderer);
         assert!(html1.contains("vb6-label"));
@@ -630,7 +623,7 @@ mod tests {
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
         // First render captures snapshot
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
         // Now diff should be computable
         let diff = get_diff(handle);
@@ -645,7 +638,7 @@ mod tests {
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
         // First render captures snapshot
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
         // Second render: no changes to model, diff should be empty
         let diff = get_diff(handle).unwrap();
@@ -674,7 +667,7 @@ mod tests {
         let form = make_test_form_with_label();
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         // First render: no diff, full render
         let html1 = render(handle, &renderer);
         assert!(!html1.is_empty());
@@ -692,7 +685,7 @@ mod tests {
         let form = make_test_form_with_label();
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         // First render -> render_id = 1
         render(handle, &renderer);
         let rid = get_form(handle, |f| f.render_id);
@@ -711,7 +704,7 @@ mod tests {
         let form = make_test_form_with_label();
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
         // Insert a new child — diff engine can detect structural changes.
         let inserted = get_form_mut(handle, |f| {
@@ -755,7 +748,7 @@ mod tests {
             .expect("failed to decode form");
         let form_file = vb6parse::FormFile::parse(&source_file).unwrap_or_fail();
         let handle = load_form(&form_file.form, vec![], &LayoutConfig::default());
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(html.contains("vb6-label"));
         assert!(html.contains("Hello"));
     }
@@ -806,7 +799,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(html.contains("vb6-form"));
     }
 
@@ -852,7 +845,7 @@ mod tests {
         let config = LayoutConfig::default();
         // ScaleMode::User falls back to twip conversion — should not panic
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
     }
 
@@ -897,7 +890,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
     }
 
@@ -1058,7 +1051,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
         assert!(html.contains("vb6-label"));
     }
@@ -1103,7 +1096,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
         assert!(html.contains("vb6-label"));
     }
@@ -1184,7 +1177,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
         assert!(
             html.contains("vb6-picturebox"),
@@ -1271,7 +1264,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let html = render(handle, &renderer::TauriRenderer::new(false));
+        let html = render(handle, &renderer::TauriRenderer::default());
         assert!(!html.is_empty());
         assert!(html.contains("vb6-frame"), "missing vb6-frame in: {html}");
         assert!(
@@ -1325,7 +1318,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-commandbutton"));
         // Default VB6 button: display is diffed out (matches default),
@@ -1380,7 +1373,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-label"));
         assert!(html.contains("Hello"));
@@ -1438,7 +1431,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("color: rgb(255, 0, 0)"));
         assert!(
@@ -1492,7 +1485,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         // HTML escaping converts " to &quot; in style attributes
         assert!(html.contains("font-family:") && html.contains("Times New Roman"));
@@ -1658,7 +1651,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
 
         assert!(html.contains("vb6-label"));
@@ -1735,7 +1728,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
 
         let dark_css = dark_theme().to_css();
@@ -1787,7 +1780,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
 
         let dark_css = dark_theme().to_css();
@@ -1847,7 +1840,7 @@ mod tests {
             ..Default::default()
         };
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-label"));
         assert!(html.contains("visibility: hidden"));
@@ -1892,7 +1885,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-commandbutton"));
         assert!(html.contains("opacity: 0.5"));
@@ -2212,7 +2205,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty(), "html was empty: {html}");
         assert!(html.contains("vb6-label"));
@@ -2497,7 +2490,7 @@ mod tests {
         let form = make_form_with_many_controls(100, None);
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty());
         // Should contain all control type classes that were rendered
@@ -2516,7 +2509,7 @@ mod tests {
         let form = make_form_with_many_controls(100, None);
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let start = std::time::Instant::now();
         let _html = render(handle, &renderer);
         let elapsed = start.elapsed();
@@ -2535,7 +2528,7 @@ mod tests {
         let form = make_form_with_many_controls(100, Some(36));
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty());
         // The customized label at index 36 (36 % 12 == 0, which is Label) should have red color inline
@@ -2549,7 +2542,7 @@ mod tests {
         let form = make_form_with_many_controls(100, None);
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let start = std::time::Instant::now();
         for _ in 0..10 {
             let _html = render(handle, &renderer);
@@ -2575,7 +2568,7 @@ mod tests {
         let form = make_form_with_many_controls(20, None);
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
 
         // Default controls should NOT have background-color or font inline
@@ -2592,7 +2585,7 @@ mod tests {
         let form = make_form_with_many_controls(20, Some(0));
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("color: rgb(255, 0, 0)"));
     }
@@ -2620,7 +2613,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("vb6-form"));
     }
@@ -2736,7 +2729,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty());
         assert!(html.contains("vb6-picturebox"));
@@ -2831,7 +2824,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(html.contains("Default"));
         assert!(html.contains("Custom color"));
@@ -3020,7 +3013,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
 
         assert!(html.contains("D1"));
@@ -3082,7 +3075,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
 
         let dark_css = dark_theme().to_css();
@@ -3141,7 +3134,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let _html = render(handle, &renderer);
 
         let dark_css = dark_theme().to_css();
@@ -3203,7 +3196,7 @@ mod tests {
         };
         let config = LayoutConfig::default();
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         assert!(!html.is_empty());
         // All labels have yellow back_color
@@ -3295,7 +3288,7 @@ mod tests {
             ..Default::default()
         };
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
-        let renderer = renderer::TauriRenderer::new(false);
+        let renderer = renderer::TauriRenderer::default();
         let html = render(handle, &renderer);
         // Runtime state (visibility, enabled) must always be inline
         assert!(html.contains("visibility: hidden"));

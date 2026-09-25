@@ -1,8 +1,8 @@
 //! WebSys renderer — creates `web_sys::Element` objects for WASM target.
 //!
 //! Produces real DOM nodes that are appended to the browser DOM.
-//! Wraps all output in a `.vb6-app` scope root for CSS isolation.
-//!
+//! All CSS selectors are bare — no wrapper element required.
+
 //! Supports incremental (diff-aware) rendering: when a `DiffTree` is provided,
 //! the renderer updates only the changed properties of existing DOM elements
 //! instead of re-creating the entire subtree. This prevents flicker and
@@ -43,11 +43,24 @@ use web_sys::Document;
 #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
 pub use web_sys::Element;
 
+/// Convert an HTML string to a `web_sys::Element`.
+///
+/// Creates a temporary `<div>` element, sets its `innerHTML` to the provided
+/// HTML string, and returns the first child element. This is used to convert
+/// the shared HTML output from `controls::render_leaf_html()` into DOM nodes.
+#[cfg(any(target_arch = "wasm32", feature = "wasm"))]
+pub fn html_to_element(doc: &Document, html: &str) -> Element {
+    let temp = doc.create_element("div").expect("create temp div");
+    temp.set_inner_html(html);
+    temp.first_element_child()
+        .expect("HTML should produce at least one element")
+}
+
 /// WASM renderer that creates `web_sys::Element` objects.
 ///
-/// Wraps all output in a `.vb6-app` scope root for CSS isolation.
-/// The scope root has `id="vb6-container"` so it can be found and
-/// appended to by the host application.
+/// All CSS selectors are bare — no scope wrapper needed.
+/// Forms are rendered as `<div class="vb6-form">` and can be
+/// appended to any container element in the page.
 ///
 /// Maintains an internal cache of DOM nodes keyed by [`NodeId`], enabling
 /// incremental (diff-aware) updates. When `render_node_with_diff` is called
@@ -81,8 +94,7 @@ pub struct WebSysRenderer {
 impl WebSysRenderer {
     /// Create a new `WebSysRenderer` bound to the given document.
     ///
-    /// The renderer will always wrap output in a `.vb6-app` scope root
-    /// since WASM targets need CSS isolation from the parent page.
+    /// CSS selectors are bare — no scope wrapper is created.
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
     #[must_use]
     pub fn new(doc: Document) -> Self {
@@ -106,19 +118,6 @@ impl WebSysRenderer {
         renderer
     }
 
-    /// Generate the opening tag for the scope root.
-    ///
-    /// For WASM, this is always `<div class="vb6-app" id="vb6-container">`
-    /// since CSS isolation is required.
-    #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
-    #[must_use]
-    pub fn root_open(&self) -> Element {
-        let div = self.doc.create_element("div").expect("create div element");
-        div.set_class_name("vb6-app");
-        div.set_id("vb6-container");
-        div
-    }
-
     /// Render a [`LayoutNode`] to a `web_sys::Element`.
     ///
     /// Dispatches to [`render_container`] or [`render_leaf`] based on node type.
@@ -128,19 +127,6 @@ impl WebSysRenderer {
             LayoutNode::Container(c) => self.render_container(c),
             LayoutNode::Leaf(l) => self.render_leaf(l),
         }
-    }
-
-    /// Build the scope root element with a styled child.
-    ///
-    /// Creates `<div class="vb6-app" id="vb6-container">` and appends
-    /// the given child element as its only child.
-    #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
-    #[must_use]
-    pub fn build_scoped_root(&self, child: &Element) -> Element {
-        let root = self.root_open();
-        root.append_child(child)
-            .expect("append child to scope root");
-        root
     }
 
     // ── Incremental rendering helpers ──────────────────────────────
@@ -222,7 +208,7 @@ impl WebSysRenderer {
     /// Update the content of an element based on a value change.
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
     fn apply_value_change(&self, el: &Element, node: &LayoutNode, new_value: &str) {
-        let tag = tag_for_control(*node.control_type());
+        let tag = tag_for_control(node.control_type());
         let tag_lower = tag.to_lowercase();
 
         if tag_lower == "button" {
@@ -429,170 +415,9 @@ impl Renderer for WebSysRenderer {
 
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
     fn render_leaf(&self, leaf: &LayoutLeaf) -> Element {
-        let tag = tag_for_control(leaf.control_type);
-        let el = self.doc.create_element(tag).expect("create element");
-
-        el.set_id(&leaf.name);
-        el.set_class_name(&format!("vb6-{}", leaf.control_type.css_class()));
-        el.set_attribute(
-            "style",
-            &self.style_attr(&leaf.style, leaf.visible, leaf.enabled),
-        )
-        .ok();
-
-        if let Some(ref tooltip) = leaf.tooltip {
-            let _ = el.set_attribute("title", tooltip);
-        }
-
-        if let Some(tabindex) = leaf.tabindex {
-            let _ = el.set_attribute("tabindex", &tabindex.to_string());
-        }
-
-        if leaf.is_default {
-            let _ = el.set_attribute("autofocus", "autofocus");
-            let _ = el.set_attribute("type", "submit");
-        }
-
-        if leaf.is_cancel {
-            let _ = el.set_attribute("type", "submit");
-            let _ = el.set_attribute("data-cancel", "true");
-        }
-
-        match leaf.control_type {
-            LayoutControlType::CheckBox => {
-                let _ = el.set_attribute("type", "checkbox");
-                if leaf.value.as_deref() == Some("True") {
-                    let _ = el.set_attribute("checked", "checked");
-                }
-                if leaf.value.as_deref() == Some("Grayed") {
-                    let current_style = el.get_attribute("style").unwrap_or_default();
-                    let _ = el.set_attribute("style", &format!("{} opacity: 0.5;", current_style));
-                }
-            }
-            LayoutControlType::OptionButton => {
-                let _ = el.set_attribute("type", "radio");
-                if let Some(ref group) = leaf.style.group {
-                    let _ = el.set_attribute("name", group);
-                } else {
-                    let _ = el.set_attribute("name", &leaf.name);
-                }
-                if leaf.value.as_deref() == Some("True") {
-                    let _ = el.set_attribute("checked", "checked");
-                }
-            }
-            LayoutControlType::ComboBox => {
-                if leaf.combo_style.as_deref() == Some("dropdown-readonly") {
-                    let _ = el.set_attribute("disabled", "disabled");
-                }
-                for item in &leaf.combo_items {
-                    let option = self.doc.create_element("option").expect("create option");
-                    let _ = option.set_text_content(Some(item));
-                    let _ = el.append_child(&option);
-                }
-            }
-            LayoutControlType::ListBox => {
-                if leaf.listbox_style.as_deref() == Some("checkbox") {
-                    for (i, item) in leaf.list_items.iter().enumerate() {
-                        let label = self.doc.create_element("label").expect("create label");
-                        let input = self.doc.create_element("input").expect("create input");
-                        let _ = input.set_attribute("type", "checkbox");
-                        let _ = input.set_attribute("id", &format!("{}_item{}", leaf.name, i));
-                        let _ = input.set_attribute("class", "vb6-listbox-item-checkbox");
-                        let _ = input.set_attribute("style", "margin-right: 4px;");
-                        if !leaf.enabled {
-                            let _ = input.set_attribute("disabled", "disabled");
-                        }
-                        let text = self.doc.create_text_node(item);
-                        label.append_child(&input).ok();
-                        label.append_child(&text).ok();
-                        el.append_child(&label).ok();
-                    }
-                } else {
-                    // Standard ListBox: create <select> element
-                    let select = self.doc.create_element("select").expect("create select");
-                    let _ = select.set_id(&leaf.name);
-                    let _ =
-                        select.set_class_name(&format!("vb6-{}", leaf.control_type.css_class()));
-                    let _ = select.set_attribute(
-                        "style",
-                        &self.style_attr(&leaf.style, leaf.visible, leaf.enabled),
-                    );
-                    if let Some(ref tooltip) = leaf.tooltip {
-                        let _ = select.set_attribute("title", tooltip);
-                    }
-                    if let Some(tabindex) = leaf.tabindex {
-                        let _ = select.set_attribute("tabindex", &tabindex.to_string());
-                    }
-                    let _ = el.remove_child(&el).ok();
-                    let _ = el.replace_with_with_node_1(&select);
-                    // The select element is now in place; items would be added at runtime
-                    return select;
-                }
-            }
-            LayoutControlType::HScrollBar | LayoutControlType::VScrollBar => {
-                let _ = el.set_attribute("type", "range");
-                let _ = el.set_attribute("value", leaf.value.as_deref().unwrap_or("0"));
-                if let Some(min) = leaf.range_min {
-                    let _ = el.set_attribute("min", &min.to_string());
-                }
-                if let Some(max) = leaf.range_max {
-                    let _ = el.set_attribute("max", &max.to_string());
-                }
-                if let Some(step) = leaf.range_step {
-                    let _ = el.set_attribute("step", &step.to_string());
-                }
-            }
-            LayoutControlType::TextBox => {
-                if leaf.password_char.is_some() {
-                    let _ = el.set_attribute("type", "password");
-                }
-                if leaf.is_locked {
-                    let _ = el.set_attribute("readonly", "");
-                }
-                if let Some(max_length) = leaf.max_length {
-                    let _ = el.set_attribute("maxlength", &max_length.to_string());
-                }
-                if let Some(ref value) = leaf.value {
-                    let _ = el.set_attribute("value", value);
-                }
-                if let Some(ref src) = leaf.image_src {
-                    let _ = el.set_attribute("src", src);
-                }
-            }
-            _ => {
-                if let Some(ref value) = leaf.value {
-                    let tag_lower = tag.to_lowercase();
-                    if tag_lower == "button" {
-                        // CommandButton always processes mnemonics (no use_mnemonic property)
-                        el.set_inner_html(&process_mnemonic(value));
-                    } else if tag_lower == "input" {
-                        let _ = el.set_attribute("value", value);
-                    } else if tag_lower == "img" {
-                        let _ = el.set_attribute("src", value);
-                    } else {
-                        let processed = if leaf.use_mnemonic {
-                            process_mnemonic(value)
-                        } else {
-                            value.to_string()
-                        };
-                        if processed.contains("<span") {
-                            el.set_inner_html(&processed);
-                        } else {
-                            el.set_text_content(Some(value));
-                        }
-                    }
-                }
-                // Image source is set from image_src, not value.
-                if let Some(ref src) = leaf.image_src {
-                    let tag_lower = tag.to_lowercase();
-                    if tag_lower == "img" {
-                        let _ = el.set_attribute("src", src);
-                    }
-                }
-            }
-        }
-
-        el
+        let style = self.style_attr(&leaf.style(), leaf.visible(), leaf.enabled());
+        let html = crate::layout::renderer::controls::render_leaf_html(leaf, &style);
+        html_to_element(&self.doc, &html)
     }
 
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]

@@ -27,9 +27,10 @@
 //! # Renderers
 //!
 //! - [`TauriRenderer`] — produces HTML fragment strings for Tauri webview injection.
-//!   Supports optional `.vb6-app` scope wrapping via the `with_scope` flag.
+//!   All CSS selectors are bare — no wrapper element required.
 //! - [`WebSysRenderer`] (behind `wasm` feature) — creates `web_sys::Element` objects
 //!   for direct DOM manipulation in the browser.
+//! - [`HeadlessRenderer`] — platform-agnostic HTML renderer for debugging/snapshot.
 
 use super::diff_tree::{DiffChange, DiffTree};
 use super::model::{LayoutContainer, LayoutLeaf, LayoutNode, LayoutStyle};

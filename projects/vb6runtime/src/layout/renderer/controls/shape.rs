@@ -3,7 +3,6 @@
 //! Renders as `<div class="vb6-shape">` with optional border-radius.
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a Shape control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -24,16 +23,11 @@ pub fn render(
             s.push_str(&format!("border-radius: {radius}px"));
         }
     }
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
     format!(
         r#"<div id="{}" class="vb6-shape" style="{}"{}{}></div>"#,
         html_escape(name),
         html_escape(&s),
-        title_attr(&leaf),
-        tabindex_attr(&leaf)
+        title_attr(tooltip),
+        tabindex_attr(tabindex)
     )
 }

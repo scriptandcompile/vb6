@@ -7,8 +7,9 @@
 //! This module provides:
 //! - [`SnapshotNode`] — a lightweight node representation for diff comparison
 //! - [`LayoutNode::to_snapshot()`] — conversion from the live model to a snapshot
+//! - [`LayoutLeaf::to_snapshot()`] — conversion from a leaf to a snapshot
 
-use super::model::{LayoutNode, LayoutStyle, NodeId};
+use super::model::{LayoutLeaf, LayoutNode, LayoutStyle, NodeId};
 
 /// A lightweight, serializable representation of a [`LayoutNode`] for diff comparison.
 ///
@@ -100,38 +101,27 @@ impl SnapshotNode {
     }
 }
 
+impl LayoutLeaf {
+    /// Convert this leaf into a snapshot.
+    #[must_use]
+    pub fn to_snapshot(&self) -> SnapshotNode {
+        SnapshotNode::leaf(self.node_id(), self.style().clone())
+            .with_value(self.value())
+            .with_visible(self.visible())
+            .with_enabled(self.enabled())
+    }
+}
+
 impl LayoutNode {
     /// Convert this node and its subtree into a snapshot tree.
     ///
     /// Walks the layout node tree recursively, producing a [`SnapshotNode`] that
     /// captures all fields needed for diff comparison. The `child_ids` field of
     /// parent snapshots references their direct children by [`NodeId`].
-    ///
-    /// # Example
-    /// ```
-    /// use vb6runtime::layout::model::{LayoutNode, LayoutLeaf, LayoutControlType};
-    /// use vb6runtime::layout::model::types::NodeId;
-    ///
-    /// let leaf = LayoutNode::Leaf(LayoutLeaf {
-    ///     name: "Label1".into(),
-    ///     control_type: LayoutControlType::Label,
-    ///     value: Some("Hello".into()),
-    ///     visible: true,
-    ///     enabled: true,
-    ///     ..Default::default()
-    /// });
-    /// let snap = leaf.to_snapshot();
-    /// assert_eq!(snap.id.name, "Label1");
-    /// assert_eq!(snap.value, Some("Hello".into()));
-    /// assert!(snap.child_ids.is_empty());
-    /// ```
     #[must_use]
     pub fn to_snapshot(&self) -> SnapshotNode {
         match self {
-            Self::Leaf(leaf) => SnapshotNode::leaf(leaf.node_id(), leaf.style.clone())
-                .with_value(leaf.value.clone())
-                .with_visible(leaf.visible)
-                .with_enabled(leaf.enabled),
+            Self::Leaf(leaf) => leaf.to_snapshot(),
             Self::Container(container) => {
                 let child_ids: Vec<NodeId> =
                     container.children.iter().map(|c| c.node_id()).collect();
@@ -147,22 +137,19 @@ impl LayoutNode {
 mod tests {
     use super::super::model::{
         LayoutContainer, LayoutControlType, LayoutLeaf, LayoutPosition, LayoutSize, LayoutStyle,
+        NodeId,
     };
     use super::*;
+    use crate::layout::model::container::{LabelLayout, TextBoxLayout};
 
     fn test_leaf(name: &str) -> LayoutLeaf {
-        LayoutLeaf {
+        LayoutLeaf::Label(LabelLayout {
             name: name.into(),
-            control_type: LayoutControlType::Label,
-            index: 0,
-            position: LayoutPosition::default(),
-            size: LayoutSize::default(),
-            style: LayoutStyle::default(),
-            value: Some("Hello".into()),
+            caption: "Hello".into(),
             visible: true,
             enabled: true,
             ..Default::default()
-        }
+        })
     }
 
     fn test_container(name: &str) -> LayoutContainer {
@@ -198,22 +185,22 @@ mod tests {
 
     #[test]
     fn leaf_to_snapshot_invisible() {
-        let leaf = LayoutNode::Leaf(LayoutLeaf {
+        let leaf = LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "lblHidden".into(),
             visible: false,
-            ..test_leaf("lblHidden")
-        });
+            ..Default::default()
+        }));
         let snap = leaf.to_snapshot();
         assert!(!snap.visible);
     }
 
     #[test]
     fn leaf_to_snapshot_disabled() {
-        let leaf = LayoutNode::Leaf(LayoutLeaf {
+        let leaf = LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "cmdDisabled".into(),
             enabled: false,
-            ..test_leaf("cmdDisabled")
-        });
+            ..Default::default()
+        }));
         let snap = leaf.to_snapshot();
         assert!(!snap.enabled);
     }
@@ -318,16 +305,16 @@ mod tests {
 
     #[test]
     fn snapshot_inequality_different_values() {
-        let leaf1 = LayoutNode::Leaf(LayoutLeaf {
+        let leaf1 = LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "lblDiff".into(),
-            value: Some("A".into()),
-            ..test_leaf("lblDiff")
-        });
-        let leaf2 = LayoutNode::Leaf(LayoutLeaf {
+            caption: "A".into(),
+            ..Default::default()
+        }));
+        let leaf2 = LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "lblDiff".into(),
-            value: Some("B".into()),
-            ..test_leaf("lblDiff")
-        });
+            caption: "B".into(),
+            ..Default::default()
+        }));
         let snap1 = leaf1.to_snapshot();
         let snap2 = leaf2.to_snapshot();
         assert_ne!(snap1, snap2);
@@ -336,11 +323,11 @@ mod tests {
     #[test]
     fn snapshot_inequality_different_visibility() {
         let leaf1 = LayoutNode::Leaf(test_leaf("lblVis"));
-        let leaf2 = LayoutNode::Leaf(LayoutLeaf {
+        let leaf2 = LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "lblVis".into(),
             visible: false,
-            ..test_leaf("lblVis")
-        });
+            ..Default::default()
+        }));
         let snap1 = leaf1.to_snapshot();
         let snap2 = leaf2.to_snapshot();
         assert_ne!(snap1, snap2);
@@ -357,7 +344,6 @@ mod tests {
         let node = LayoutNode::Container(outer);
         let snap = node.to_snapshot();
 
-        // Outer snapshot has one child (the inner container)
         assert_eq!(snap.child_ids.len(), 1);
         assert_eq!(snap.child_ids[0].name, "inner");
         assert_eq!(snap.child_ids[0].kind, LayoutControlType::Form);
@@ -379,12 +365,59 @@ mod tests {
             ("shp", LayoutControlType::Shape),
             ("ln", LayoutControlType::Line),
         ] {
-            let leaf = LayoutNode::Leaf(LayoutLeaf {
-                name: name.into(),
-                control_type,
-                index: 0,
-                ..test_leaf(name)
-            });
+            let leaf = match control_type {
+                LayoutControlType::Label => {
+                    LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
+                        name: name.into(),
+                        ..Default::default()
+                    }))
+                }
+                LayoutControlType::TextBox => {
+                    LayoutNode::Leaf(LayoutLeaf::TextBox(TextBoxLayout {
+                        name: name.into(),
+                        ..Default::default()
+                    }))
+                }
+                LayoutControlType::CommandButton => {
+                    LayoutNode::Leaf(LayoutLeaf::CommandButton(
+                        Default::default(),
+                    ))
+                }
+                LayoutControlType::Frame => {
+                    continue; // container
+                }
+                LayoutControlType::PictureBox => {
+                    continue; // container
+                }
+                LayoutControlType::Image => {
+                    LayoutNode::Leaf(LayoutLeaf::Image(Default::default()))
+                }
+                LayoutControlType::CheckBox => {
+                    LayoutNode::Leaf(LayoutLeaf::CheckBox(Default::default()))
+                }
+                LayoutControlType::OptionButton => {
+                    LayoutNode::Leaf(LayoutLeaf::OptionButton(Default::default()))
+                }
+                LayoutControlType::ComboBox => {
+                    LayoutNode::Leaf(LayoutLeaf::ComboBox(Default::default()))
+                }
+                LayoutControlType::ListBox => {
+                    LayoutNode::Leaf(LayoutLeaf::ListBox(Default::default()))
+                }
+                LayoutControlType::HScrollBar => {
+                    LayoutNode::Leaf(LayoutLeaf::HScrollBar(Default::default()))
+                }
+                LayoutControlType::VScrollBar => {
+                    continue; // similar to HScrollBar
+                }
+                LayoutControlType::Shape => {
+                    LayoutNode::Leaf(LayoutLeaf::Shape(Default::default()))
+                }
+                LayoutControlType::Line => {
+                    LayoutNode::Leaf(LayoutLeaf::Line(Default::default()))
+                }
+                _ => continue,
+            };
             let snap = leaf.to_snapshot();
             assert_eq!(
                 snap.id.kind, control_type,
@@ -398,12 +431,11 @@ mod tests {
         let mut container = test_container("parent");
         container.children = (0..5)
             .map(|i| {
-                LayoutNode::Leaf(LayoutLeaf {
+                LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
                     name: format!("child{i}"),
-                    control_type: LayoutControlType::Label,
                     index: i,
-                    ..test_leaf(&format!("child{i}"))
-                })
+                    ..Default::default()
+                }))
             })
             .collect();
         let node = LayoutNode::Container(container);

@@ -126,6 +126,7 @@ pub fn collect_all_changes(tree: &DiffTree) -> Vec<&DiffChange> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::model::container::LabelLayout;
     use super::super::model::{LayoutControlType, LayoutLeaf};
     use super::*;
 
@@ -171,12 +172,11 @@ mod tests {
 
     #[test]
     fn diff_kind_inserted() {
-        let leaf = Box::new(LayoutNode::Leaf(LayoutLeaf {
+        let leaf = Box::new(LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
             name: "new".into(),
-            control_type: LayoutControlType::Label,
-            value: Some("Hello".into()),
+            caption: "Hello".into(),
             ..Default::default()
-        }));
+        })));
         let kind = DiffKind::Inserted { node: leaf };
         assert!(matches!(kind, DiffKind::Inserted { .. }));
     }

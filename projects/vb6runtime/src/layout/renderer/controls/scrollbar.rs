@@ -3,7 +3,6 @@
 //! Renders as `<input type="range" class="vb6-hscrollbar">` or `vb6-vscrollbar`.
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-use crate::layout::model::LayoutLeaf;
 
 /// Render a ScrollBar control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -27,11 +26,6 @@ pub fn render(
     } else {
         String::new()
     };
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
     format!(
         r#"<input id="{}" class="vb6-{}" type="range" value="{}" min="{}" max="{}"{} style="{}"{}{}{}>"#,
         html_escape(name),
@@ -42,7 +36,7 @@ pub fn render(
         step_attr,
         html_escape(style),
         disabled,
-        title_attr(&leaf),
-        tabindex_attr(&leaf)
+        title_attr(tooltip),
+        tabindex_attr(tabindex)
     )
 }

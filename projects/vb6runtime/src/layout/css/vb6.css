@@ -1,12 +1,12 @@
 /* ==========================================================================
    vb6.css — VB6 control styles
    ==========================================================================
-   
+    
    This is a static CSS stylesheet loaded directly by Rust via `include_str!()`.
-   No dynamic generation. Both WASM and Tauri use the same file.
-   
-   - `.vb6-app` is the scope root (container element) for both renderers
+   No dynamic generation. Tauri, WASM, and Headless all use the same file.
+    
    - Theme variables are defined at `:root` and overridden by theme classes
+   - All selectors are bare (no wrapper element required)
    ========================================================================== */
 
 /* ── Theme variables (default — Windows Classic) ─────────────────────── */
@@ -26,42 +26,26 @@
   --vb6-font-size: 11px;
 }
 
-/* ── Root reset (scoped to .vb6-app) ─────────────────────────────────── */
+/* ── Form ─────────────────────────────────────────────────────────────── */
 
-.vb6-app {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  overflow: hidden;
-  font-family: var(--vb6-font-family);
-  font-size: var(--vb6-font-size);
-  line-height: 1.2;
-  width: 100%;
-  height: 100%;
-}
-
-/* ── html/body fill the Tauri webview via flexbox ─────────────────────── */
-
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-/* ── Form fills the vb6-app scope root ────────────────────────────────── */
-
-.vb6-app .vb6-form {
+.vb6-form {
   background-color: var(--vb6-bg);
   color: var(--vb6-fg);
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
 
 /* ── Label ────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-label {
+.vb6-label {
   position: absolute;
   background-color: var(--vb6-bg);
   color: var(--vb6-fg);
@@ -72,7 +56,7 @@ html, body {
 
 /* ── TextBox ──────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-textbox {
+.vb6-textbox {
   position: absolute;
   background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
@@ -83,19 +67,19 @@ html, body {
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
 }
 
-.vb6-app .vb6-textbox:focus::selection {
+.vb6-textbox:focus::selection {
   background: #0078d4;
   color: var(--vb6-window-text);
 }
 
-.vb6-app .vb6-textbox:not(:focus)::selection {
+.vb6-textbox:not(:focus)::selection {
   background: rgba(0, 0, 0, 0.1);
   color: var(--vb6-window-text);
 }
 
 /* ── CommandButton ────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-commandbutton {
+.vb6-commandbutton {
   position: absolute;
   background-color: var(--vb6-button-bg);
   color: var(--vb6-fg);
@@ -108,7 +92,7 @@ html, body {
 
 /* ── Frame ────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-frame {
+.vb6-frame {
   position: relative;
   background-color: var(--vb6-bg);
   color: var(--vb6-fg);
@@ -120,7 +104,7 @@ html, body {
 
 /* ── PictureBox ───────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-picturebox {
+.vb6-picturebox {
   position: relative;
   background-color: var(--vb6-bg);
   color: var(--vb6-fg);
@@ -133,28 +117,28 @@ html, body {
 
 /* ── Align controls ───────────────────────────────────────────────────── */
 
-.vb6-app .vb6-align-top {
+.vb6-align-top {
   position: absolute;
   left: 0;
   width: 100%;
   top: 0;
 }
 
-.vb6-app .vb6-align-bottom {
+.vb6-align-bottom {
   position: absolute;
   left: 0;
   width: 100%;
   bottom: 0;
 }
 
-.vb6-app .vb6-align-left {
+.vb6-align-left {
   position: absolute;
   top: 0;
   height: 100%;
   left: 0;
 }
 
-.vb6-app .vb6-align-right {
+.vb6-align-right {
   position: absolute;
   top: 0;
   height: 100%;
@@ -163,7 +147,7 @@ html, body {
 
 /* ── Image ────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-image {
+.vb6-image {
   position: absolute;
   background-color: transparent;
   border: none;
@@ -172,13 +156,13 @@ html, body {
 
 /* ── CheckBox / OptionButton (checkbox/radio box itself) ──────────────── */
 
-.vb6-app input.vb6-checkbox {
+input.vb6-checkbox {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
 }
 
-.vb6-app input.vb6-optionbutton {
+input.vb6-optionbutton {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
@@ -186,14 +170,14 @@ html, body {
 
 /* ── CheckBox / OptionButton (label wrapper) ─────────────────────────── */
 
-.vb6-app label.vb6-checkbox {
+label.vb6-checkbox {
   display: flex;
   align-items: center;
   font-family: var(--vb6-font-family);
   font-size: var(--vb6-font-size);
 }
 
-.vb6-app label.vb6-optionbutton {
+label.vb6-optionbutton {
   display: flex;
   align-items: center;
   font-family: var(--vb6-font-family);
@@ -202,13 +186,13 @@ html, body {
 
 /* ── CheckBox / OptionButton (inputs inside labels) ──────────────────── */
 
-.vb6-app label.vb6-checkbox input[type=checkbox] {
+label.vb6-checkbox input[type=checkbox] {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
 }
 
-.vb6-app label.vb6-optionbutton input[type=radio] {
+label.vb6-optionbutton input[type=radio] {
   vertical-align: middle;
   margin: 0;
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
@@ -216,7 +200,7 @@ html, body {
 
 /* ── ComboBox ─────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-combobox {
+.vb6-combobox {
   position: absolute;
   background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
@@ -229,7 +213,7 @@ html, body {
 
 /* ── ListBox ──────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-listbox {
+.vb6-listbox {
   position: absolute;
   background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
@@ -242,7 +226,7 @@ html, body {
 
 /* ── ScrollBars ───────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-hscrollbar {
+.vb6-hscrollbar {
   position: absolute;
   -webkit-appearance: none;
   appearance: none;
@@ -252,7 +236,7 @@ html, body {
   box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
 }
 
-.vb6-app .vb6-vscrollbar {
+.vb6-vscrollbar {
   position: absolute;
   -webkit-appearance: none;
   appearance: none;
@@ -265,14 +249,14 @@ html, body {
 
 /* ── ScrollBar tracks ─────────────────────────────────────────────────── */
 
-.vb6-app .vb6-hscrollbar::-webkit-slider-runnable-track {
+.vb6-hscrollbar::-webkit-slider-runnable-track {
   height: 8px;
   background: var(--vb6-button-bg);
   border: 1px solid var(--vb6-button-border);
   border-radius: 0;
 }
 
-.vb6-app .vb6-vscrollbar::-webkit-slider-runnable-track {
+.vb6-vscrollbar::-webkit-slider-runnable-track {
   width: 8px;
   height: 100%;
   background: var(--vb6-button-bg);
@@ -282,7 +266,7 @@ html, body {
 
 /* ── ScrollBar thumbs ─────────────────────────────────────────────────── */
 
-.vb6-app .vb6-hscrollbar::-webkit-slider-thumb {
+.vb6-hscrollbar::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 12px;
@@ -292,7 +276,7 @@ html, body {
   border-radius: 0;
 }
 
-.vb6-app .vb6-vscrollbar::-webkit-slider-thumb {
+.vb6-vscrollbar::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
   width: 8px;
@@ -304,7 +288,7 @@ html, body {
 
 /* ── Shape ────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-shape {
+.vb6-shape {
   position: absolute;
   background-color: transparent;
   border: 1px solid var(--vb6-fg);
@@ -312,21 +296,21 @@ html, body {
 
 /* ── Line ─────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-line {
+.vb6-line {
   position: absolute;
 }
 
 /* ── Timer ────────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-timer {
+.vb6-timer {
   position: absolute;
 }
 
 /* ── Drive/Dir/File ListBoxes ─────────────────────────────────────────── */
 
-.vb6-app .vb6-dritelb,
-.vb6-app .vb6-dirlistbox,
-.vb6-app .vb6-filelistbox {
+.vb6-dritelb,
+.vb6-dirlistbox,
+.vb6-filelistbox {
   position: absolute;
   background-color: var(--vb6-window-bg);
   color: var(--vb6-window-text);
@@ -337,27 +321,27 @@ html, body {
 
 /* ── Disabled controls ────────────────────────────────────────────────── */
 
-.vb6-app .vb6-commandbutton:disabled,
-.vb6-app .vb6-textbox:disabled,
-.vb6-app .vb6-checkbox:disabled,
-.vb6-app .vb6-optionbutton:disabled,
-.vb6-app .vb6-combobox:disabled,
-.vb6-app .vb6-listbox:disabled,
-.vb6-app .vb6-hscrollbar:disabled,
-.vb6-app .vb6-vscrollbar:disabled {
+.vb6-commandbutton:disabled,
+.vb6-textbox:disabled,
+.vb6-checkbox:disabled,
+.vb6-optionbutton:disabled,
+.vb6-combobox:disabled,
+.vb6-listbox:disabled,
+.vb6-hscrollbar:disabled,
+.vb6-vscrollbar:disabled {
   color: rgb(128, 128, 128);
 }
 
 /* ── Mnemonics ────────────────────────────────────────────────────────── */
 
-.vb6-app .vb6-mnemonic {
+.vb6-mnemonic {
   text-decoration: underline;
   cursor: default;
 }
 
 /* ── Dark theme override ──────────────────────────────────────────────── */
 
-.vb6-app.theme-dark {
+.theme-dark {
   --vb6-bg: #1e1e1e;
   --vb6-fg: #d4d4d4;
   --vb6-window-bg: #3c3c3c;
@@ -374,7 +358,7 @@ html, body {
 
 /* ── Fluent (Windows 11) theme override ───────────────────────────────── */
 
-.vb6-app.theme-fluent {
+.theme-fluent {
   --vb6-bg: #f3f3f3;
   --vb6-fg: #202020;
   --vb6-window-bg: #ffffff;

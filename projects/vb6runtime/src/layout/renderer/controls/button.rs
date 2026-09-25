@@ -5,7 +5,6 @@
 use crate::layout::renderer::common::{
     cancel_attr, default_attr, html_escape, process_mnemonic, tabindex_attr, title_attr,
 };
-use crate::layout::model::LayoutLeaf;
 
 /// Render a CommandButton control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -26,22 +25,15 @@ pub fn render(
     } else {
         html_escape(value).to_string()
     };
-    let leaf = LayoutLeaf {
-        is_default,
-        is_cancel,
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
     format!(
         r#"<button id="{}" class="vb6-commandbutton" style="{}"{}{}{}{}{}>{}</button>"#,
         html_escape(name),
         html_escape(style),
         disabled,
-        default_attr(&leaf),
-        cancel_attr(&leaf),
-        title_attr(&leaf),
-        tabindex_attr(&leaf),
+        default_attr(is_default),
+        cancel_attr(is_cancel),
+        title_attr(tooltip),
+        tabindex_attr(tabindex),
         inner
     )
 }

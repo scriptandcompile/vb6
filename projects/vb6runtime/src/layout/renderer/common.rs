@@ -9,13 +9,13 @@
 //! - [`html_escape`] — Escape HTML special characters (&, <, >, ", ')
 //! - [`align_class_name`] — Generate CSS align class names (e.g. "vb6-align-top")
 //! - [`process_mnemonic`] — Process VB6 ampersand mnemonics (& to underline next char)
-//! - [`title_attr`] — Build title attribute from a leaf's tooltip
+//! - [`title_attr`] — Build title attribute from a tooltip string
 //! - [`tabindex_attr`] — Build tabindex attribute string
 //! - [`default_attr`] — Build autofocus/type="submit" for default buttons
 //! - [`cancel_attr`] — Build type="submit"/data-cancel for cancel buttons
 //! - [`tag_for_control`] — Map LayoutControlType to HTML tag name
 
-use crate::layout::model::{LayoutControlType, LayoutLeaf};
+use crate::layout::model::LayoutControlType;
 
 /// Escape special HTML characters in a string.
 ///
@@ -75,25 +75,25 @@ pub fn process_mnemonic(caption: &str) -> String {
     result
 }
 
-/// Build a `title` attribute string from a leaf's tooltip.
+/// Build a `title` attribute string from a tooltip.
 #[must_use]
-pub fn title_attr(leaf: &LayoutLeaf) -> String {
-    leaf.tooltip
+pub fn title_attr(tooltip: &Option<String>) -> String {
+    tooltip
         .as_deref()
         .map(|t| format!(r#" title="{}""#, html_escape(t)))
         .unwrap_or_default()
 }
 
-/// Build a `tabindex` attribute string from a leaf's tabindex value.
+/// Build a `tabindex` attribute string from a tabindex value.
 #[must_use]
-pub fn tabindex_attr(leaf: &LayoutLeaf) -> String {
-    leaf.tabindex.map(|t| format!(r#" tabindex="{}""#, t)).unwrap_or_default()
+pub fn tabindex_attr(tabindex: Option<i32>) -> String {
+    tabindex.map(|t| format!(r#" tabindex="{}""#, t)).unwrap_or_default()
 }
 
 /// Build `autofocus` and `type="submit"` attribute strings for default buttons.
 #[must_use]
-pub fn default_attr(leaf: &LayoutLeaf) -> String {
-    if leaf.is_default {
+pub fn default_attr(is_default: bool) -> String {
+    if is_default {
         r#" autofocus type="submit""#.to_string()
     } else {
         String::new()
@@ -102,8 +102,8 @@ pub fn default_attr(leaf: &LayoutLeaf) -> String {
 
 /// Build `type="submit"` and `data-cancel` attribute strings for cancel buttons.
 #[must_use]
-pub fn cancel_attr(leaf: &LayoutLeaf) -> String {
-    if leaf.is_cancel {
+pub fn cancel_attr(is_cancel: bool) -> String {
+    if is_cancel {
         r#" type="submit" data-cancel="true""#.to_string()
     } else {
         String::new()

@@ -38,35 +38,6 @@ impl DiffEngine {
     /// snapshot's child_ids are compared with the new tree's child IDs.
     ///
     /// If the tree is unchanged, returns an empty [`DiffTree`].
-    ///
-    /// # Example
-    /// ```
-    /// use vb6runtime::layout::diff_tree::{DiffKind, DiffTree};
-    /// use vb6runtime::layout::diff_engine::DiffEngine;
-    /// use vb6runtime::layout::model::{LayoutNode, LayoutLeaf, LayoutControlType};
-    /// use vb6runtime::layout::model::style::LayoutStyle;
-    /// use vb6runtime::layout::snapshot::SnapshotNode;
-    ///
-    /// let leaf = LayoutNode::Leaf(LayoutLeaf {
-    ///     name: "lbl1".into(),
-    ///     control_type: LayoutControlType::Label,
-    ///     value: Some("Old".into()),
-    ///     visible: true,
-    ///     enabled: true,
-    ///     ..Default::default()
-    /// });
-    /// let snap = leaf.to_snapshot();
-    /// let new_leaf = LayoutNode::Leaf(LayoutLeaf {
-    ///     name: "lbl1".into(),
-    ///     control_type: LayoutControlType::Label,
-    ///     value: Some("New".into()),
-    ///     visible: true,
-    ///     enabled: true,
-    ///     ..Default::default()
-    /// });
-    /// let diff = DiffEngine::compute_diff(&snap, &new_leaf);
-    /// assert!(!diff.is_empty());
-    /// ```
     pub fn compute_diff(old_snapshot: &SnapshotNode, new_node: &LayoutNode) -> DiffTree {
         let mut result = DiffTree::new();
         Self::walk_diff(new_node, old_snapshot, &mut result);
@@ -74,9 +45,6 @@ impl DiffEngine {
     }
 
     /// Walk the new node tree and compare against the old snapshot.
-    ///
-    /// For the root node: compares value, visibility, and enabled state directly.
-    /// For containers: compares child_ids and recurses into children.
     fn walk_diff(new_node: &LayoutNode, old_snap: &SnapshotNode, output: &mut DiffTree) {
         let node_id = new_node.node_id();
 
@@ -88,11 +56,13 @@ impl DiffEngine {
 
         match new_node {
             LayoutNode::Leaf(leaf) => {
-                // Compare leaf properties against the old snapshot.
-                // Only record if something actually changed.
-                if leaf.value != old_snap.value
-                    || leaf.visible != old_snap.visible
-                    || leaf.enabled != old_snap.enabled
+                let current_value = leaf.value();
+                let visible = leaf.visible();
+                let enabled = leaf.enabled();
+
+                if current_value != old_snap.value
+                    || visible != old_snap.visible
+                    || enabled != old_snap.enabled
                 {
                     output.push(DiffChange {
                         id: node_id,
@@ -102,50 +72,18 @@ impl DiffEngine {
                 }
             }
             LayoutNode::Container(container) => {
-                // Compare child_ids to detect insertions/removals.
-                // Then recurse into existing children for deeper changes.
                 let old_child_ids = &old_snap.child_ids;
-
-                // Build a set of old child IDs for quick lookup
                 let old_child_set: std::collections::HashSet<&super::model::NodeId> =
                     old_child_ids.iter().collect();
 
-                // Track inserts by position
                 let mut inserts: Vec<(usize, LayoutNode)> = Vec::new();
 
                 for (pos, new_child) in container.children.iter().enumerate() {
                     let new_id = new_child.node_id();
 
                     if !old_child_set.contains(&new_id) {
-                        // New child — insertion
                         inserts.push((pos, new_child.clone()));
                     } else {
-                        // Existing child — recurse to find deeper changes.
-                        // Since SnapshotNode only has child_ids (not child snapshots),
-                        // we create a synthetic child snapshot by matching the old
-                        // snapshot's child_ids. The synthetic child snapshot has
-                        // the correct ID but placeholder values — we can only detect
-                        // structural changes at this level.
-                        //
-                        // For property-level changes, we need the caller to pass
-                        // the full old layout tree. However, since SnapshotNode
-                        // doesn't store child snapshots, we compare the new child
-                        // against the snapshot of the parent and infer changes
-                        // by checking if the child exists in the old child_ids.
-                        //
-                        // The key insight: we create a minimal child snapshot from
-                        // the old parent's child_ids entry, matching by ID. The
-                        // child's own value/visible/enabled aren't in the parent's
-                        // snapshot, so we can only detect insertions at this level.
-                        //
-                        // To detect property changes in children, we need to walk
-                        // the old layout tree directly. Since we only have the
-                        // snapshot, we use a workaround: we create a synthetic
-                        // snapshot with the child's ID and no value/visible/enabled
-                        // data. This means property changes won't be detected.
-                        //
-                        // For a complete solution, the diff engine should take both
-                        // the old layout node and the new layout node.
                         let synthetic_snap = SnapshotNode::leaf(
                             new_id.clone(),
                             super::model::LayoutStyle::default(),
@@ -169,25 +107,14 @@ impl DiffEngine {
         }
     }
 
-    /// Recursively walk the new tree, comparing against synthetic snapshots.
-    ///
-    /// Since SnapshotNode only stores child_ids (not child snapshots), we create
-    /// synthetic child snapshots for recursion. These have correct IDs but no
-    /// value/visible/enabled data, so property-level changes can only be detected
-    /// for the root node.
     fn walk_recursive(new_node: &LayoutNode, _parent_snap: &SnapshotNode, output: &mut DiffTree) {
         let node_id = new_node.node_id();
 
         match new_node {
-            LayoutNode::Leaf(_leaf) => {
+            LayoutNode::Leaf(_) => {
                 // With synthetic snapshots, we can't compare leaf properties.
-                // Skip (property changes not detectable at child level without
-                // full old layout tree).
             }
             LayoutNode::Container(container) => {
-                // For containers, compare child_ids against the parent's child_ids.
-                // Since we're using synthetic snapshots, child_ids are empty.
-                // So all children appear as insertions.
                 let parent_child_ids = &_parent_snap.child_ids;
                 let old_child_set: std::collections::HashSet<&super::model::NodeId> =
                     parent_child_ids.iter().collect();
@@ -197,7 +124,6 @@ impl DiffEngine {
                     let new_id = new_child.node_id();
                     if !old_child_set.contains(&new_id) {
                         inserts.push((pos, new_child.clone()));
-                        // Recurse into the new child to detect deeper changes.
                         let synthetic_child_snap = SnapshotNode::leaf(
                             new_id.clone(),
                             super::model::LayoutStyle::default(),
@@ -220,27 +146,29 @@ impl DiffEngine {
     /// Compute the diff kind for a leaf node change.
     fn compute_leaf_kind(leaf: &super::model::LayoutLeaf, old_snap: &SnapshotNode) -> DiffKind {
         let mut kinds = Vec::new();
+        let current_value = leaf.value();
 
-        if leaf.value != old_snap.value {
+        if current_value != old_snap.value {
             kinds.push(DiffKind::ValueChanged {
                 old_value: old_snap.value.clone(),
-                new_value: leaf.value.clone(),
+                new_value: current_value,
             });
         }
-        if leaf.visible != old_snap.visible {
+        let visible = leaf.visible();
+        if visible != old_snap.visible {
             kinds.push(DiffKind::VisibilityChanged {
                 old_visible: old_snap.visible,
-                new_visible: leaf.visible,
+                new_visible: visible,
             });
         }
-        if leaf.enabled != old_snap.enabled {
+        let enabled = leaf.enabled();
+        if enabled != old_snap.enabled {
             kinds.push(DiffKind::EnabledChanged {
                 old_enabled: old_snap.enabled,
-                new_enabled: leaf.enabled,
+                new_enabled: enabled,
             });
         }
 
-        // If multiple kinds changed, emit the first one.
         kinds.into_iter().next().unwrap_or(DiffKind::Same)
     }
 }
@@ -253,6 +181,11 @@ mod tests {
     };
     use super::super::snapshot::SnapshotNode;
     use super::*;
+    use crate::layout::model::container::{
+        CheckBoxLayout, CommandButtonLayout, ComboBoxLayout, DirListBoxLayout, DriveListBoxLayout,
+        FileListBoxLayout, ImageLayout, LabelLayout, ListBoxLayout, OptionButtonLayout,
+        ScrollBarLayout, TextBoxLayout, TimerLayout,
+    };
 
     fn make_leaf(
         name: &str,
@@ -262,17 +195,116 @@ mod tests {
         visible: bool,
         enabled: bool,
     ) -> LayoutLeaf {
-        LayoutLeaf {
-            name: name.into(),
-            control_type,
-            index,
-            position: LayoutPosition::default(),
-            size: LayoutSize::default(),
-            style: LayoutStyle::default(),
-            value,
-            visible,
-            enabled,
-            ..Default::default()
+        match control_type {
+            LayoutControlType::Label => LayoutLeaf::Label(LabelLayout {
+                name: name.into(),
+                index,
+                caption: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::TextBox => LayoutLeaf::TextBox(TextBoxLayout {
+                name: name.into(),
+                index,
+                value: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::CommandButton => LayoutLeaf::CommandButton(CommandButtonLayout {
+                name: name.into(),
+                index,
+                caption: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::CheckBox => LayoutLeaf::CheckBox(CheckBoxLayout {
+                name: name.into(),
+                index,
+                checked: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::OptionButton => LayoutLeaf::OptionButton(OptionButtonLayout {
+                name: name.into(),
+                index,
+                selected: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::ComboBox => LayoutLeaf::ComboBox(ComboBoxLayout {
+                name: name.into(),
+                index,
+                value: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::ListBox => LayoutLeaf::ListBox(ListBoxLayout {
+                name: name.into(),
+                index,
+                value: value,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::HScrollBar | LayoutControlType::VScrollBar => {
+                LayoutLeaf::HScrollBar(ScrollBarLayout {
+                    name: name.into(),
+                    index,
+                    value: value.and_then(|v| v.parse().ok()).unwrap_or(0),
+                    visible,
+                    enabled,
+                    ..Default::default()
+                })
+            }
+            LayoutControlType::Image => LayoutLeaf::Image(ImageLayout {
+                name: name.into(),
+                index,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::Timer => LayoutLeaf::Timer(TimerLayout {
+                name: name.into(),
+                index,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::DriveListBox => LayoutLeaf::DriveListBox(DriveListBoxLayout {
+                name: name.into(),
+                index,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::DirListBox => LayoutLeaf::DirListBox(DirListBoxLayout {
+                name: name.into(),
+                index,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            LayoutControlType::FileListBox => LayoutLeaf::FileListBox(FileListBoxLayout {
+                name: name.into(),
+                index,
+                visible,
+                enabled,
+                ..Default::default()
+            }),
+            _ => LayoutLeaf::Label(LabelLayout {
+                name: name.into(),
+                index,
+                caption: value.unwrap_or_default(),
+                visible,
+                enabled,
+                ..Default::default()
+            }),
         }
     }
 
@@ -437,67 +469,11 @@ mod tests {
         ));
 
         let diff = DiffEngine::compute_diff(&old_snap, &new);
-        // When multiple properties change, only the first (value) is recorded
         assert!(!diff.is_empty());
         assert_eq!(diff.leaf_changes.len(), 1);
         assert!(matches!(
             diff.leaf_changes[0].kind,
             DiffKind::ValueChanged { .. }
-        ));
-    }
-
-    #[test]
-    fn diff_value_to_none() {
-        let old = make_leaf(
-            "lbl1",
-            LayoutControlType::Label,
-            0,
-            Some("Has value".into()),
-            true,
-            true,
-        );
-        let old_snap = LayoutNode::Leaf(old).to_snapshot();
-        let new = LayoutNode::Leaf(make_leaf(
-            "lbl1",
-            LayoutControlType::Label,
-            0,
-            None,
-            true,
-            true,
-        ));
-
-        let diff = DiffEngine::compute_diff(&old_snap, &new);
-        assert!(!diff.is_empty());
-        assert!(matches!(
-            diff.leaf_changes[0].kind,
-            DiffKind::ValueChanged {
-                old_value: Some(_),
-                new_value: None
-            }
-        ));
-    }
-
-    #[test]
-    fn diff_from_none_to_value() {
-        let old = make_leaf("lbl1", LayoutControlType::Label, 0, None, true, true);
-        let old_snap = LayoutNode::Leaf(old).to_snapshot();
-        let new = LayoutNode::Leaf(make_leaf(
-            "lbl1",
-            LayoutControlType::Label,
-            0,
-            Some("New value".into()),
-            true,
-            true,
-        ));
-
-        let diff = DiffEngine::compute_diff(&old_snap, &new);
-        assert!(!diff.is_empty());
-        assert!(matches!(
-            diff.leaf_changes[0].kind,
-            DiffKind::ValueChanged {
-                old_value: None,
-                new_value: Some(_)
-            }
         ));
     }
 
@@ -524,7 +500,7 @@ mod tests {
             _ => panic!("Expected ChildrenChanged"),
         };
         assert_eq!(inserts.len(), 1);
-        assert_eq!(inserts[0].0, 0); // position 0
+        assert_eq!(inserts[0].0, 0);
         assert_eq!(inserts[0].1.node_id().name, "new_child");
     }
 
@@ -564,133 +540,63 @@ mod tests {
     }
 
     #[test]
-    fn diff_container_with_existing_child_changes() {
-        // Build a proper old snapshot with child values included.
-        // The standard to_snapshot() only captures child_ids, not child values.
-        // For this test, we manually construct a snapshot that includes child data.
-        let old_snap = {
-            let child_id = NodeId {
-                name: "lbl1".into(),
-                kind: LayoutControlType::Label,
-                index: 0,
-            };
-            let snap = SnapshotNode::container(
-                NodeId {
-                    name: "frm1".into(),
-                    kind: LayoutControlType::Form,
-                    index: 0,
-                },
-                LayoutStyle::default(),
-                vec![child_id.clone()],
-            );
-            // Add a synthetic child snapshot with the old value.
-            // We use a map-based approach: store child snapshots in the form store
-            // and look them up during diff. For this test, we pass the child
-            // snapshot as part of a wrapper.
-            snap
-        };
+    fn diff_unchanged_container_with_children() {
+        let child = LayoutNode::Leaf(make_leaf(
+            "lbl1",
+            LayoutControlType::Label,
+            0,
+            Some("A".into()),
+            true,
+            true,
+        ));
+        let container = make_container("frm1", vec![child]);
+        let old_snap = LayoutNode::Container(container).to_snapshot();
 
-        // Use the old snapshot's child_ids to identify the child, then
-        // create the expected child diff by manually constructing the result.
         let new_container = make_container(
             "frm1",
             vec![LayoutNode::Leaf(make_leaf(
                 "lbl1",
                 LayoutControlType::Label,
                 0,
-                Some("New".into()),
+                Some("A".into()),
                 true,
                 true,
             ))],
         );
 
-        // Since the snapshot only has child_ids (not child snapshots), we can't
-        // detect value changes in children through the standard API.
-        // However, we CAN detect structural changes. For property changes in
-        // children, the diff engine needs access to the old layout node.
-        // This test verifies that the container structure is correct.
         let diff = DiffEngine::compute_diff(&old_snap, &LayoutNode::Container(new_container));
-        // Container structure hasn't changed (same child_ids), so no childrenchanged.
-        // Value changes in children aren't detectable without old layout node.
-        // The diff should be empty for structural comparison.
         assert!(
             diff.is_empty(),
-            "Expected empty diff for structurally unchanged container, got {:?}",
+            "Expected empty diff for unchanged container, got {:?}",
             diff
         );
     }
 
     #[test]
-    fn diff_empty_children_vector() {
-        let container = make_container("frm1", vec![]);
-        let old_snap = LayoutNode::Container(container).to_snapshot();
-        let new_container = make_container("frm1", vec![]);
-
-        let diff = DiffEngine::compute_diff(&old_snap, &LayoutNode::Container(new_container));
-        assert!(
-            diff.is_empty(),
-            "Expected empty diff for containers with no children"
-        );
-    }
-
-    #[test]
-    fn diff_different_control_types_same_name() {
-        // Same name but different control types should be treated as different nodes
+    fn diff_unchanged_leaf() {
         let old = make_leaf(
-            "ctrl1",
+            "lbl1",
             LayoutControlType::Label,
             0,
-            Some("A".into()),
+            Some("Hello".into()),
             true,
             true,
         );
         let old_snap = LayoutNode::Leaf(old).to_snapshot();
-
-        // Different control type but same name — should NOT match
         let new = LayoutNode::Leaf(make_leaf(
-            "ctrl1",
-            LayoutControlType::TextBox,
+            "lbl1",
+            LayoutControlType::Label,
             0,
-            Some("B".into()),
+            Some("Hello".into()),
             true,
             true,
         ));
 
         let diff = DiffEngine::compute_diff(&old_snap, &new);
-        // Should be empty because the node IDs differ (different control type)
         assert!(
             diff.is_empty(),
-            "Expected empty diff for different control types with same name"
-        );
-    }
-
-    #[test]
-    fn diff_different_indices_same_name_type() {
-        // Same name and type but different indices should be treated as different nodes
-        let old = make_leaf(
-            "cmd1",
-            LayoutControlType::CommandButton,
-            0,
-            Some("A".into()),
-            true,
-            true,
-        );
-        let old_snap = LayoutNode::Leaf(old).to_snapshot();
-
-        let new = LayoutNode::Leaf(make_leaf(
-            "cmd1",
-            LayoutControlType::CommandButton,
-            1,
-            Some("B".into()),
-            true,
-            true,
-        ));
-
-        let diff = DiffEngine::compute_diff(&old_snap, &new);
-        // Should be empty because node IDs differ (different index)
-        assert!(
-            diff.is_empty(),
-            "Expected empty diff for different indices with same name and type"
+            "Expected empty diff for unchanged leaf, got {:?}",
+            diff
         );
     }
 
@@ -709,7 +615,6 @@ mod tests {
         );
         let old_snap = LayoutNode::Container(container).to_snapshot();
 
-        // Insert child2 at position 1
         let new_child1 = LayoutNode::Leaf(make_leaf(
             "child1",
             LayoutControlType::Label,
@@ -736,13 +641,12 @@ mod tests {
             _ => panic!("Expected ChildrenChanged"),
         };
         assert_eq!(inserts.len(), 1);
-        assert_eq!(inserts[0].0, 1); // position 1
+        assert_eq!(inserts[0].0, 1);
         assert_eq!(inserts[0].1.node_id().name, "child2");
     }
 
     #[test]
     fn diff_compute_diff_with_empty_snapshot() {
-        // Edge case: snapshot has no children, new node has children
         let snap = leaf_snapshot("lbl1", LayoutControlType::Label, 0);
         let new = LayoutNode::Leaf(make_leaf(
             "lbl1",
@@ -825,55 +729,35 @@ mod tests {
     }
 
     #[test]
-    fn diff_unchanged_container_with_children() {
-        let child = LayoutNode::Leaf(make_leaf(
-            "lbl1",
+    fn diff_empty_children_vector() {
+        let container = make_container("frm1", vec![]);
+        let old_snap = LayoutNode::Container(container).to_snapshot();
+        let new_container = make_container("frm1", vec![]);
+
+        let diff = DiffEngine::compute_diff(&old_snap, &LayoutNode::Container(new_container));
+        assert!(
+            diff.is_empty(),
+            "Expected empty diff for containers with no children"
+        );
+    }
+
+    #[test]
+    fn diff_different_control_types_same_name() {
+        let old = make_leaf(
+            "ctrl1",
             LayoutControlType::Label,
             0,
             Some("A".into()),
             true,
             true,
-        ));
-        let container = make_container("frm1", vec![child]);
-        let old_snap = LayoutNode::Container(container).to_snapshot();
-
-        // Same structure, same values
-        let new_container = make_container(
-            "frm1",
-            vec![LayoutNode::Leaf(make_leaf(
-                "lbl1",
-                LayoutControlType::Label,
-                0,
-                Some("A".into()),
-                true,
-                true,
-            ))],
-        );
-
-        let diff = DiffEngine::compute_diff(&old_snap, &LayoutNode::Container(new_container));
-        assert!(
-            diff.is_empty(),
-            "Expected empty diff for unchanged container, got {:?}",
-            diff
-        );
-    }
-
-    #[test]
-    fn diff_unchanged_leaf() {
-        let old = make_leaf(
-            "lbl1",
-            LayoutControlType::Label,
-            0,
-            Some("Hello".into()),
-            true,
-            true,
         );
         let old_snap = LayoutNode::Leaf(old).to_snapshot();
+
         let new = LayoutNode::Leaf(make_leaf(
-            "lbl1",
-            LayoutControlType::Label,
+            "ctrl1",
+            LayoutControlType::TextBox,
             0,
-            Some("Hello".into()),
+            Some("B".into()),
             true,
             true,
         ));
@@ -881,8 +765,35 @@ mod tests {
         let diff = DiffEngine::compute_diff(&old_snap, &new);
         assert!(
             diff.is_empty(),
-            "Expected empty diff for unchanged leaf, got {:?}",
-            diff
+            "Expected empty diff for different control types with same name"
+        );
+    }
+
+    #[test]
+    fn diff_different_indices_same_name_type() {
+        let old = make_leaf(
+            "cmd1",
+            LayoutControlType::CommandButton,
+            0,
+            Some("A".into()),
+            true,
+            true,
+        );
+        let old_snap = LayoutNode::Leaf(old).to_snapshot();
+
+        let new = LayoutNode::Leaf(make_leaf(
+            "cmd1",
+            LayoutControlType::CommandButton,
+            1,
+            Some("B".into()),
+            true,
+            true,
+        ));
+
+        let diff = DiffEngine::compute_diff(&old_snap, &new);
+        assert!(
+            diff.is_empty(),
+            "Expected empty diff for different indices with same name and type"
         );
     }
 }

@@ -17,7 +17,6 @@
 use std::collections::HashMap;
 
 use base64::{Engine as _, engine::general_purpose::STANDARD};
-use image::DynamicImage;
 use vb6parse::language::{
     Activation, BorderStyle, Control, ControlKind, Form, FormBorderStyle, JustifyAlignment,
     MDIForm, MultiLine, ReferenceOrValue, ScaleMode, ScrollBars, TabStop, TextDirection,
@@ -27,6 +26,12 @@ use vb6parse::parsers::{ConcreteSyntaxTree, SyntaxKind};
 
 use super::model::LayoutControlType;
 use super::model::style::{font_style_css, font_weight_css};
+use super::model::container::{
+    CheckBoxLayout, CommandButtonLayout, ComboBoxLayout, DataLayout,
+    DriveListBoxLayout, DirListBoxLayout, FileListBoxLayout, ImageLayout, LabelLayout,
+    LineLayout, ListBoxLayout, OptionButtonLayout, ScrollBarLayout, ShapeLayout, TextBoxLayout,
+    TimerLayout,
+};
 use super::model::{
     EventProcedure, LayoutContainer, LayoutForm, LayoutLeaf, LayoutNode, LayoutPosition,
     LayoutSize, LayoutStyle, NodeId,
@@ -39,6 +44,26 @@ use super::{
 };
 
 use super::form_store::{self, FormHandle};
+
+/// Extension trait to convert an empty `String` to `None`.
+trait OrNone {
+    fn or_none(self) -> Option<Self>
+    where
+        Self: Sized;
+}
+
+impl OrNone for String {
+    fn or_none(self) -> Option<Self>
+    where
+        Self: Sized,
+    {
+        if self.is_empty() {
+            None
+        } else {
+            Some(self)
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // Error types
@@ -487,12 +512,10 @@ fn collect_layout_control_names(control: &Control, names: &mut Vec<String>) {
 // Style builders for forms
 // ---------------------------------------------------------------------------
 
-fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, width: f32, height: f32) -> LayoutStyle {
+fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, _width: f32, _height: f32) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
         color: Some(color_to_css(&props.fore_color)),
-        width: Some(width),
-        height: Some(height),
         ..Default::default()
     };
 
@@ -514,11 +537,9 @@ fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, width:
     style
 }
 
-fn build_mdi_form_style(props: &vb6parse::language::MDIFormProperties, dpi: u32, width: f32, height: f32) -> LayoutStyle {
+fn build_mdi_form_style(props: &vb6parse::language::MDIFormProperties, dpi: u32, _width: f32, _height: f32) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
-        width: Some(width),
-        height: Some(height),
         ..Default::default()
     };
 
@@ -678,116 +699,344 @@ fn convert_control(
                 size,
                 style,
             );
-            Ok(Some(LayoutNode::Leaf(sb_leaf)))
-        }
-
-        ControlKind::Image { .. } => {
-            let image_src = extract_image_leaf(control.kind());
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf {
-                name: control.name().to_string(),
-                control_type: layout_type,
-                index: control.index(),
-                position,
-                size,
-                style,
-                value: extract_value(control.kind()),
-                visible,
-                enabled,
-                tooltip: extract_tooltip(control.kind()),
-                tabindex: extract_tabindex(control.kind()),
-                is_default: extract_is_default(control.kind()),
-                is_cancel: extract_is_cancel(control.kind()),
-                combo_style: extract_combo_style(control.kind()),
-                image_src,
-                ..Default::default()
+            Ok(Some(LayoutNode::Leaf(match control.kind() {
+                ControlKind::HScrollBar { .. } => LayoutLeaf::HScrollBar(sb_leaf),
+                ControlKind::VScrollBar { .. } => LayoutLeaf::VScrollBar(sb_leaf),
+                _ => unreachable!(),
             })))
         }
 
-        ControlKind::TextBox { .. } => {
-            let (locked, max_length, password_char, hide_selection, scroll_bars) =
-                extract_textbox_leaf(control.kind());
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf {
+        ControlKind::Image { properties, .. } => {
+            let src = extract_image_src(&properties.picture);
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Image(ImageLayout {
                 name: control.name().to_string(),
-                control_type: layout_type,
                 index: control.index(),
                 position,
                 size,
                 style,
-                value: extract_value(control.kind()),
-                visible,
-                enabled,
-                tooltip: extract_tooltip(control.kind()),
-                tabindex: extract_tabindex(control.kind()),
-                is_default: extract_is_default(control.kind()),
-                is_cancel: extract_is_cancel(control.kind()),
-                combo_style: extract_combo_style(control.kind()),
-                use_mnemonic: extract_use_mnemonic(control.kind()),
-                is_locked: locked,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: None,
+                is_default: false,
+                is_cancel: false,
+                src,
+            }))))
+        }
+
+        ControlKind::TextBox { properties, .. } => {
+            let max_length = if properties.max_length == 0 {
+                0
+            } else {
+                properties.max_length
+            };
+            let scroll_bars = match (properties.multi_line, properties.scroll_bars) {
+                (MultiLine::SingleLine, ScrollBars::None) => None,
+                (MultiLine::SingleLine, ScrollBars::Horizontal) => Some("auto".to_string()),
+                (MultiLine::SingleLine, ScrollBars::Vertical)
+                | (MultiLine::SingleLine, ScrollBars::Both) => Some("hidden".to_string()),
+                (MultiLine::MultiLine, ScrollBars::None) => Some("hidden".to_string()),
+                (MultiLine::MultiLine, ScrollBars::Horizontal) => Some("auto".to_string()),
+                (MultiLine::MultiLine, ScrollBars::Vertical) => Some("auto".to_string()),
+                (MultiLine::MultiLine, ScrollBars::Both) => Some("auto".to_string()),
+            };
+            let tabindex = match properties.tab_stop {
+                TabStop::Included => Some(0),
+                TabStop::ProgrammaticOnly => Some(-1),
+            };
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::TextBox(TextBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                value: properties.text.clone(),
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex,
+                is_default: false,
+                is_cancel: false,
+                locked: properties.locked,
                 max_length,
-                password_char,
-                hide_selection,
+                password_char: properties.password_char,
+                hide_selection: properties.hide_selection,
                 scroll_bars,
-                ..Default::default()
-            })))
+            }))))
         }
 
-        ControlKind::ListBox { .. } => {
-            let listbox_leaf = extract_listbox_leaf(
-                control.kind(),
-                control.name().to_string(),
-                control.index(),
+        ControlKind::ListBox { properties, .. } => {
+            let listbox_style = match properties.style {
+                vb6parse::language::ListBoxStyle::Standard => None,
+                vb6parse::language::ListBoxStyle::Checkbox => Some("checkbox".to_string()),
+            };
+
+            let list_items = match &properties.list {
+                ReferenceOrValue::Value(items) => items.clone(),
+                ReferenceOrValue::Reference { .. } => vec![],
+            };
+
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::ListBox(ListBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
                 position,
                 size,
                 style,
-            );
-            Ok(Some(LayoutNode::Leaf(listbox_leaf)))
+                value: extract_value(control.kind()),
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: false,
+                is_cancel: false,
+                use_mnemonic: false,
+                listbox_style,
+                items: list_items,
+            }))))
         }
 
-        ControlKind::ComboBox { .. } => Ok(Some(LayoutNode::Leaf(LayoutLeaf {
-            name: control.name().to_string(),
-            control_type: layout_type,
-            index: control.index(),
-            position,
-            size,
-            style,
-            value: extract_value(control.kind()),
-            visible,
-            enabled,
-            tooltip: extract_tooltip(control.kind()),
-            tabindex: extract_tabindex(control.kind()),
-            is_default: extract_is_default(control.kind()),
-            is_cancel: extract_is_cancel(control.kind()),
-            combo_style: extract_combo_style(control.kind()),
-            combo_items: extract_combo_items(control.kind()),
-            use_mnemonic: extract_use_mnemonic(control.kind()),
-            ..Default::default()
-        }))),
+        ControlKind::ComboBox { properties, .. } => {
+            let combo_style = match properties.style {
+                vb6parse::language::ComboBoxStyle::DropDownCombo => Some("dropdown".to_string()),
+                vb6parse::language::ComboBoxStyle::DropDownList => Some("dropdown-readonly".to_string()),
+                vb6parse::language::ComboBoxStyle::SimpleCombo => Some("simple".to_string()),
+            };
 
-        // Leaf controls
-        _ => Ok(Some(LayoutNode::Leaf(LayoutLeaf {
-            name: control.name().to_string(),
-            control_type: layout_type,
-            index: control.index(),
-            position,
-            size,
-            style,
-            value: extract_value(control.kind()),
-            visible,
-            enabled,
-            tooltip: extract_tooltip(control.kind()),
-            tabindex: extract_tabindex(control.kind()),
-            is_default: extract_is_default(control.kind()),
-            is_cancel: extract_is_cancel(control.kind()),
-            combo_style: extract_combo_style(control.kind()),
-            use_mnemonic: extract_use_mnemonic(control.kind()),
-            caption: extract_caption(control.kind()),
-            alignment: extract_alignment(control.kind()),
-            ..Default::default()
-        }))),
+            let items = match &properties.list {
+                ReferenceOrValue::Value(items) => items.clone(),
+                ReferenceOrValue::Reference { .. } => vec![],
+            };
+
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::ComboBox(ComboBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                value: properties.text.clone(),
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: false,
+                is_cancel: false,
+                style_name: combo_style,
+                items,
+            }))))
+        }
+
+        ControlKind::Label { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                caption: properties.caption.clone(),
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                use_mnemonic: properties.use_mnemonic,
+            }))))
+        }
+
+        ControlKind::CommandButton { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CommandButton(CommandButtonLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                caption: properties.caption.clone(),
+                visible: true, // CommandButton doesn't have a visible property
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: properties.default,
+                is_cancel: properties.cancel,
+            }))))
+        }
+
+        ControlKind::CheckBox { properties, .. } => {
+            let checked = match properties.value {
+                vb6parse::language::CheckBoxValue::Unchecked => "False".to_string(),
+                vb6parse::language::CheckBoxValue::Checked => "True".to_string(),
+                vb6parse::language::CheckBoxValue::Grayed => "Grayed".to_string(),
+            };
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CheckBox(CheckBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                checked,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                caption: if !properties.caption.is_empty() {
+                    Some(properties.caption.clone())
+                } else {
+                    None
+                },
+                alignment: match properties.alignment {
+                    JustifyAlignment::LeftJustify => Some("left".to_string()),
+                    JustifyAlignment::RightJustify => Some("right".to_string()),
+                },
+            }))))
+        }
+
+        ControlKind::OptionButton { properties, .. } => {
+            let selected = if properties.value == vb6parse::language::OptionButtonValue::Selected {
+                "True".to_string()
+            } else {
+                "False".to_string()
+            };
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::OptionButton(OptionButtonLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                selected,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                caption: if !properties.caption.is_empty() {
+                    Some(properties.caption.clone())
+                } else {
+                    None
+                },
+                alignment: match properties.alignment {
+                    JustifyAlignment::LeftJustify => Some("left".to_string()),
+                    JustifyAlignment::RightJustify => Some("right".to_string()),
+                },
+            }))))
+        }
+
+        ControlKind::Timer { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Timer(TimerLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                interval: properties.interval,
+                visible: true,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: None,
+                tabindex: None,
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::Data { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Data(DataLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: None,
+                tabindex: None,
+                is_default: false,
+                is_cancel: false,
+                connection: properties.connection.to_string(),
+            }))))
+        }
+
+        ControlKind::Shape { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Shape(ShapeLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: true,
+                tooltip: None,
+                tabindex: None,
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::Line { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::Line(LineLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: true,
+                tooltip: None,
+                tabindex: None,
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::DriveListBox { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::DriveListBox(DriveListBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::DirListBox { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::DirListBox(DirListBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::FileListBox { properties, .. } => {
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::FileListBox(FileListBoxLayout {
+                name: control.name().to_string(),
+                index: control.index(),
+                position,
+                size,
+                style,
+                visible: properties.visible == Visibility::Visible,
+                enabled: properties.enabled == Activation::Enabled,
+                tooltip: properties.tool_tip_text.clone().or_none(),
+                tabindex: extract_tabindex(control.kind()),
+                is_default: false,
+                is_cancel: false,
+            }))))
+        }
+
+        ControlKind::Custom { .. } | ControlKind::Ole { .. } | ControlKind::Menu { .. } => {
+            unreachable!("Custom/Ole/Menu controls should be rejected before this point")
+        }
     }
 }
 
-/// Extract ScrollBar-specific range values into a [`LayoutLeaf`].
+/// Extract ScrollBar-specific range values into a [`ScrollBarLayout`].
 fn extract_scrollbar_leaf(
     kind: &ControlKind,
     name: String,
@@ -795,7 +1044,7 @@ fn extract_scrollbar_leaf(
     position: LayoutPosition,
     size: LayoutSize,
     style: LayoutStyle,
-) -> LayoutLeaf {
+) -> ScrollBarLayout {
     let properties = match kind {
         ControlKind::HScrollBar { properties, .. } | ControlKind::VScrollBar { properties, .. } => {
             properties
@@ -808,22 +1057,22 @@ fn extract_scrollbar_leaf(
         TabStop::ProgrammaticOnly => Some(-1),
     };
 
-    LayoutLeaf {
+    ScrollBarLayout {
         name,
-        control_type: layout_type_from_kind(kind),
         index,
         position,
         size,
         style,
-        value: Some(properties.value.to_string()),
+        value: properties.value,
         visible: properties.visible == Visibility::Visible,
         enabled: properties.enabled == Activation::Enabled,
         tooltip: None,
         tabindex,
-        range_min: Some(properties.min),
-        range_max: Some(properties.max),
-        range_step: Some(properties.small_change),
-        ..Default::default()
+        is_default: false,
+        is_cancel: false,
+        min: properties.min,
+        max: properties.max,
+        step: properties.small_change,
     }
 }
 
@@ -1157,98 +1406,46 @@ fn extract_value(kind: &ControlKind) -> Option<String> {
     }
 }
 
-/// Extract the caption text from a [`ControlKind`] for CheckBox/OptionButton controls.
+/// Convert a `DynamicImage` to a base64-encoded data URL.
 ///
-/// Returns `None` when the control doesn't have a caption or the caption is empty.
-fn extract_caption(kind: &ControlKind) -> Option<String> {
-    match kind {
-        ControlKind::CheckBox { properties, .. } => {
-            if !properties.caption.is_empty() {
-                Some(properties.caption.clone())
-            } else {
-                None
-            }
-        }
-        ControlKind::OptionButton { properties, .. } => {
-            if !properties.caption.is_empty() {
-                Some(properties.caption.clone())
-            } else {
-                None
-            }
-        }
-        _ => None,
-    }
-}
-
-/// Extract the justify alignment from a [`ControlKind`] for CheckBox/OptionButton controls.
-///
-/// Returns "left" or "right" indicating where the checkbox/radio box should appear.
-/// Text always stays left-aligned regardless of this setting.
-fn extract_alignment(kind: &ControlKind) -> Option<String> {
-    match kind {
-        ControlKind::CheckBox { properties, .. } => match properties.alignment {
-            JustifyAlignment::LeftJustify => Some("left".to_string()),
-            JustifyAlignment::RightJustify => Some("right".to_string()),
-        },
-        ControlKind::OptionButton { properties, .. } => match properties.alignment {
-            JustifyAlignment::LeftJustify => Some("left".to_string()),
-            JustifyAlignment::RightJustify => Some("right".to_string()),
-        },
-        _ => None,
-    }
-}
-
-/// Extract tooltip text from a [`ControlKind`] for the HTML `title` attribute.
-///
-/// Returns `None` when the control has no tooltip or the tooltip is empty.
-fn extract_tooltip(kind: &ControlKind) -> Option<String> {
-    match kind {
-        ControlKind::Label { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::TextBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::CommandButton { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::CheckBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::OptionButton { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::ComboBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::ListBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::Frame { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::PictureBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::Image { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::DriveListBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::DirListBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::FileListBox { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::Data { properties, .. } => tooltip_text(&properties.tool_tip_text),
-        ControlKind::HScrollBar { .. }
-        | ControlKind::VScrollBar { .. }
-        | ControlKind::Shape { .. }
-        | ControlKind::Line { .. }
-        | ControlKind::Timer { .. }
-        | ControlKind::Custom { .. }
-        | ControlKind::Ole { .. }
-        | ControlKind::Menu { .. } => None,
-    }
-}
-
-/// Convert a string to an optional tooltip: empty strings become `None`.
-fn tooltip_text(s: &str) -> Option<String> {
-    if s.is_empty() {
-        None
+/// Encodes the image as PNG and returns a data URL in the format
+/// `data:image/png;base64,...`.
+fn image_to_data_url(image: &image::DynamicImage) -> String {
+    let mut buffer = Vec::new();
+    if image
+        .write_to(
+            &mut std::io::Cursor::new(&mut buffer),
+            image::ImageFormat::Png,
+        )
+        .is_ok()
+    {
+        let encoded = STANDARD.encode(&buffer);
+        format!("data:image/png;base64,{encoded}")
     } else {
-        Some(s.to_string())
+        String::new()
     }
 }
 
-/// Extract whether a [`ControlKind`] is the default button.
+/// Extract the image data URL from an `ImageProperties` picture field.
 ///
-/// Returns `true` for `CommandButton { default: true }`, `false` otherwise.
-fn extract_is_default(kind: &ControlKind) -> bool {
-    matches!(kind, ControlKind::CommandButton { properties } if properties.default)
-}
-
-/// Extract whether a [`ControlKind`] is the cancel button.
-///
-/// Returns `true` for `CommandButton { cancel: true }`, `false` otherwise.
-fn extract_is_cancel(kind: &ControlKind) -> bool {
-    matches!(kind, ControlKind::CommandButton { properties } if properties.cancel)
+/// Converts `ReferenceOrValue<DynamicImage>` to a base64 data URL.
+/// For `Reference` variants (external .frx resource), returns `None` since
+/// the image data is not embedded in the layout model.
+pub(crate) fn extract_image_src(
+    picture: &Option<ReferenceOrValue<image::DynamicImage>>,
+) -> Option<String> {
+    match picture {
+        Some(ReferenceOrValue::Value(img)) => {
+            let url = image_to_data_url(img);
+            if url.is_empty() { None } else { Some(url) }
+        }
+        Some(ReferenceOrValue::Reference { .. }) => {
+            // External .frx reference - data URL cannot be generated here.
+            // vb6interpret can resolve this at runtime.
+            None
+        }
+        None => None,
+    }
 }
 
 /// Extract tabindex from a [`ControlKind`] for the HTML `tabindex` attribute.
@@ -1317,102 +1514,48 @@ fn extract_tabindex(kind: &ControlKind) -> Option<i32> {
     }
 }
 
-/// Extract ComboBox style from a [`ControlKind`].
-///
-/// Returns a string describing how the ComboBox should be rendered:
-/// - `"dropdown"` — editable dropdown (default, `DropDownCombo`)
-/// - `"dropdown-readonly"` — non-editable dropdown (`DropDownList`)
-/// - `"simple"` — always-visible list with editable text above (`SimpleCombo`)
-fn extract_combo_style(kind: &ControlKind) -> Option<String> {
-    match kind {
-        ControlKind::ComboBox { properties, .. } => Some(match properties.style {
-            vb6parse::language::ComboBoxStyle::DropDownCombo => "dropdown".to_string(),
-            vb6parse::language::ComboBoxStyle::DropDownList => "dropdown-readonly".to_string(),
-            vb6parse::language::ComboBoxStyle::SimpleCombo => "simple".to_string(),
-        }),
-        _ => None,
-    }
-}
+// ---------------------------------------------------------------------------
+// CSS helper functions
+// ---------------------------------------------------------------------------
 
-/// Extract ComboBox items from a [`ControlKind`].
-fn extract_combo_items(kind: &ControlKind) -> Vec<String> {
-    match kind {
-        ControlKind::ComboBox { properties, .. } => match &properties.list {
-            ReferenceOrValue::Value(items) => items.clone(),
-            ReferenceOrValue::Reference { .. } => vec![],
-        },
-        _ => vec![],
-    }
-}
-
-/// Extract the `use_mnemonic` property from a [`ControlKind`].
-///
-/// Returns `false` for controls that don't support mnemonics.
-/// For Label controls, returns the `use_mnemonic` property value.
-fn extract_use_mnemonic(kind: &ControlKind) -> bool {
-    match kind {
-        ControlKind::Label { properties, .. } => properties.use_mnemonic,
-        _ => false,
-    }
-}
-
-/// Convert a `DynamicImage` to a base64-encoded data URL.
-///
-/// Encodes the image as PNG and returns a data URL in the format
-/// `data:image/png;base64,...`.
-fn image_to_data_url(image: &DynamicImage) -> String {
-    let mut buffer = Vec::new();
-    if image
-        .write_to(
-            &mut std::io::Cursor::new(&mut buffer),
-            image::ImageFormat::Png,
-        )
-        .is_ok()
-    {
-        let encoded = STANDARD.encode(&buffer);
-        format!("data:image/png;base64,{encoded}")
+fn text_decoration_css(underline: bool) -> String {
+    if underline {
+        "underline".to_string()
     } else {
-        String::new()
+        "none".to_string()
     }
 }
 
-/// Extract the image data URL from an `ImageProperties` picture field.
-///
-/// Converts `ReferenceOrValue<DynamicImage>` to a base64 data URL.
-/// For `Reference` variants (external .frx resource), returns `None` since
-/// the image data is not embedded in the layout model.
-pub(crate) fn extract_image_src(
-    picture: &Option<ReferenceOrValue<DynamicImage>>,
-) -> Option<String> {
-    match picture {
-        Some(ReferenceOrValue::Value(img)) => {
-            let url = image_to_data_url(img);
-            if url.is_empty() { None } else { Some(url) }
-        }
-        Some(ReferenceOrValue::Reference { .. }) => {
-            // External .frx reference - data URL cannot be generated here.
-            // vb6interpret can resolve this at runtime.
-            None
-        }
-        None => None,
+fn form_border_style_css(style: FormBorderStyle) -> Option<String> {
+    match style {
+        FormBorderStyle::None => Some("none".to_string()),
+        FormBorderStyle::FixedSingle => Some("1px solid rgb(120, 120, 120)".to_string()),
+        FormBorderStyle::Sizable => Some("1px solid rgb(120, 120, 120)".to_string()),
+        FormBorderStyle::FixedDialog => Some("2px solid rgb(120, 120, 120)".to_string()),
+        FormBorderStyle::FixedToolWindow => Some("1px solid rgb(160, 160, 160)".to_string()),
+        FormBorderStyle::SizableToolWindow => Some("1px solid rgb(160, 160, 160)".to_string()),
     }
 }
 
-/// Extract Image-specific leaf fields from a [`ControlKind`].
-///
-/// Returns the base64 image data URL for the Image control.
-/// For non-Image controls, returns `None`.
-fn extract_image_leaf(kind: &ControlKind) -> Option<String> {
-    match kind {
-        ControlKind::Image { properties, .. } => extract_image_src(&properties.picture),
-        _ => None,
+#[allow(dead_code)]
+fn border_style_css(style: BorderStyle) -> Option<String> {
+    match style {
+        BorderStyle::None => Some("none".to_string()),
+        BorderStyle::FixedSingle => Some("1px solid rgb(120, 120, 120)".to_string()),
     }
 }
 
-/// Extract TextBox-specific leaf fields from a [`ControlKind`].
-///
-/// Returns `(locked, max_length, password_char, hide_selection, scroll_bars)` for the TextBox control.
-/// For non-TextBox controls, returns `(false, None, None, false, None)`.
+#[allow(dead_code)]
+fn extract_is_default(kind: &ControlKind) -> bool {
+    matches!(kind, ControlKind::CommandButton { properties } if properties.default)
+}
+
+#[allow(dead_code)]
+fn extract_is_cancel(kind: &ControlKind) -> bool {
+    matches!(kind, ControlKind::CommandButton { properties } if properties.cancel)
+}
+
+#[allow(dead_code)]
 fn extract_textbox_leaf(
     kind: &ControlKind,
 ) -> (bool, Option<i32>, Option<char>, bool, Option<String>) {
@@ -1442,83 +1585,6 @@ fn extract_textbox_leaf(
             )
         }
         _ => (false, None, None, false, None),
-    }
-}
-
-/// Extract ListBox-specific style and data into a [`LayoutLeaf`].
-fn extract_listbox_leaf(
-    kind: &ControlKind,
-    name: String,
-    index: i32,
-    position: LayoutPosition,
-    size: LayoutSize,
-    style: LayoutStyle,
-) -> LayoutLeaf {
-    let properties = match kind {
-        ControlKind::ListBox { properties, .. } => properties,
-        _ => unreachable!("extract_listbox_leaf called with non-listbox control"),
-    };
-
-    let listbox_style = match properties.style {
-        vb6parse::language::ListBoxStyle::Standard => None,
-        vb6parse::language::ListBoxStyle::Checkbox => Some("checkbox".to_string()),
-    };
-
-    let list_items = match &properties.list {
-        ReferenceOrValue::Value(items) => items.clone(),
-        ReferenceOrValue::Reference { .. } => vec![],
-    };
-
-    LayoutLeaf {
-        name,
-        control_type: layout_type_from_kind(kind),
-        index,
-        position,
-        size,
-        style,
-        value: extract_value(kind),
-        visible: properties.visible == Visibility::Visible,
-        enabled: properties.enabled == Activation::Enabled,
-        tooltip: extract_tooltip(kind),
-        tabindex: extract_tabindex(kind),
-        is_default: extract_is_default(kind),
-        is_cancel: extract_is_cancel(kind),
-        combo_style: extract_combo_style(kind),
-        use_mnemonic: extract_use_mnemonic(kind),
-        listbox_style,
-        list_items,
-        ..Default::default()
-    }
-}
-
-// ---------------------------------------------------------------------------
-// CSS helper functions
-// ---------------------------------------------------------------------------
-
-fn text_decoration_css(underline: bool) -> String {
-    if underline {
-        "underline".to_string()
-    } else {
-        "none".to_string()
-    }
-}
-
-fn form_border_style_css(style: FormBorderStyle) -> Option<String> {
-    match style {
-        FormBorderStyle::None => Some("none".to_string()),
-        FormBorderStyle::FixedSingle => Some("1px solid rgb(120, 120, 120)".to_string()),
-        FormBorderStyle::Sizable => Some("1px solid rgb(120, 120, 120)".to_string()),
-        FormBorderStyle::FixedDialog => Some("2px solid rgb(120, 120, 120)".to_string()),
-        FormBorderStyle::FixedToolWindow => Some("1px solid rgb(160, 160, 160)".to_string()),
-        FormBorderStyle::SizableToolWindow => Some("1px solid rgb(160, 160, 160)".to_string()),
-    }
-}
-
-#[allow(dead_code)]
-fn border_style_css(style: BorderStyle) -> Option<String> {
-    match style {
-        BorderStyle::None => Some("none".to_string()),
-        BorderStyle::FixedSingle => Some("1px solid rgb(120, 120, 120)".to_string()),
     }
 }
 
@@ -1936,8 +2002,8 @@ mod tests {
         let children: Vec<_> = layout_form.visible_children().collect();
         assert_eq!(children.len(), 1);
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert_eq!(leaf.name, "cmdOK");
-            assert_eq!(leaf.control_type, LayoutControlType::CommandButton);
+            assert_eq!(leaf.name(), "cmdOK");
+            assert_eq!(leaf.control_type(), LayoutControlType::CommandButton);
         } else {
             panic!("Expected Leaf");
         }
@@ -1954,8 +2020,8 @@ mod tests {
         let children: Vec<_> = layout_form.visible_children().collect();
         assert_eq!(children.len(), 1);
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert_eq!(leaf.name, "Text1");
-            assert_eq!(leaf.control_type, LayoutControlType::TextBox);
+            assert_eq!(leaf.name(), "Text1");
+            assert_eq!(leaf.control_type(), LayoutControlType::TextBox);
         } else {
             panic!("Expected Leaf");
         }
@@ -2010,7 +2076,7 @@ mod tests {
         let children: Vec<_> = layout_form.visible_children().collect();
         assert_eq!(children.len(), 1);
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert_eq!(leaf.control_type, LayoutControlType::Timer);
+            assert_eq!(leaf.control_type(), LayoutControlType::Timer);
         } else {
             panic!("Expected Leaf (Timer)");
         }
@@ -2243,7 +2309,7 @@ mod tests {
         let children: Vec<_> = layout.visible_children().collect();
         assert_eq!(children.len(), 1);
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert!((leaf.position.left - 120.0).abs() < 0.1);
+            assert!((leaf.position().left - 120.0).abs() < 0.1);
         } else {
             panic!("Expected Leaf");
         }
@@ -2454,7 +2520,7 @@ mod tests {
 
         let children: Vec<_> = layout.visible_children().collect();
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert_eq!(leaf.value, Some("Hello".to_string()));
+            assert_eq!(leaf.value(), Some("Hello".to_string()));
         } else {
             panic!("Expected Leaf");
         }
@@ -2509,10 +2575,10 @@ mod tests {
         let children: Vec<_> = layout.visible_children().collect();
         assert_eq!(children.len(), 1);
         if let LayoutNode::Leaf(leaf) = &children[0] {
-            assert_eq!(leaf.position.left, 10.0);
-            assert_eq!(leaf.position.top, 20.0);
-            assert_eq!(leaf.size.width, 30.0);
-            assert_eq!(leaf.size.height, 10.0);
+            assert_eq!(leaf.position().left, 10.0);
+            assert_eq!(leaf.position().top, 20.0);
+            assert_eq!(leaf.size().width, 30.0);
+            assert_eq!(leaf.size().height, 10.0);
         } else {
             panic!("Expected Leaf");
         }

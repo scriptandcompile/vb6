@@ -3,7 +3,7 @@
 //! Renders as `<svg class="vb6-line">` with a `<line>` element.
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
-use crate::layout::model::{LayoutLeaf, LayoutStyle};
+use crate::layout::model::LayoutStyle;
 
 /// Render a Line control to HTML.
 #[allow(clippy::too_many_arguments)]
@@ -23,11 +23,6 @@ pub fn render(
     tooltip: &Option<String>,
     tabindex: Option<i32>,
 ) -> String {
-    let leaf = LayoutLeaf {
-        tooltip: tooltip.clone(),
-        tabindex,
-        ..Default::default()
-    };
     format!(
         r#"<svg id="{}" class="vb6-line" style="{}" width="{}" height="{}" viewBox="0 0 {} {}"{}{}><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" /></svg>"#,
         html_escape(name),
@@ -36,8 +31,8 @@ pub fn render(
         height,
         width,
         height,
-        title_attr(&leaf),
-        tabindex_attr(&leaf),
+        title_attr(tooltip),
+        tabindex_attr(tabindex),
         x1,
         y1,
         x2,
