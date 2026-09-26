@@ -2,8 +2,8 @@
 //!
 //! Renders as `<fieldset class="vb6-frame">` with `<legend>`.
 
-use crate::layout::renderer::common::{align_class_name, html_escape, process_mnemonic};
 use crate::layout::model::LayoutContainer;
+use crate::layout::renderer::common::{align_class_name, html_escape, process_mnemonic};
 
 /// Render a Frame container to HTML.
 pub fn render(container: &LayoutContainer, style: &str) -> String {

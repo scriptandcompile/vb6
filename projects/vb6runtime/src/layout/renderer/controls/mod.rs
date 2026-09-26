@@ -35,9 +35,7 @@ pub mod shape;
 pub mod textbox;
 
 use crate::layout::model::{LayoutContainer, LayoutControlType, LayoutLeaf};
-use crate::layout::renderer::common::{
-    html_escape, process_mnemonic, tabindex_attr, title_attr,
-};
+use crate::layout::renderer::common::{html_escape, process_mnemonic, tabindex_attr, title_attr};
 
 /// Render a leaf control to HTML based on its control type.
 ///
@@ -279,9 +277,7 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
             // Timer and Data have no visual output
             String::new()
         }
-        LayoutLeaf::DriveListBox(_)
-        | LayoutLeaf::DirListBox(_)
-        | LayoutLeaf::FileListBox(_) => {
+        LayoutLeaf::DriveListBox(_) | LayoutLeaf::DirListBox(_) | LayoutLeaf::FileListBox(_) => {
             let disabled_attr = if !leaf.enabled() { " disabled" } else { "" };
             format!(
                 r#"<select id="{}" class="vb6-{}" style="{}"{}{}{}></select>"#,
@@ -339,7 +335,16 @@ pub fn render_textbox_with_attrs(
             tb.tabindex,
         ),
         _ => textbox::render_with_attrs(
-            "unknown", style, value, disabled, is_password, is_locked, max_length, is_multiline, &None, None,
+            "unknown",
+            style,
+            value,
+            disabled,
+            is_password,
+            is_locked,
+            max_length,
+            is_multiline,
+            &None,
+            None,
         ),
     }
 }

@@ -1795,11 +1795,11 @@ mod wasm {
                 if window_confirm(&browser_message(title, prompt)) {
                     *first
                 } else if window_confirm(&browser_secondary_message(
-                        title,
-                        prompt,
-                        second.name(),
-                        third.name(),
-                    )) {
+                    title,
+                    prompt,
+                    second.name(),
+                    third.name(),
+                )) {
                     *second
                 } else {
                     *third

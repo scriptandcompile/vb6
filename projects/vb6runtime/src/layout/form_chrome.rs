@@ -21,18 +21,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 
 use wasm_bindgen::prelude::*;
-use web_sys::{window, Element, HtmlElement};
-
+use web_sys::{Element, HtmlElement, window};
 
 thread_local! {
     static ACTIVE_DRAG: RefCell<Option<(u32, i32, i32, i32, i32)>> = RefCell::new(None);
 }
 
-
 thread_local! {
     static CHROME_ELEMENTS: RefCell<HashMap<u32, HtmlElement>> = RefCell::new(HashMap::new());
 }
-
 
 thread_local! {
     static Z_INDEX_COUNTER: RefCell<u32> = RefCell::new(101);
@@ -88,7 +85,12 @@ pub fn create_form_chrome(
     wrapper.set_id(wrapper_id);
     wrapper.set_class_name("vb6-form-window");
     wrapper
-        .set_attribute("style", &format!("left:{left}px;top:{top}px;width:{width}px;height:{height}px;z-index:{z_index};"))
+        .set_attribute(
+            "style",
+            &format!(
+                "left:{left}px;top:{top}px;width:{width}px;height:{height}px;z-index:{z_index};"
+            ),
+        )
         .map_err(|e| JsValue::from(format!("set style: {:?}", e)))?;
 
     // Create title bar
@@ -179,7 +181,8 @@ pub fn setup_chrome_events(
     // Close button handler — cast JsValue to Function for call0
     {
         use wasm_bindgen::JsCast;
-        let on_close_fn = on_close_js.dyn_ref::<js_sys::Function>()
+        let on_close_fn = on_close_js
+            .dyn_ref::<js_sys::Function>()
             .ok_or_else(|| JsValue::from_str("on_close is not a function"))?
             .clone();
         let wrapper = wrapper.clone();
@@ -240,13 +243,8 @@ pub fn setup_chrome_events(
                 .unwrap_or(0);
 
             ACTIVE_DRAG.with(|state| {
-                *state.borrow_mut() = Some((
-                    handle,
-                    e.client_x(),
-                    e.client_y(),
-                    orig_left,
-                    orig_top,
-                ));
+                *state.borrow_mut() =
+                    Some((handle, e.client_x(), e.client_y(), orig_left, orig_top));
             });
 
             // Bring to front — rebuild style with new z-index, skipping old one
@@ -263,10 +261,7 @@ pub fn setup_chrome_events(
                 }
             }
             new_parts.push(format!("z-index:{z}"));
-            let _ = wrapper.set_attribute(
-                "style",
-                &new_parts.join(";"),
-            );
+            let _ = wrapper.set_attribute("style", &new_parts.join(";"));
         }) as Box<dyn FnMut(web_sys::MouseEvent)>);
         titlebar
             .add_event_listener_with_callback("mousedown", clos.as_ref().unchecked_ref())
@@ -339,7 +334,11 @@ pub fn register_global_drag_handler() {
             });
         }) as Box<dyn FnMut(web_sys::MouseEvent)>);
         let _ = doc
-            .add_event_listener_with_callback_and_bool("mousemove", clos.as_ref().unchecked_ref(), true)
+            .add_event_listener_with_callback_and_bool(
+                "mousemove",
+                clos.as_ref().unchecked_ref(),
+                true,
+            )
             .map_err(|e| JsValue::from(format!("add mousemove listener: {:?}", e)));
         clos.forget();
     }
@@ -352,7 +351,11 @@ pub fn register_global_drag_handler() {
             });
         }) as Box<dyn FnMut(web_sys::MouseEvent)>);
         let _ = doc
-            .add_event_listener_with_callback_and_bool("mouseup", clos.as_ref().unchecked_ref(), true)
+            .add_event_listener_with_callback_and_bool(
+                "mouseup",
+                clos.as_ref().unchecked_ref(),
+                true,
+            )
             .map_err(|e| JsValue::from(format!("add mouseup listener: {:?}", e)));
         clos.forget();
     }

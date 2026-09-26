@@ -87,7 +87,9 @@ pub fn title_attr(tooltip: &Option<String>) -> String {
 /// Build a `tabindex` attribute string from a tabindex value.
 #[must_use]
 pub fn tabindex_attr(tabindex: Option<i32>) -> String {
-    tabindex.map(|t| format!(r#" tabindex="{}""#, t)).unwrap_or_default()
+    tabindex
+        .map(|t| format!(r#" tabindex="{}""#, t))
+        .unwrap_or_default()
 }
 
 /// Build `autofocus` and `type="submit"` attribute strings for default buttons.

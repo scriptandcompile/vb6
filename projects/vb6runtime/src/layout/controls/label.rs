@@ -40,7 +40,7 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
         text_align: alignment_css(props.alignment),
         white_space: match props.word_wrap {
             WordWrap::NonWrapping => Some("normal".to_string()),
-            WordWrap::Wrapping    => Some("pre-wrap".to_string()),
+            WordWrap::Wrapping => Some("pre-wrap".to_string()),
         },
         cursor: mouse_pointer_css(props.mouse_pointer),
         direction: if matches!(props.right_to_left, TextDirection::RightToLeft) {

@@ -503,7 +503,9 @@ impl LayoutStyle {
 }
 
 /// Map VB6 DrawStyle to CSS border-style value.
-pub(crate) fn draw_style_to_css_border_style(style: vb6parse::language::DrawStyle) -> Option<String> {
+pub(crate) fn draw_style_to_css_border_style(
+    style: vb6parse::language::DrawStyle,
+) -> Option<String> {
     match style {
         vb6parse::language::DrawStyle::Transparent | vb6parse::language::DrawStyle::InsideSolid => {
             Some("none")
@@ -625,7 +627,11 @@ impl LayoutStyle {
     /// VB6 uses absolute positioning. Also sets `position: absolute` for non-align
     /// controls so that `left`/`top` values take effect. Align controls skip this
     /// since their positioning is handled by CSS align classes.
-    pub fn set_position(&mut self, position: super::types::LayoutPosition, size: super::types::LayoutSize) {
+    pub fn set_position(
+        &mut self,
+        position: super::types::LayoutPosition,
+        size: super::types::LayoutSize,
+    ) {
         self.left = Some(position.left);
         self.top = Some(position.top);
         self.width = Some(size.width);

@@ -366,12 +366,10 @@ mod tests {
             ("ln", LayoutControlType::Line),
         ] {
             let leaf = match control_type {
-                LayoutControlType::Label => {
-                    LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
-                        name: name.into(),
-                        ..Default::default()
-                    }))
-                }
+                LayoutControlType::Label => LayoutNode::Leaf(LayoutLeaf::Label(LabelLayout {
+                    name: name.into(),
+                    ..Default::default()
+                })),
                 LayoutControlType::TextBox => {
                     LayoutNode::Leaf(LayoutLeaf::TextBox(TextBoxLayout {
                         name: name.into(),
@@ -379,9 +377,7 @@ mod tests {
                     }))
                 }
                 LayoutControlType::CommandButton => {
-                    LayoutNode::Leaf(LayoutLeaf::CommandButton(
-                        Default::default(),
-                    ))
+                    LayoutNode::Leaf(LayoutLeaf::CommandButton(Default::default()))
                 }
                 LayoutControlType::Frame => {
                     continue; // container
@@ -389,9 +385,7 @@ mod tests {
                 LayoutControlType::PictureBox => {
                     continue; // container
                 }
-                LayoutControlType::Image => {
-                    LayoutNode::Leaf(LayoutLeaf::Image(Default::default()))
-                }
+                LayoutControlType::Image => LayoutNode::Leaf(LayoutLeaf::Image(Default::default())),
                 LayoutControlType::CheckBox => {
                     LayoutNode::Leaf(LayoutLeaf::CheckBox(Default::default()))
                 }
@@ -410,12 +404,8 @@ mod tests {
                 LayoutControlType::VScrollBar => {
                     continue; // similar to HScrollBar
                 }
-                LayoutControlType::Shape => {
-                    LayoutNode::Leaf(LayoutLeaf::Shape(Default::default()))
-                }
-                LayoutControlType::Line => {
-                    LayoutNode::Leaf(LayoutLeaf::Line(Default::default()))
-                }
+                LayoutControlType::Shape => LayoutNode::Leaf(LayoutLeaf::Shape(Default::default())),
+                LayoutControlType::Line => LayoutNode::Leaf(LayoutLeaf::Line(Default::default())),
                 _ => continue,
             };
             let snap = leaf.to_snapshot();

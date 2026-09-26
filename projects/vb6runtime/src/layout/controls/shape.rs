@@ -9,7 +9,7 @@
 
 use super::super::LayoutConfig;
 use super::super::color::color_to_css;
-use super::super::model::style::{draw_style_to_css_border_style, LayoutStyle};
+use super::super::model::style::{LayoutStyle, draw_style_to_css_border_style};
 use vb6parse::language::{BackStyle, DrawStyle, Shape, ShapeProperties};
 
 /// Build CSS style for a Shape control.

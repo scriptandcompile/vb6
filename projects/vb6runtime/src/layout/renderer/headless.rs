@@ -54,7 +54,12 @@ impl Renderer for HeadlessRenderer {
                 html.push_str("</fieldset>");
             }
             _ => {
-                let open_tag = super::controls::picturebox::render_container(container, &style, &format!("vb6-{}", container.control_type.css_class()), "div");
+                let open_tag = super::controls::picturebox::render_container(
+                    container,
+                    &style,
+                    &format!("vb6-{}", container.control_type.css_class()),
+                    "div",
+                );
                 html.push_str(&open_tag);
                 for child in &container.children {
                     html.push_str(&self.render_node(child));
@@ -103,4 +108,6 @@ impl Renderer for HeadlessRenderer {
 }
 
 // Re-export common helpers for external use
-pub use super::common::{html_escape, align_class_name, title_attr, tabindex_attr, default_attr, cancel_attr};
+pub use super::common::{
+    align_class_name, cancel_attr, default_attr, html_escape, tabindex_attr, title_attr,
+};

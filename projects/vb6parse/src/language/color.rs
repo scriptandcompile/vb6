@@ -414,7 +414,11 @@ impl Color {
         }
 
         let inner = &input[2..input.len() - 1];
-        let full = format!("{:08X}", u32::from_str_radix(inner, 16).map_err(|_| ErrorKind::Form(FormError::HexColorParseError))?);
+        let full = format!(
+            "{:08X}",
+            u32::from_str_radix(inner, 16)
+                .map_err(|_| ErrorKind::Form(FormError::HexColorParseError))?
+        );
 
         let kind = u8::from_str_radix(&full[0..2], 16)
             .map_err(|_| ErrorKind::Form(FormError::HexColorParseError))?;
@@ -447,13 +451,27 @@ mod tests {
     #[test]
     fn from_hex_valid_rgb() {
         let color = Color::from_hex("&H00FF0000&").expect("should parse");
-        assert_eq!(color, Color::RGB { red: 0x00, green: 0x00, blue: 0xFF });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0x00,
+                green: 0x00,
+                blue: 0xFF
+            }
+        );
     }
 
     #[test]
     fn from_hex_valid_rgb_all_components() {
         let color = Color::from_hex("&H00BBCCFF&").expect("should parse");
-        assert_eq!(color, Color::RGB { red: 0xFF, green: 0xCC, blue: 0xBB });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0xFF,
+                green: 0xCC,
+                blue: 0xBB
+            }
+        );
     }
 
     #[test]
@@ -513,18 +531,36 @@ mod tests {
     #[test]
     fn from_hex_black() {
         let color = Color::from_hex("&H00000000&").expect("should parse");
-        assert_eq!(color, Color::RGB { red: 0x00, green: 0x00, blue: 0x00 });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0x00,
+                green: 0x00,
+                blue: 0x00
+            }
+        );
     }
 
     #[test]
     fn from_hex_white() {
         let color = Color::from_hex("&H00FFFFFF&").expect("should parse");
-        assert_eq!(color, Color::RGB { red: 0xFF, green: 0xFF, blue: 0xFF });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0xFF,
+                green: 0xFF,
+                blue: 0xFF
+            }
+        );
     }
 
     #[test]
     fn roundtrip_rgb() {
-        let original = Color::RGB { red: 0xAB, green: 0xCD, blue: 0xEF };
+        let original = Color::RGB {
+            red: 0xAB,
+            green: 0xCD,
+            blue: 0xEF,
+        };
         let vb_string = original.to_vb_string();
         let parsed = Color::from_hex(&vb_string).expect("should parse");
         assert_eq!(original, parsed);
@@ -541,13 +577,27 @@ mod tests {
     #[test]
     fn from_hex_compact_green() {
         let color = Color::from_hex("&H00FF00&").expect("should parse compact green");
-        assert_eq!(color, Color::RGB { red: 0x00, green: 0xFF, blue: 0x00 });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0x00,
+                green: 0xFF,
+                blue: 0x00
+            }
+        );
     }
 
     #[test]
     fn from_hex_compact_blue() {
         let color = Color::from_hex("&HFF0000&").expect("should parse compact blue");
-        assert_eq!(color, Color::RGB { red: 0x00, green: 0x00, blue: 0xFF });
+        assert_eq!(
+            color,
+            Color::RGB {
+                red: 0x00,
+                green: 0x00,
+                blue: 0xFF
+            }
+        );
     }
 
     #[test]
@@ -555,7 +605,14 @@ mod tests {
         let c1 = Color::from_hex("&H0000FF00&").expect("should parse 8-byte green");
         let c2 = Color::from_hex("&H00FF00&").expect("should parse compact green");
         assert_eq!(c1, c2);
-        assert_eq!(c1, Color::RGB { red: 0x00, green: 0xFF, blue: 0x00 });
+        assert_eq!(
+            c1,
+            Color::RGB {
+                red: 0x00,
+                green: 0xFF,
+                blue: 0x00
+            }
+        );
     }
 
     #[test]
@@ -563,6 +620,13 @@ mod tests {
         let c1 = Color::from_hex("&H00FF0000&").expect("should parse 8-byte blue");
         let c2 = Color::from_hex("&HFF0000&").expect("should parse compact blue");
         assert_eq!(c1, c2);
-        assert_eq!(c1, Color::RGB { red: 0x00, green: 0x00, blue: 0xFF });
+        assert_eq!(
+            c1,
+            Color::RGB {
+                red: 0x00,
+                green: 0x00,
+                blue: 0xFF
+            }
+        );
     }
 }

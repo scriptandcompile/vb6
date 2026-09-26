@@ -322,7 +322,10 @@ pub fn dump_files() -> Result<JsValue, JsError> {
 pub fn snapshot_html(title: Option<String>) -> Result<JsValue, JsError> {
     let html = match vb6runtime::layout::build_html_snapshot() {
         Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
-        Err(e) => format!("<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>", e),
+        Err(e) => format!(
+            "<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>",
+            e
+        ),
     };
     Ok(to_value(&html)?)
 }

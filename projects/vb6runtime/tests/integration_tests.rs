@@ -32,7 +32,7 @@ mod integration_tests {
             .expect("failed to decode source file");
         let form_file = FormFile::parse(&source).unwrap_or_fail();
         let handle = layout::load_form(&form_file.form, vec![], &LayoutConfig::default());
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         layout::render(handle, &renderer)
     }
 
@@ -185,7 +185,10 @@ mod integration_tests {
     #[test]
     fn empty_form_has_no_control_elements() {
         let html = render_form("empty_form.frm");
-        assert!(html.contains("vb6-form"), "empty form should produce vb6-form wrapper");
+        assert!(
+            html.contains("vb6-form"),
+            "empty form should produce vb6-form wrapper"
+        );
         assert!(
             !html.contains("vb6-label"),
             "should not have label controls"
@@ -242,7 +245,7 @@ mod integration_tests {
                 .expect("failed to decode source file");
             let form_file = FormFile::parse(&source).unwrap_or_fail();
             let handle = layout::load_form(&form_file.form, vec![], &LayoutConfig::default());
-            let renderer = TauriRenderer::default();
+            let renderer = TauriRenderer;
             let html = layout::render(handle, &renderer);
             assert!(
                 !html.is_empty(),

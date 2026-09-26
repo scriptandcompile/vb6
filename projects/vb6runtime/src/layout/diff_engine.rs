@@ -182,7 +182,7 @@ mod tests {
     use super::super::snapshot::SnapshotNode;
     use super::*;
     use crate::layout::model::container::{
-        CheckBoxLayout, CommandButtonLayout, ComboBoxLayout, DirListBoxLayout, DriveListBoxLayout,
+        CheckBoxLayout, ComboBoxLayout, CommandButtonLayout, DirListBoxLayout, DriveListBoxLayout,
         FileListBoxLayout, ImageLayout, LabelLayout, ListBoxLayout, OptionButtonLayout,
         ScrollBarLayout, TextBoxLayout, TimerLayout,
     };
@@ -247,7 +247,7 @@ mod tests {
             LayoutControlType::ListBox => LayoutLeaf::ListBox(ListBoxLayout {
                 name: name.into(),
                 index,
-                value: value,
+                value,
                 visible,
                 enabled,
                 ..Default::default()

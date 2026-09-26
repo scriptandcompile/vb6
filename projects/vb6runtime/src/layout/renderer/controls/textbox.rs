@@ -17,7 +17,9 @@ pub fn render(
     tabindex: Option<i32>,
 ) -> String {
     let disabled = if enabled { "" } else { " disabled" };
-    render_with_attrs(name, style, value, disabled, false, false, None, false, tooltip, tabindex)
+    render_with_attrs(
+        name, style, value, disabled, false, false, None, false, tooltip, tabindex,
+    )
 }
 
 /// Render a TextBox with pre-computed attributes.
@@ -36,7 +38,9 @@ pub fn render_with_attrs(
 ) -> String {
     if is_multiline {
         let readonly = if is_locked { " readonly" } else { "" };
-        let max = maxlength.map(|n| format!(" maxlength=\"{}\"", n)).unwrap_or_default();
+        let max = maxlength
+            .map(|n| format!(" maxlength=\"{}\"", n))
+            .unwrap_or_default();
         format!(
             r#"<textarea id="{}" class="vb6-textbox" style="{}"{}{}{}{}{}>{}</textarea>"#,
             html_escape(name),
@@ -51,7 +55,9 @@ pub fn render_with_attrs(
     } else {
         let input_type = if is_password { "password" } else { "text" };
         let readonly = if is_locked { " readonly" } else { "" };
-        let max = maxlength.map(|n| format!(" maxlength=\"{}\"", n)).unwrap_or_default();
+        let max = maxlength
+            .map(|n| format!(" maxlength=\"{}\"", n))
+            .unwrap_or_default();
         format!(
             r#"<input id="{}" class="vb6-textbox" type="{}" value="{}" style="{}"{}{}{}{}{}>"#,
             html_escape(name),

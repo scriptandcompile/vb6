@@ -2,8 +2,8 @@
 //!
 //! Renders as `<div class="vb6-picturebox">`.
 
-use crate::layout::renderer::common::{align_class_name, html_escape};
 use crate::layout::model::LayoutContainer;
+use crate::layout::renderer::common::{align_class_name, html_escape};
 
 /// Render a PictureBox container to HTML.
 pub fn render(container: &LayoutContainer, style: &str) -> String {
@@ -11,7 +11,12 @@ pub fn render(container: &LayoutContainer, style: &str) -> String {
 }
 
 /// Render a generic container (PictureBox, etc.) to HTML.
-pub fn render_container(container: &LayoutContainer, style: &str, default_class: &str, _default_tag: &str) -> String {
+pub fn render_container(
+    container: &LayoutContainer,
+    style: &str,
+    default_class: &str,
+    _default_tag: &str,
+) -> String {
     let mut container_style = style.to_string();
     if container.size.width > 0.0 {
         if !container_style.is_empty() {

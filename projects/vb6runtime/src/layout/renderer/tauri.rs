@@ -197,16 +197,20 @@ impl crate::layout::theme::CssInjector for TauriRenderer {
 mod tests {
     use super::*;
     use crate::layout::model::{
+        LayoutPosition, LayoutSize, LayoutStyle, NodeId,
         container::{
-            CheckBoxLayout, CommandButtonLayout, ComboBoxLayout, DirListBoxLayout,
+            CheckBoxLayout, ComboBoxLayout, CommandButtonLayout, DirListBoxLayout,
             DriveListBoxLayout, FileListBoxLayout, ImageLayout, LabelLayout, ListBoxLayout,
             OptionButtonLayout, ScrollBarLayout, TextBoxLayout, TimerLayout,
         },
-        LayoutPosition, LayoutSize, LayoutStyle, NodeId,
     };
     use crate::layout::renderer::common::html_escape;
 
-    fn make_leaf(name: &str, _control_type: LayoutControlType, _value: Option<String>) -> LayoutLeaf {
+    fn make_leaf(
+        name: &str,
+        _control_type: LayoutControlType,
+        _value: Option<String>,
+    ) -> LayoutLeaf {
         LayoutLeaf::Label(LabelLayout {
             name: name.into(),
             ..Default::default()
@@ -270,12 +274,12 @@ mod tests {
         })
     }
 
-    fn make_image(name: &str) -> LayoutLeaf {
-        LayoutLeaf::Image(ImageLayout {
-            name: name.into(),
-            ..Default::default()
-        })
-    }
+    // fn make_image(name: &str) -> LayoutLeaf {
+    //     LayoutLeaf::Image(ImageLayout {
+    //         name: name.into(),
+    //         ..Default::default()
+    //     })
+    // }
 
     fn make_timer(name: &str) -> LayoutLeaf {
         LayoutLeaf::Timer(TimerLayout {
@@ -326,7 +330,7 @@ mod tests {
 
     #[test]
     fn render_label_leaf() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_label("lblTest");
         if let LayoutLeaf::Label(ref mut l) = leaf {
             l.caption = "Hello".into();
@@ -338,8 +342,8 @@ mod tests {
 
     #[test]
     fn render_button_leaf() {
-        let renderer = TauriRenderer::default();
-        let mut leaf = make_button("cmdOK", "&OK");
+        let renderer = TauriRenderer;
+        let leaf = make_button("cmdOK", "&OK");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains("<button"));
         assert!(html.contains("vb6-commandbutton"));
@@ -349,7 +353,7 @@ mod tests {
 
     #[test]
     fn render_frame_container() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let container = make_container("fraGroup", LayoutControlType::Frame);
         let html = renderer.render_container(&container);
         assert!(html.contains("<fieldset"));
@@ -358,7 +362,7 @@ mod tests {
 
     #[test]
     fn render_textbox_input() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_textbox("txtName");
         if let LayoutLeaf::TextBox(ref mut l) = leaf {
             l.value = "John".into();
@@ -371,7 +375,7 @@ mod tests {
 
     #[test]
     fn render_checkbox_checked() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_checkbox("chkAgree");
         if let LayoutLeaf::CheckBox(ref mut l) = leaf {
             l.checked = "True".into();
@@ -383,7 +387,7 @@ mod tests {
 
     #[test]
     fn render_checkbox_unchecked() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_checkbox("chkAgree");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains(r#"type="checkbox""#));
@@ -392,7 +396,7 @@ mod tests {
 
     #[test]
     fn render_checkbox_grayed() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_checkbox("chkMixed");
         if let LayoutLeaf::CheckBox(ref mut l) = leaf {
             l.checked = "Grayed".into();
@@ -406,7 +410,7 @@ mod tests {
 
     #[test]
     fn invisible_control_includes_style() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_label("lblHidden");
         if let LayoutLeaf::Label(ref mut l) = leaf {
             l.visible = false;
@@ -417,7 +421,7 @@ mod tests {
 
     #[test]
     fn disabled_control_includes_opacity() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdDisabled", "Click");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.enabled = false;
@@ -437,7 +441,7 @@ mod tests {
 
     #[test]
     fn tooltip_rendered_on_label() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_label("Label1");
         if let LayoutLeaf::Label(ref mut l) = leaf {
             l.tooltip = Some("Tooltip text".into());
@@ -448,7 +452,7 @@ mod tests {
 
     #[test]
     fn tooltip_rendered_on_button() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdOK", "OK");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.tooltip = Some("Click OK".into());
@@ -459,7 +463,7 @@ mod tests {
 
     #[test]
     fn tooltip_rendered_on_textbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_textbox("txtName");
         if let LayoutLeaf::TextBox(ref mut l) = leaf {
             l.tooltip = Some("Enter your name".into());
@@ -471,7 +475,7 @@ mod tests {
 
     #[test]
     fn no_tooltip_means_no_title_attr() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf(
             "cmdNoTip",
             LayoutControlType::CommandButton,
@@ -483,7 +487,7 @@ mod tests {
 
     #[test]
     fn tooltip_html_escaping() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdEsc", "Esc");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.tooltip = Some("A \"safe\" tip".into());
@@ -494,7 +498,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_button() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdOK", "OK");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -505,7 +509,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_textbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_textbox("txtName");
         if let LayoutLeaf::TextBox(ref mut l) = leaf {
             l.tabindex = Some(-1);
@@ -517,7 +521,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_checkbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_checkbox("chkAgree");
         if let LayoutLeaf::CheckBox(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -528,7 +532,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_optionbutton() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_optionbutton("optChoice");
         if let LayoutLeaf::OptionButton(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -539,7 +543,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_combobox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_combobox("cmbList");
         if let LayoutLeaf::ComboBox(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -550,7 +554,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_listbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_listbox("lstItems");
         if let LayoutLeaf::ListBox(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -561,7 +565,7 @@ mod tests {
 
     #[test]
     fn tabindex_rendered_on_scrollbar() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_scrollbar("scrValue");
         if let LayoutLeaf::HScrollBar(ref mut l) = leaf {
             l.tabindex = Some(0);
@@ -572,7 +576,7 @@ mod tests {
 
     #[test]
     fn default_button_has_autofocus_and_submit() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdOK", "OK");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.is_default = true;
@@ -584,7 +588,7 @@ mod tests {
 
     #[test]
     fn cancel_button_has_submit_and_data_cancel() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdCancel", "Cancel");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.is_cancel = true;
@@ -596,7 +600,7 @@ mod tests {
 
     #[test]
     fn default_and_cancel_button_has_both_attributes() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmdDefaultCancel", "OK");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.is_default = true;
@@ -610,7 +614,7 @@ mod tests {
 
     #[test]
     fn regular_button_has_no_default_cancel_attributes() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf(
             "cmdRegular",
             LayoutControlType::CommandButton,
@@ -623,7 +627,7 @@ mod tests {
 
     #[test]
     fn no_tabindex_means_no_tabindex_attr() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf("lblNoTab", LayoutControlType::Label, Some("Label".into()));
         let html = renderer.render_leaf(&leaf);
         assert!(!html.contains("tabindex="));
@@ -631,7 +635,7 @@ mod tests {
 
     #[test]
     fn render_children_filters_invisible() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let visible = LayoutNode::Leaf(make_label("visible"));
         let mut hidden_leaf = make_label("hidden");
         if let LayoutLeaf::Label(ref mut l) = hidden_leaf {
@@ -646,7 +650,7 @@ mod tests {
 
     #[test]
     fn render_image_leaf() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = LayoutLeaf::Image(ImageLayout {
             name: "imgLogo".into(),
             src: Some("data:image/png;base64,abc123".into()),
@@ -660,7 +664,7 @@ mod tests {
 
     #[test]
     fn render_image_leaf_empty_src() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = LayoutLeaf::Image(ImageLayout {
             name: "imgEmpty".into(),
             src: None,
@@ -673,7 +677,7 @@ mod tests {
 
     #[test]
     fn render_timer_omitted() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_timer("tmrTick");
         let html = renderer.render_leaf(&leaf);
         assert!(html.is_empty());
@@ -681,7 +685,7 @@ mod tests {
 
     #[test]
     fn render_drive_listbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_drive_listbox("drv drives");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains("<select"));
@@ -690,7 +694,7 @@ mod tests {
 
     #[test]
     fn render_dir_listbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_dir_listbox("dir1");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains("<select"));
@@ -699,7 +703,7 @@ mod tests {
 
     #[test]
     fn render_file_listbox() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_file_listbox("fil1");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains("<select"));
@@ -708,7 +712,7 @@ mod tests {
 
     #[test]
     fn render_picture_box_container() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let container = make_container("picBox", LayoutControlType::PictureBox);
         let html = renderer.render_container(&container);
         assert!(html.contains("<div"));
@@ -718,7 +722,7 @@ mod tests {
 
     #[test]
     fn render_optionbutton_radio() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_optionbutton("optChoice");
         if let LayoutLeaf::OptionButton(ref mut l) = leaf {
             l.selected = "True".to_string();
@@ -731,10 +735,14 @@ mod tests {
 
     #[test]
     fn render_container_with_children() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut container = make_container("fraGroup", LayoutControlType::Frame);
-        container.children.push(LayoutNode::Leaf(make_label("lblInside")));
-        container.children.push(LayoutNode::Leaf(make_button("cmdInside", "Click")));
+        container
+            .children
+            .push(LayoutNode::Leaf(make_label("lblInside")));
+        container
+            .children
+            .push(LayoutNode::Leaf(make_button("cmdInside", "Click")));
         let html = renderer.render_container(&container);
         assert!(html.contains("<fieldset"));
         assert!(html.contains("<legend>Test</legend>"));
@@ -746,7 +754,7 @@ mod tests {
 
     #[test]
     fn incremental_render_same_returns_empty() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf("lbl1", LayoutControlType::Label, Some("Hello".into()));
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -762,7 +770,7 @@ mod tests {
 
     #[test]
     fn incremental_render_insert_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let new_node = LayoutNode::Leaf(make_label("new_label"));
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -781,7 +789,7 @@ mod tests {
 
     #[test]
     fn incremental_render_unknown_change_falls_back_to_full() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_label("lbl1");
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -800,7 +808,7 @@ mod tests {
 
     #[test]
     fn incremental_render_no_diff_performs_full_render() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_label("lbl1");
         let result = renderer.render_node_with_diff(&LayoutNode::Leaf(leaf), None);
         assert!(!result.is_empty());
@@ -808,7 +816,7 @@ mod tests {
 
     #[test]
     fn incremental_render_empty_diff_performs_full_render() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_label("lbl1");
         let empty_diff = DiffTree::default();
         let result = renderer.render_node_with_diff(&LayoutNode::Leaf(leaf), Some(&empty_diff));
@@ -817,7 +825,7 @@ mod tests {
 
     #[test]
     fn incremental_render_node_id_not_in_diff_performs_full_render() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_label("lbl1");
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -837,7 +845,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_same_returns_empty() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf("lbl1", LayoutControlType::Label, Some("Hello".into()));
         let change = DiffChange {
             id: leaf.node_id(),
@@ -850,7 +858,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_insert_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let inserted_node = LayoutNode::Leaf(make_button("new_ctrl", "New Button"));
         let change = DiffChange {
             id: inserted_node.node_id(),
@@ -866,7 +874,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_removed_returns_empty() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf("lbl1", LayoutControlType::Label, Some("Hello".into()));
         let change = DiffChange {
             id: leaf.node_id(),
@@ -879,7 +887,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_value_changed_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_label("lbl1");
         let change = DiffChange {
             id: leaf.node_id(),
@@ -895,7 +903,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_visibility_changed_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_label("lbl1");
         if let LayoutLeaf::Label(ref mut l) = leaf {
             l.visible = false;
@@ -915,7 +923,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_enabled_changed_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_button("cmd1", "Click");
         if let LayoutLeaf::CommandButton(ref mut l) = leaf {
             l.enabled = false;
@@ -935,7 +943,7 @@ mod tests {
 
     #[test]
     fn incremental_apply_diff_children_changed_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_leaf("lbl1", LayoutControlType::Label, Some("Hello".into()));
         let change = DiffChange {
             id: leaf.node_id(),
@@ -948,7 +956,7 @@ mod tests {
 
     #[test]
     fn incremental_render_container_same_returns_empty() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let container = make_container("frm1", LayoutControlType::Form);
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -964,9 +972,11 @@ mod tests {
 
     #[test]
     fn incremental_render_container_value_changed_returns_full_html() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut container = make_container("frm1", LayoutControlType::Form);
-        container.children.push(LayoutNode::Leaf(make_label("lbl1")));
+        container
+            .children
+            .push(LayoutNode::Leaf(make_label("lbl1")));
         container.visible = false;
         let diff = DiffTree {
             leaf_changes: vec![DiffChange {
@@ -986,7 +996,7 @@ mod tests {
 
     #[test]
     fn listbox_checkbox_mode_renders_items() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_listbox("lst1");
         if let LayoutLeaf::ListBox(ref mut l) = leaf {
             l.listbox_style = Some("checkbox".to_string());
@@ -1009,7 +1019,7 @@ mod tests {
 
     #[test]
     fn listbox_checkbox_disabled_renders_disabled_inputs() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_listbox("lst1");
         if let LayoutLeaf::ListBox(ref mut l) = leaf {
             l.listbox_style = Some("checkbox".to_string());
@@ -1022,7 +1032,7 @@ mod tests {
 
     #[test]
     fn listbox_standard_mode_unchanged() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let leaf = make_listbox("lst1");
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains("<select"));
@@ -1033,7 +1043,7 @@ mod tests {
 
     #[test]
     fn listbox_standard_mode_with_items_unchanged() {
-        let renderer = TauriRenderer::default();
+        let renderer = TauriRenderer;
         let mut leaf = make_listbox("lst1");
         if let LayoutLeaf::ListBox(ref mut l) = leaf {
             l.items = vec!["Item1".to_string(), "Item2".to_string()];

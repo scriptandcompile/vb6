@@ -25,13 +25,12 @@ use vb6parse::language::{
 use vb6parse::parsers::{ConcreteSyntaxTree, SyntaxKind};
 
 use super::model::LayoutControlType;
-use super::model::style::{font_style_css, font_weight_css};
 use super::model::container::{
-    CheckBoxLayout, CommandButtonLayout, ComboBoxLayout, DataLayout,
-    DriveListBoxLayout, DirListBoxLayout, FileListBoxLayout, ImageLayout, LabelLayout,
-    LineLayout, ListBoxLayout, OptionButtonLayout, ScrollBarLayout, ShapeLayout, TextBoxLayout,
-    TimerLayout,
+    CheckBoxLayout, ComboBoxLayout, CommandButtonLayout, DataLayout, DirListBoxLayout,
+    DriveListBoxLayout, FileListBoxLayout, ImageLayout, LabelLayout, LineLayout, ListBoxLayout,
+    OptionButtonLayout, ScrollBarLayout, ShapeLayout, TextBoxLayout, TimerLayout,
 };
+use super::model::style::{font_style_css, font_weight_css};
 use super::model::{
     EventProcedure, LayoutContainer, LayoutForm, LayoutLeaf, LayoutNode, LayoutPosition,
     LayoutSize, LayoutStyle, NodeId,
@@ -57,11 +56,7 @@ impl OrNone for String {
     where
         Self: Sized,
     {
-        if self.is_empty() {
-            None
-        } else {
-            Some(self)
-        }
+        if self.is_empty() { None } else { Some(self) }
     }
 }
 
@@ -512,7 +507,12 @@ fn collect_layout_control_names(control: &Control, names: &mut Vec<String>) {
 // Style builders for forms
 // ---------------------------------------------------------------------------
 
-fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, _width: f32, _height: f32) -> LayoutStyle {
+fn build_form_style(
+    props: &vb6parse::language::FormProperties,
+    dpi: u32,
+    _width: f32,
+    _height: f32,
+) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
         color: Some(color_to_css(&props.fore_color)),
@@ -537,7 +537,12 @@ fn build_form_style(props: &vb6parse::language::FormProperties, dpi: u32, _width
     style
 }
 
-fn build_mdi_form_style(props: &vb6parse::language::MDIFormProperties, dpi: u32, _width: f32, _height: f32) -> LayoutStyle {
+fn build_mdi_form_style(
+    props: &vb6parse::language::MDIFormProperties,
+    dpi: u32,
+    _width: f32,
+    _height: f32,
+) -> LayoutStyle {
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
         ..Default::default()
@@ -798,7 +803,9 @@ fn convert_control(
         ControlKind::ComboBox { properties, .. } => {
             let combo_style = match properties.style {
                 vb6parse::language::ComboBoxStyle::DropDownCombo => Some("dropdown".to_string()),
-                vb6parse::language::ComboBoxStyle::DropDownList => Some("dropdown-readonly".to_string()),
+                vb6parse::language::ComboBoxStyle::DropDownList => {
+                    Some("dropdown-readonly".to_string())
+                }
                 vb6parse::language::ComboBoxStyle::SimpleCombo => Some("simple".to_string()),
             };
 
@@ -807,22 +814,24 @@ fn convert_control(
                 ReferenceOrValue::Reference { .. } => vec![],
             };
 
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::ComboBox(ComboBoxLayout {
-                name: control.name().to_string(),
-                index: control.index(),
-                position,
-                size,
-                style,
-                value: properties.text.clone(),
-                visible: properties.visible == Visibility::Visible,
-                enabled: properties.enabled == Activation::Enabled,
-                tooltip: properties.tool_tip_text.clone().or_none(),
-                tabindex: extract_tabindex(control.kind()),
-                is_default: false,
-                is_cancel: false,
-                style_name: combo_style,
-                items,
-            }))))
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::ComboBox(
+                ComboBoxLayout {
+                    name: control.name().to_string(),
+                    index: control.index(),
+                    position,
+                    size,
+                    style,
+                    value: properties.text.clone(),
+                    visible: properties.visible == Visibility::Visible,
+                    enabled: properties.enabled == Activation::Enabled,
+                    tooltip: properties.tool_tip_text.clone().or_none(),
+                    tabindex: extract_tabindex(control.kind()),
+                    is_default: false,
+                    is_cancel: false,
+                    style_name: combo_style,
+                    items,
+                },
+            ))))
         }
 
         ControlKind::Label { properties, .. } => {
@@ -842,20 +851,22 @@ fn convert_control(
         }
 
         ControlKind::CommandButton { properties, .. } => {
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CommandButton(CommandButtonLayout {
-                name: control.name().to_string(),
-                index: control.index(),
-                position,
-                size,
-                style,
-                caption: properties.caption.clone(),
-                visible: true, // CommandButton doesn't have a visible property
-                enabled: properties.enabled == Activation::Enabled,
-                tooltip: properties.tool_tip_text.clone().or_none(),
-                tabindex: extract_tabindex(control.kind()),
-                is_default: properties.default,
-                is_cancel: properties.cancel,
-            }))))
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CommandButton(
+                CommandButtonLayout {
+                    name: control.name().to_string(),
+                    index: control.index(),
+                    position,
+                    size,
+                    style,
+                    caption: properties.caption.clone(),
+                    visible: true, // CommandButton doesn't have a visible property
+                    enabled: properties.enabled == Activation::Enabled,
+                    tooltip: properties.tool_tip_text.clone().or_none(),
+                    tabindex: extract_tabindex(control.kind()),
+                    is_default: properties.default,
+                    is_cancel: properties.cancel,
+                },
+            ))))
         }
 
         ControlKind::CheckBox { properties, .. } => {
@@ -864,27 +875,29 @@ fn convert_control(
                 vb6parse::language::CheckBoxValue::Checked => "True".to_string(),
                 vb6parse::language::CheckBoxValue::Grayed => "Grayed".to_string(),
             };
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CheckBox(CheckBoxLayout {
-                name: control.name().to_string(),
-                index: control.index(),
-                position,
-                size,
-                style,
-                checked,
-                visible: properties.visible == Visibility::Visible,
-                enabled: properties.enabled == Activation::Enabled,
-                tooltip: properties.tool_tip_text.clone().or_none(),
-                tabindex: extract_tabindex(control.kind()),
-                caption: if !properties.caption.is_empty() {
-                    Some(properties.caption.clone())
-                } else {
-                    None
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::CheckBox(
+                CheckBoxLayout {
+                    name: control.name().to_string(),
+                    index: control.index(),
+                    position,
+                    size,
+                    style,
+                    checked,
+                    visible: properties.visible == Visibility::Visible,
+                    enabled: properties.enabled == Activation::Enabled,
+                    tooltip: properties.tool_tip_text.clone().or_none(),
+                    tabindex: extract_tabindex(control.kind()),
+                    caption: if !properties.caption.is_empty() {
+                        Some(properties.caption.clone())
+                    } else {
+                        None
+                    },
+                    alignment: match properties.alignment {
+                        JustifyAlignment::LeftJustify => Some("left".to_string()),
+                        JustifyAlignment::RightJustify => Some("right".to_string()),
+                    },
                 },
-                alignment: match properties.alignment {
-                    JustifyAlignment::LeftJustify => Some("left".to_string()),
-                    JustifyAlignment::RightJustify => Some("right".to_string()),
-                },
-            }))))
+            ))))
         }
 
         ControlKind::OptionButton { properties, .. } => {
@@ -893,27 +906,29 @@ fn convert_control(
             } else {
                 "False".to_string()
             };
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::OptionButton(OptionButtonLayout {
-                name: control.name().to_string(),
-                index: control.index(),
-                position,
-                size,
-                style,
-                selected,
-                visible: properties.visible == Visibility::Visible,
-                enabled: properties.enabled == Activation::Enabled,
-                tooltip: properties.tool_tip_text.clone().or_none(),
-                tabindex: extract_tabindex(control.kind()),
-                caption: if !properties.caption.is_empty() {
-                    Some(properties.caption.clone())
-                } else {
-                    None
+            Ok(Some(LayoutNode::Leaf(LayoutLeaf::OptionButton(
+                OptionButtonLayout {
+                    name: control.name().to_string(),
+                    index: control.index(),
+                    position,
+                    size,
+                    style,
+                    selected,
+                    visible: properties.visible == Visibility::Visible,
+                    enabled: properties.enabled == Activation::Enabled,
+                    tooltip: properties.tool_tip_text.clone().or_none(),
+                    tabindex: extract_tabindex(control.kind()),
+                    caption: if !properties.caption.is_empty() {
+                        Some(properties.caption.clone())
+                    } else {
+                        None
+                    },
+                    alignment: match properties.alignment {
+                        JustifyAlignment::LeftJustify => Some("left".to_string()),
+                        JustifyAlignment::RightJustify => Some("right".to_string()),
+                    },
                 },
-                alignment: match properties.alignment {
-                    JustifyAlignment::LeftJustify => Some("left".to_string()),
-                    JustifyAlignment::RightJustify => Some("right".to_string()),
-                },
-            }))))
+            ))))
         }
 
         ControlKind::Timer { properties, .. } => {
@@ -982,8 +997,8 @@ fn convert_control(
             }))))
         }
 
-        ControlKind::DriveListBox { properties, .. } => {
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::DriveListBox(DriveListBoxLayout {
+        ControlKind::DriveListBox { properties, .. } => Ok(Some(LayoutNode::Leaf(
+            LayoutLeaf::DriveListBox(DriveListBoxLayout {
                 name: control.name().to_string(),
                 index: control.index(),
                 position,
@@ -995,11 +1010,11 @@ fn convert_control(
                 tabindex: extract_tabindex(control.kind()),
                 is_default: false,
                 is_cancel: false,
-            }))))
-        }
+            }),
+        ))),
 
-        ControlKind::DirListBox { properties, .. } => {
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::DirListBox(DirListBoxLayout {
+        ControlKind::DirListBox { properties, .. } => Ok(Some(LayoutNode::Leaf(
+            LayoutLeaf::DirListBox(DirListBoxLayout {
                 name: control.name().to_string(),
                 index: control.index(),
                 position,
@@ -1011,11 +1026,11 @@ fn convert_control(
                 tabindex: extract_tabindex(control.kind()),
                 is_default: false,
                 is_cancel: false,
-            }))))
-        }
+            }),
+        ))),
 
-        ControlKind::FileListBox { properties, .. } => {
-            Ok(Some(LayoutNode::Leaf(LayoutLeaf::FileListBox(FileListBoxLayout {
+        ControlKind::FileListBox { properties, .. } => Ok(Some(LayoutNode::Leaf(
+            LayoutLeaf::FileListBox(FileListBoxLayout {
                 name: control.name().to_string(),
                 index: control.index(),
                 position,
@@ -1027,8 +1042,8 @@ fn convert_control(
                 tabindex: extract_tabindex(control.kind()),
                 is_default: false,
                 is_cancel: false,
-            }))))
-        }
+            }),
+        ))),
 
         ControlKind::Custom { .. } | ControlKind::Ole { .. } | ControlKind::Menu { .. } => {
             unreachable!("Custom/Ole/Menu controls should be rejected before this point")

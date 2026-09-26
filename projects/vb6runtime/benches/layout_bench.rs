@@ -1,9 +1,9 @@
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
+use vb6runtime::layout::model::container::{CommandButtonLayout, LabelLayout, TextBoxLayout};
 use vb6runtime::layout::model::{
     LayoutControlType, LayoutLeaf, LayoutNode, LayoutPosition, LayoutSize,
 };
-use vb6runtime::layout::model::container::{CommandButtonLayout, LabelLayout, TextBoxLayout};
 use vb6runtime::layout::{
     self,
     renderer::{Renderer, TauriRenderer},
@@ -168,7 +168,7 @@ fn build_form_with_mixed_controls(count: usize) -> layout::model::LayoutForm {
 
 fn benchmark_render_10_controls(c: &mut Criterion) {
     let form = build_form_with_labels(10);
-    let renderer = TauriRenderer::default();
+    let renderer = TauriRenderer;
 
     c.bench_function("render_10_controls_labels", |b| {
         b.iter(|| {
@@ -180,7 +180,7 @@ fn benchmark_render_10_controls(c: &mut Criterion) {
 
 fn benchmark_render_100_controls(c: &mut Criterion) {
     let form = build_form_with_mixed_controls(100);
-    let renderer = TauriRenderer::default();
+    let renderer = TauriRenderer;
 
     c.bench_function("render_100_controls_mixed", |b| {
         b.iter(|| {
@@ -192,7 +192,7 @@ fn benchmark_render_100_controls(c: &mut Criterion) {
 
 fn benchmark_render_500_controls(c: &mut Criterion) {
     let form = build_form_with_labels(500);
-    let renderer = TauriRenderer::default();
+    let renderer = TauriRenderer;
 
     c.bench_function("render_500_controls_labels", |b| {
         b.iter(|| {
@@ -203,7 +203,7 @@ fn benchmark_render_500_controls(c: &mut Criterion) {
 }
 
 fn benchmark_diff_vs_full_render(c: &mut Criterion) {
-    let renderer = TauriRenderer::default();
+    let renderer = TauriRenderer;
 
     c.bench_function("full_render_50_controls", |b| {
         let form = build_form_with_mixed_controls(50);

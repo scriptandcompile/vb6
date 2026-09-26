@@ -74,7 +74,7 @@ pub fn bare_dark_css() -> String {
   --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
   --vb6-font-size: 11px;
   --vb6-disabled-opacity: 0.5;"#
-    .to_string()
+        .to_string()
 }
 
 /// Generate CSS for the Fluent (Windows 11) theme override.
@@ -93,7 +93,7 @@ pub fn scoped_fluent_css() -> String {
   --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
   --vb6-font-size: 11px;
   --vb6-disabled-opacity: 0.5;"#
-    .to_string()
+        .to_string()
 }
 
 /// Generate bare CSS for the Fluent (Windows 11) theme (properties only).
@@ -111,7 +111,7 @@ pub fn bare_fluent_css() -> String {
   --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
   --vb6-font-size: 11px;
   --vb6-disabled-opacity: 0.5;"#
-    .to_string()
+        .to_string()
 }
 
 /// Generate theme overrides for the dark theme (properties only, no selector).
@@ -129,7 +129,7 @@ pub fn dark_props() -> String {
   --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
   --vb6-font-size: 11px;
   --vb6-disabled-opacity: 0.5;"#
-    .to_string()
+        .to_string()
 }
 
 /// Generate theme overrides for the Fluent (Windows 11) theme.
@@ -147,7 +147,7 @@ pub fn fluent_props() -> String {
   --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
   --vb6-font-size: 11px;
   --vb6-disabled-opacity: 0.5;"#
-    .to_string()
+        .to_string()
 }
 
 /// Generate theme overrides for a custom theme.
@@ -415,7 +415,9 @@ mod tests {
     fn button_style_uses_button_colors() {
         let css = scoped_css();
         assert!(css.contains("background-color: var(--vb6-button-bg)"));
-        assert!(css.contains("box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white"));
+        assert!(css.contains(
+            "box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white"
+        ));
     }
 
     #[test]

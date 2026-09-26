@@ -186,11 +186,11 @@ pub fn show_form_with_chrome(form_bytes: &[u8], container_id: &str) -> Result<Js
     // Create chrome wrapper
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
     {
-        let caption = layout::get_form(handle, |f| f.caption.clone())
-            .unwrap_or_else(|| "Form".to_string());
+        let caption =
+            layout::get_form(handle, |f| f.caption.clone()).unwrap_or_else(|| "Form".to_string());
 
-        let (width, height) = layout::get_form(handle, |f| (f.size.width, f.size.height))
-            .unwrap_or((800.0, 600.0));
+        let (width, height) =
+            layout::get_form(handle, |f| (f.size.width, f.size.height)).unwrap_or((800.0, 600.0));
 
         let chrome_id = format!("vb6-chrome-{}", handle);
 
@@ -211,8 +211,9 @@ pub fn show_form_with_chrome(form_bytes: &[u8], container_id: &str) -> Result<Js
             remove_chrome_element(handle_for_close);
         }) as Box<dyn FnMut()>);
 
-        let _wrapper_id = setup_chrome_events(&wrapper, handle, close_callback.as_ref().unchecked_ref())
-            .map_err(|_| JsError::new("setup_chrome_events failed"))?;
+        let _wrapper_id =
+            setup_chrome_events(&wrapper, handle, close_callback.as_ref().unchecked_ref())
+                .map_err(|_| JsError::new("setup_chrome_events failed"))?;
 
         close_callback.forget();
     }
@@ -232,9 +233,7 @@ fn inject_chrome_css(doc: &web_sys::Document) {
 
     CHROME_CSS_INJECTED.get_or_init(|| {
         let css = vb6runtime::layout::vb6_css::chrome_css();
-        let style = doc
-            .create_element("style")
-            .expect("create style element");
+        let style = doc.create_element("style").expect("create style element");
         style.set_text_content(Some(&css));
         if let Some(body) = doc.body() {
             let _ = body.append_child(&style);

@@ -2,8 +2,8 @@
 //!
 //! Renders as `<svg class="vb6-line">` with a `<line>` element.
 
-use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
 use crate::layout::model::LayoutStyle;
+use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
 
 /// Render a Line control to HTML.
 #[allow(clippy::too_many_arguments)]

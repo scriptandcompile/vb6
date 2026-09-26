@@ -31,8 +31,8 @@ use std::collections::HashMap;
 use crate::layout::diff_tree::{DiffChange, DiffKind, DiffTree};
 use crate::layout::model::NodeId;
 use crate::layout::model::{LayoutContainer, LayoutLeaf, LayoutNode};
-use crate::layout::renderer::common::{align_class_name, process_mnemonic, tag_for_control};
 use crate::layout::renderer::Renderer;
+use crate::layout::renderer::common::{align_class_name, process_mnemonic, tag_for_control};
 use crate::layout::theme::{CssInjector, ThemeRenderer, Vb6Theme};
 
 use crate::layout::model::LayoutControlType;
