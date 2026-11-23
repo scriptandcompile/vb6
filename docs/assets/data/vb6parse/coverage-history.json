@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-11-16T00:15:49Z",
+  "last_updated": "2026-11-23T00:15:03Z",
   "snapshots": [
     {
       "timestamp": "2026-09-13T20:59:31Z",
@@ -375,32 +375,66 @@
           "percent": 75.61
         }
       }
+    },
+    {
+      "timestamp": "2026-11-23T00:15:03Z",
+      "commit_sha": "8a0950f709b37f955f3823beff7ad39c26f3db00",
+      "commit_message": "Update coverage data",
+      "coverage": {
+        "line_coverage": 75.79,
+        "function_coverage": 66.53,
+        "region_coverage": 75.61
+      },
+      "tests": {
+        "total": 6144,
+        "lib_tests": 180,
+        "doc_tests": 123,
+        "integration_tests": 5841,
+        "fuzz_targets": 0
+      },
+      "details": {
+        "lines": {
+          "covered": 14182,
+          "total": 18711,
+          "percent": 75.79
+        },
+        "functions": {
+          "covered": 986,
+          "total": 1482,
+          "percent": 66.53
+        },
+        "regions": {
+          "covered": 16563,
+          "total": 21905,
+          "percent": 75.61
+        }
+      }
     }
   ],
   "coverage_summary": {
     "line_coverage": {
       "latest": 75.79,
-      "trend": "degrading",
-      "change_percent": 1.05,
+      "trend": "stable",
+      "change_percent": 0.0,
       "best": 76.84,
       "worst": 75.79,
-      "average": 76.74
+      "average": 76.66
     },
     "function_coverage": {
       "latest": 66.53,
-      "trend": "improving",
-      "change_percent": 0.29,
+      "trend": "stable",
+      "change_percent": 0.0,
       "best": 66.53,
       "worst": 66.12,
-      "average": 66.26
+      "average": 66.28
     },
     "region_coverage": {
       "latest": 75.61,
-      "trend": "degrading",
-      "change_percent": 2.2,
+      "trend": "stable",
+      "change_percent": 0.0,
       "best": 77.81,
       "worst": 75.61,
-      "average": 77.6
+      "average": 77.44
     },
     "test_count": {
       "latest": 6144,
