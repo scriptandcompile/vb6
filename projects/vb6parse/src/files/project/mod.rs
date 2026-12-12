@@ -8,7 +8,6 @@ mod messages;
 pub mod properties;
 
 use std::collections::{BTreeMap, HashMap};
-use std::convert::TryFrom;
 use std::fmt::{Debug, Display};
 use std::str::FromStr;
 
@@ -2371,7 +2370,7 @@ fn parse_quoted_converted_value<'a, T>(
 ) -> Option<T>
 where
     T: 'a
-        + TryFrom<&'a str, Error = String>
+        + FromStr<Err = String>
         + IntoEnumIterator
         + EnumMessage
         + Debug
@@ -2479,7 +2478,7 @@ where
     // trim off the quote characters.
     let parameter_value = &parameter_value[1..parameter_value.len() - 1];
 
-    let Ok(value) = T::try_from(parameter_value) else {
+    let Ok(value) = T::from_str(parameter_value) else {
         report_parameter_error::<T>(
             ctx,
             input,
@@ -2502,7 +2501,7 @@ fn parse_converted_value<'a, T>(
     line_type: &'a str,
 ) -> Option<T>
 where
-    T: TryFrom<&'a str, Error = String> + IntoEnumIterator + EnumMessage + Debug,
+    T: FromStr<Err = String> + IntoEnumIterator + EnumMessage + Debug,
 {
     // This function is used to parse a value that is expected to be
     // converted into an enum value through TryFrom.
@@ -2527,7 +2526,7 @@ where
         Some((parameter_value, _)) => parameter_value,
     };
 
-    let Ok(value) = T::try_from(parameter_value) else {
+    let Ok(value) = T::from_str(parameter_value) else {
         // We have a parameter value that is invalid, so we return an error.
 
         let valid_value_message = T::iter()

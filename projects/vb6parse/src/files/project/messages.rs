@@ -5,6 +5,7 @@ use crate::io::SourceStream;
 
 use std::fmt::Debug;
 use std::marker::PhantomData;
+use std::str::FromStr;
 
 use strum::{EnumMessage, IntoEnumIterator};
 
@@ -97,13 +98,7 @@ pub fn report_parameter_error<'a, T>(
     parameter_start: usize,
     kind: &ParameterErrorKind<'a, T>,
 ) where
-    T: TryFrom<&'a str, Error = String>
-        + IntoEnumIterator
-        + EnumMessage
-        + Debug
-        + Into<i16>
-        + Default
-        + Copy,
+    T: FromStr<Err = String> + IntoEnumIterator + EnumMessage + Debug + Into<i16> + Default + Copy,
 {
     match kind {
         ParameterErrorKind::MissingValueEof => {
@@ -201,7 +196,7 @@ pub fn report_parameter_error<'a, T>(
         }
         ParameterErrorKind::MissingQuotesWithDefault { value, .. } => {
             let valid_value_message = format_valid_enum_values::<T>();
-            let note_message = if T::try_from(value).is_ok() {
+            let note_message = if T::from_str(value).is_ok() {
                 format!("{line_type}=\"{value}\"")
             } else {
                 let default_value = T::default().into();
@@ -343,9 +338,9 @@ impl EnumMessage for DummyEnumType {
     }
 }
 
-impl<'a> TryFrom<&'a str> for DummyEnumType {
-    type Error = String;
-    fn try_from(_: &'a str) -> Result<Self, Self::Error> {
+impl FromStr for DummyEnumType {
+    type Err = String;
+    fn from_str(_: &str) -> Result<Self, Self::Err> {
         Ok(DummyEnumType)
     }
 }

@@ -37,10 +37,10 @@ pub enum UnroundedFloatingPoint {
     Allow = -1,
 }
 
-impl TryFrom<&str> for UnroundedFloatingPoint {
-    type Error = String;
+impl FromStr for UnroundedFloatingPoint {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(UnroundedFloatingPoint::DoNotAllow),
             "-1" => Ok(UnroundedFloatingPoint::Allow),
@@ -76,10 +76,10 @@ pub enum PentiumFDivBugCheck {
     NoPentiumFDivBugCheck = -1,
 }
 
-impl TryFrom<&str> for PentiumFDivBugCheck {
-    type Error = String;
+impl FromStr for PentiumFDivBugCheck {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(PentiumFDivBugCheck::CheckPentiumFDivBug),
             "-1" => Ok(PentiumFDivBugCheck::NoPentiumFDivBugCheck),
@@ -115,10 +115,10 @@ pub enum BoundsCheck {
     NoBoundsCheck = -1,
 }
 
-impl TryFrom<&str> for BoundsCheck {
-    type Error = String;
+impl FromStr for BoundsCheck {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(BoundsCheck::CheckBounds),
             "-1" => Ok(BoundsCheck::NoBoundsCheck),
@@ -154,10 +154,10 @@ pub enum OverflowCheck {
     NoOverflowCheck = -1,
 }
 
-impl TryFrom<&str> for OverflowCheck {
-    type Error = String;
+impl FromStr for OverflowCheck {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(OverflowCheck::CheckOverflow),
             "-1" => Ok(OverflowCheck::NoOverflowCheck),
@@ -193,10 +193,10 @@ pub enum FloatingPointErrorCheck {
     NoFloatingPointErrorCheck = -1,
 }
 
-impl TryFrom<&str> for FloatingPointErrorCheck {
-    type Error = String;
+impl FromStr for FloatingPointErrorCheck {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(FloatingPointErrorCheck::CheckFloatingPointError),
             "-1" => Ok(FloatingPointErrorCheck::NoFloatingPointErrorCheck),
@@ -232,10 +232,10 @@ pub enum CodeViewDebugInfo {
     Created = -1,
 }
 
-impl TryFrom<&str> for CodeViewDebugInfo {
-    type Error = String;
+impl FromStr for CodeViewDebugInfo {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(CodeViewDebugInfo::NotCreated),
             "-1" => Ok(CodeViewDebugInfo::Created),
@@ -271,10 +271,10 @@ pub enum FavorPentiumPro {
     True = -1,
 }
 
-impl TryFrom<&str> for FavorPentiumPro {
-    type Error = String;
+impl FromStr for FavorPentiumPro {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(FavorPentiumPro::False),
             "-1" => Ok(FavorPentiumPro::True),
@@ -310,10 +310,10 @@ pub enum Aliasing {
     AssumeNoAliasing = -1,
 }
 
-impl TryFrom<&str> for Aliasing {
-    type Error = String;
+impl FromStr for Aliasing {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(Aliasing::AssumeAliasing),
             "-1" => Ok(Aliasing::AssumeNoAliasing),
@@ -352,10 +352,10 @@ pub enum OptimizationType {
     NoOptimization = 2,
 }
 
-impl TryFrom<&str> for OptimizationType {
-    type Error = String;
+impl FromStr for OptimizationType {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(OptimizationType::FavorFastCode),
             "1" => Ok(OptimizationType::FavorSmallCode),

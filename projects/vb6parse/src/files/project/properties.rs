@@ -5,6 +5,7 @@
 use num_enum::IntoPrimitive;
 use num_enum::TryFromPrimitive;
 use serde::Serialize;
+use std::str::FromStr;
 use strum_macros::{EnumIter, EnumMessage};
 
 use crate::files::project::compilesettings::CompilationType;
@@ -150,10 +151,10 @@ pub enum Retained {
     RetainedInMemory = 1,
 }
 
-impl TryFrom<&str> for Retained {
-    type Error = String;
+impl FromStr for Retained {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(Retained::UnloadOnExit),
             b"1" => Ok(Retained::RetainedInMemory),
@@ -192,10 +193,10 @@ pub enum ExistingBrowser {
     Use = -1,
 }
 
-impl TryFrom<&str> for ExistingBrowser {
-    type Error = String;
+impl FromStr for ExistingBrowser {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(ExistingBrowser::DoNotUse),
             b"-1" => Ok(ExistingBrowser::Use),
@@ -235,10 +236,10 @@ pub enum StartMode {
     Automation = 1,
 }
 
-impl TryFrom<&str> for StartMode {
-    type Error = String;
+impl FromStr for StartMode {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(StartMode::StandAlone),
             b"1" => Ok(StartMode::Automation),
@@ -283,10 +284,10 @@ pub enum InteractionMode {
     Unattended = -1,
 }
 
-impl TryFrom<&str> for InteractionMode {
-    type Error = String;
+impl FromStr for InteractionMode {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(InteractionMode::Interactive),
             b"-1" => Ok(InteractionMode::Unattended),
@@ -326,10 +327,10 @@ pub enum ServerSupportFiles {
     Remote = 1,
 }
 
-impl TryFrom<&str> for ServerSupportFiles {
-    type Error = String;
+impl FromStr for ServerSupportFiles {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(ServerSupportFiles::Local),
             b"1" => Ok(ServerSupportFiles::Remote),
@@ -368,10 +369,10 @@ pub enum UpgradeControls {
     NoUpgrade = 1,
 }
 
-impl TryFrom<&str> for UpgradeControls {
-    type Error = String;
+impl FromStr for UpgradeControls {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(UpgradeControls::Upgrade),
             b"1" => Ok(UpgradeControls::NoUpgrade),
@@ -411,10 +412,10 @@ pub enum UnusedControlInfo {
     Remove = 1,
 }
 
-impl TryFrom<&str> for UnusedControlInfo {
-    type Error = String;
+impl FromStr for UnusedControlInfo {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(UnusedControlInfo::Retain),
             b"1" => Ok(UnusedControlInfo::Remove),
@@ -467,10 +468,10 @@ pub enum CompatibilityMode {
     CompatibleExe = 2,
 }
 
-impl TryFrom<&str> for CompatibilityMode {
-    type Error = String;
+impl FromStr for CompatibilityMode {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(CompatibilityMode::NoCompatibility),
             b"1" => Ok(CompatibilityMode::Project),
@@ -531,10 +532,10 @@ pub enum DebugStartupOption {
     StartBrowser = 3,
 }
 
-impl TryFrom<&str> for DebugStartupOption {
-    type Error = String;
+impl FromStr for DebugStartupOption {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value.as_bytes() {
             b"0" => Ok(DebugStartupOption::WaitForComponentCreation),
             b"1" => Ok(DebugStartupOption::StartComponent),
@@ -601,10 +602,10 @@ pub enum CompileTargetType {
     OleDll,
 }
 
-impl TryFrom<&str> for CompileTargetType {
-    type Error = String;
+impl FromStr for CompileTargetType {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "Exe" => Ok(CompileTargetType::Exe),
             "Control" => Ok(CompileTargetType::Control),
@@ -643,10 +644,10 @@ pub enum ThreadingModel {
     ApartmentThreaded = 1,
 }
 
-impl TryFrom<&str> for ThreadingModel {
-    type Error = String;
+impl FromStr for ThreadingModel {
+    type Err = String;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(ThreadingModel::SingleThreaded),
             "1" => Ok(ThreadingModel::ApartmentThreaded),

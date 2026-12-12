@@ -445,10 +445,10 @@ pub enum WhatsThisButton {
     Included = -1,
 }
 
-impl TryFrom<&str> for WhatsThisButton {
-    type Error = ErrorKind;
+impl FromStr for WhatsThisButton {
+    type Err = ErrorKind;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(WhatsThisButton::Excluded),
             "-1" => Ok(WhatsThisButton::Included),

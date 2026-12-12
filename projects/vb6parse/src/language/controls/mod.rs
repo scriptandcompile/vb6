@@ -363,10 +363,10 @@ impl From<bool> for Activation {
     }
 }
 
-impl TryFrom<&str> for Activation {
-    type Error = ErrorKind;
+impl FromStr for Activation {
+    type Err = ErrorKind;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(Activation::Disabled),
             "-1" => Ok(Activation::Enabled),
@@ -435,10 +435,10 @@ impl From<bool> for TabStop {
     }
 }
 
-impl TryFrom<&str> for TabStop {
-    type Error = ErrorKind;
+impl FromStr for TabStop {
+    type Err = ErrorKind;
 
-    fn try_from(value: &str) -> Result<Self, Self::Error> {
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
         match value {
             "0" => Ok(TabStop::ProgrammaticOnly),
             "-1" => Ok(TabStop::Included),
