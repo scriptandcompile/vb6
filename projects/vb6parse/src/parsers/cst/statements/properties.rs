@@ -233,10 +233,10 @@ impl Parser<'_> {
                 } else {
                     false
                 }
-            } else if self.is_identifier() && self.pos < self.tokens.len() {
-                self.tokens[self.pos].0.eq_ignore_ascii_case("EndProperty")
             } else {
-                false
+                self.is_identifier()
+                    && self.pos < self.tokens.len()
+                    && self.tokens[self.pos].0.eq_ignore_ascii_case("EndProperty")
             };
 
             if is_end_property {
@@ -270,12 +270,12 @@ impl Parser<'_> {
                 } else {
                     false
                 }
-            } else if self.is_identifier() && self.pos < self.tokens.len() {
-                self.tokens[self.pos]
-                    .0
-                    .eq_ignore_ascii_case("BeginProperty")
             } else {
-                false
+                self.is_identifier()
+                    && self.pos < self.tokens.len()
+                    && self.tokens[self.pos]
+                        .0
+                        .eq_ignore_ascii_case("BeginProperty")
             };
 
             if is_begin_property {
