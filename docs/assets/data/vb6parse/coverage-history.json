@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-07T00:14:31Z",
+  "last_updated": "2026-12-12T23:49:42Z",
   "snapshots": [
     {
       "timestamp": "2026-09-13T20:59:31Z",
@@ -477,38 +477,72 @@
           "percent": 75.61
         }
       }
+    },
+    {
+      "timestamp": "2026-12-12T23:49:42Z",
+      "commit_sha": "4a04fc7c1a62e0caab41ffa0cf797d5604822d6f",
+      "commit_message": "Merge branch 'test_forms'",
+      "coverage": {
+        "line_coverage": 75.74,
+        "function_coverage": 67.04,
+        "region_coverage": 75.63
+      },
+      "tests": {
+        "total": 6163,
+        "lib_tests": 199,
+        "doc_tests": 123,
+        "integration_tests": 5841,
+        "fuzz_targets": 0
+      },
+      "details": {
+        "lines": {
+          "covered": 14465,
+          "total": 19097,
+          "percent": 75.74
+        },
+        "functions": {
+          "covered": 1007,
+          "total": 1502,
+          "percent": 67.04
+        },
+        "regions": {
+          "covered": 16892,
+          "total": 22334,
+          "percent": 75.63
+        }
+      }
     }
   ],
   "coverage_summary": {
     "line_coverage": {
-      "latest": 75.79,
+      "latest": 75.74,
       "trend": "stable",
-      "change_percent": 0.0,
+      "change_percent": 0.05,
       "best": 76.84,
-      "worst": 75.79,
-      "average": 76.53
+      "worst": 75.74,
+      "average": 76.48
     },
     "function_coverage": {
-      "latest": 66.53,
-      "trend": "stable",
-      "change_percent": 0.0,
-      "best": 66.53,
+      "latest": 67.04,
+      "trend": "improving",
+      "change_percent": 0.51,
+      "best": 67.04,
       "worst": 66.12,
-      "average": 66.31
+      "average": 66.36
     },
     "region_coverage": {
-      "latest": 75.61,
+      "latest": 75.63,
       "trend": "stable",
-      "change_percent": 0.0,
+      "change_percent": 0.02,
       "best": 77.81,
       "worst": 75.61,
-      "average": 77.17
+      "average": 77.07
     },
     "test_count": {
-      "latest": 6144,
-      "trend": "stable",
-      "change_count": 0,
-      "growth_rate": 0.0
+      "latest": 6163,
+      "trend": "growing",
+      "change_count": 19,
+      "growth_rate": 0.31
     }
   }
 }
