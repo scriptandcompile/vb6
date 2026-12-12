@@ -305,3 +305,27 @@ pub fn dump_files() -> Result<JsValue, JsError> {
         files,
     })?)
 }
+
+/// Generate a complete HTML snapshot of all loaded VB6 forms.
+///
+/// Returns a self-contained HTML document as a JSON string that includes:
+/// - The full VB6 CSS stylesheet
+/// - Rendered HTML for every loaded form
+/// - Debug metadata (form names, handles, dimensions, visibility, child counts)
+///
+/// The output is designed for debugging — it can be saved to disk and opened
+/// in any browser to inspect the exact DOM structure and styles.
+///
+/// # Arguments
+/// * `title` — Optional title for the HTML document
+#[wasm_bindgen]
+pub fn snapshot_html(title: Option<String>) -> Result<JsValue, JsError> {
+    let html = match vb6runtime::layout::build_html_snapshot() {
+        Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
+        Err(e) => format!(
+            "<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>",
+            e
+        ),
+    };
+    Ok(to_value(&html)?)
+}

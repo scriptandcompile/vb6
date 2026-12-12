@@ -1,0 +1,471 @@
+# Visual Testing Plan for vb6harness
+
+## Overview
+
+This plan defines a visual testing system for vb6harness that captures and compares the rendered UI output of three VB6 implementations:
+
+1. **VB6 IDE** — The legacy VB6.exe runtime (via Wine on Linux), the ground truth
+2. **Tauri** — Desktop app using a webview that renders HTML from `TauriRenderer`
+3. **WASM/Webview** — Browser-based app using `WebSysRenderer` for DOM rendering
+
+The system produces **exact visual matching** across all three, with diagnostic output that pinpoints structural and stylistic differences between the Rust-based implementations and the VB6 IDE.
+
+## Goals
+
+1. **Exact HTML-level matching** between Tauri and WASM renderers (same `HeadlessRenderer` backend guarantees this)
+2. **Visual screenshot matching** between all three platforms at 1:1 DPI, form size, and control state
+3. **Diagnostic diff reports** — structural HTML diffs, CSS property diffs, and pixel-level diff images
+4. **Per-form and per-control granularity** — failures identify exactly which form and control diverged
+5. **CI-gateable** — deterministic output suitable for continuous integration
+
+## Architecture
+
+```
+                          ┌─────────────────────────┐
+                          │      vb6harness CLI      │
+                          │   (visual subcommand)   │
+                          └───────────┬─────────────┘
+                                      │
+                    ┌─────────────────┼─────────────────┐
+                    │                 │                 │
+           ┌────────▼───────┐ ┌──────▼───────┐ ┌──────▼───────┐
+           │  Visual Engine │ │  Visual Eng. │ │  Visual Eng. │
+           │  Interpreter   │ │   Tauri      │ │    WASM      │
+           │  (vb6interpret)│ │  (w/ webview)│ │  (headless)  │
+           └────────┬───────┘ └──────┬───────┘ └──────┬───────┘
+                    │                │                │
+                    │   ┌────────────┴────────────┐   │
+                    │   │  Layout Engine (shared)  │   │
+                    │   │  HeadlessRenderer        │   │
+                    │   │  (Tauri + WASM identical)│   │
+                    │   └────────────┬────────────┘   │
+                    │                │                │
+              ┌─────▼─────┐    ┌────▼───┐     ┌──────▼──────┐
+              │   stdout  │    │  HTML  │     │   HTML DOM   │
+              │ (Print    │    │ frags  │     │  (web_sys)   │
+              │  output)  │    └────────┘     └─────────────┘
+              └───────────┘
+                                 │
+                          ┌──────▼───────┐
+                          │  Screenshot  │
+                          │  Capture     │
+                          │  (Playwright)│
+                          └──────┬───────┘
+                                   │
+                          ┌────────▼────────┐
+                          │   Screenshot    │
+                          │   (Wine VB6)    │
+                          └─────────────────┘
+
+                    ┌─────────────────────────────┐
+                    │     Visual Comparison       │
+                    │                             │
+                    │  Tier 1: HTML structural    │
+                    │  Tier 2: CSS property diff  │
+                    │  Tier 3: Pixel diff image   │
+                    └─────────────┬───────────────┘
+                                  │
+                          ┌───────▼────────┐
+                          │  Report + Diff │
+                          │  images saved  │
+                          └────────────────┘
+```
+
+## Three-Tier Comparison Strategy
+
+### Tier 1 — HTML Structural Comparison
+
+Compare the raw HTML output from the layout engine. Tauri and WASM both use the shared `HeadlessRenderer` (directly for WASM, via `TauriRenderer` for Tauri), so this comparison is expected to always pass between those two. The VB6 IDE comparison is not HTML-based but serves as a reference for what the output should look like.
+
+**What it catches:**
+- Missing controls or containers
+- Incorrect control types rendered
+- Wrong property values in HTML attributes
+- Structural differences in nested containers (Frame inside PictureBox, etc.)
+
+**Mechanism:**
+- All three engines produce a form-by-form HTML snapshot
+- Tauri and WASM use `HeadlessRenderer.render_node()` directly on each loaded form
+- VB6 IDE: HTML snapshot is not directly available; skip tier 1 for VB6
+- Compare HTML strings after normalizing attribute order and whitespace
+
+### Tier 2 — CSS Property Diff
+
+Extract all inline style properties from the rendered HTML and compare them as structured key-value pairs. This gives a precise list of which CSS properties differ.
+
+**What it catches:**
+- Twip-to-pixel conversion differences
+- Color mapping mismatches (VB6 Color → CSS)
+- Font size/weight discrepancies
+- Position/size off by one pixel
+- Border, background, foreground mismatches
+
+**Mechanism:**
+- Parse inline `style` attributes from rendered HTML
+- Normalize: sort CSS properties alphabetically, normalize spacing, unify color formats
+- Diff as structured key-value pairs
+- Report: `control:property` path for each mismatch
+
+### Tier 3 — Pixel-Level Screenshot Diff
+
+Render each form in a real browser environment and capture a screenshot. Compare screenshots pixel-by-pixel and produce a diff image highlighting differences.
+
+**What it catches:**
+- Rendering differences that HTML/CSS comparison misses
+- Font rendering variations (same font, different engine)
+- Border/edge anti-aliasing differences
+- Layout engine edge cases (overlapping controls, z-order)
+
+**Mechanism:**
+- Use Playwright (Chromium) for headless screenshot capture
+- Tauri: inject HTML into a Playwright page, screenshot
+- WASM: inject DOM into a Playwright page, screenshot
+- VB6 IDE: screenshot the Wine window (lower fidelity, see caveats below)
+- Compare using `diff-img` (Rust) or pixel diff in JavaScript
+- Output: diff image with color-coded differences
+
+## Engine Implementations
+
+### Extension of the Engine Trait
+
+Add a new `VisualEngine` trait alongside the existing `Engine` trait:
+
+```
+pub trait VisualEngine {
+    fn id(&self) -> VisualEngineId;
+
+    /// Run the test module and capture visual output for each form shown.
+    /// Returns a map of form name → VisualSnapshot.
+    fn capture(&self, module_path: &Path, timeout: Duration)
+        -> anyhow::Result<VisualRun>;
+}
+```
+
+### Visual Engine: Interpreter (Headless)
+
+Uses `vb6interpret` with the headless layout engine. No platform-specific dependencies.
+
+**How it works:**
+1. Load and parse the test module (.bas/.vbp) via the interpreter
+2. When the interpreter calls `show_form` (Print/Debug.Print doesn't show forms, but VB6 code does via `Form1.Show`), the interpreter calls into `layout::build_html_snapshot()` or per-form rendering via `HeadlessRenderer`
+3. Collect HTML for each form
+4. Also capture stdout text output (existing `Engine` behavior)
+
+**Output:** HTML strings per form, captured inline
+
+### Visual Engine: Tauri (Headless via Playwright)
+
+Uses the Tauri renderer through a headless Playwright browser instance.
+
+**How it works:**
+1. Build `vb6interpret` with the `tauri` feature
+2. Launch a headless Chromium page via Playwright (no full Tauri app needed — directly serve the rendered HTML)
+3. For each form in the test:
+   - Render the form HTML via `TauriRenderer` (same code path as the real app)
+   - Serve it in a Playwright page with the VB6 CSS stylesheet (`vb6_css::bare_css()`)
+   - Take a screenshot
+4. Capture the rendered HTML for Tier 1 and Tier 2 comparison
+
+**Why this works:** The Tauri renderer produces HTML + the vb6 CSS stylesheet. Rendering that same HTML + CSS in Playwright gives a faithful representation of what the Tauri webview would show.
+
+### Visual Engine: WASM (Headless via Playwright)
+
+Uses the WASM renderer through Playwright with a WebAssembly runtime.
+
+**How it works:**
+1. Build `vb6interpret` for `wasm32-unknown-unknown` target
+2. Load the WASM module in a Playwright page via `wasm-bindgen` JS bindings
+3. For each form:
+   - Call `show_form()` or `update_form()` from WASM
+   - The `WebSysRenderer` creates real DOM elements
+   - Take a screenshot of the rendered DOM
+4. Also extract the innerHTML of each form container for Tier 1/2 comparison
+
+**Alternative for initial implementation:** Use `HeadlessRenderer` from the WASM build (it's available on all targets) for Tier 1/2, then add full DOM-based screenshot capture in phase 2.
+
+### Visual Engine: VB6 IDE (Wine + Screenshot)
+
+Captures screenshots of the legacy VB6.exe running under Wine.
+
+**How it works:**
+1. Launch VB6.exe under Wine via `vb6harness` (existing infrastructure)
+2. Open the test project or use a minimal VB6 harness that:
+   - Creates a new form with the specified controls programmatically (VB6 automation via COM)
+   - OR: Use a pre-built VB6 .vbp that programmatically creates forms matching test specs
+3. Screenshot the VB6 form window using Wine's display capture
+4. **Practical alternative:** Use pre-recorded VB6 screenshots as golden references for each test form (see Test Design below)
+
+**Caveats:**
+- Wine rendering is not pixel-identical to native Windows VB6
+- Font rendering differs between Wine/FreeType and GDI
+- DPI and display settings affect appearance
+- **Recommendation:** Accept that VB6 screenshot matching will have some noise; use it as a trend indicator rather than exact match. The HTML-level comparison between Tauri and WASM is the more reliable signal.
+
+## Test Design
+
+### Form-Level Test Specification
+
+Instead of running full VB6 projects (which produce text output), visual tests are **form definitions** — declarative specs that describe what a form should look like:
+
+```
+# tests/visual/
+#   ├── spec/
+#   │   ├── basic_label.spec          # Single label control
+#   │   ├── command_button.spec       # Button with various states
+#   │   ├── textbox.spec              # TextBox with different properties
+#   │   ├── nested_containers.spec    # Frame > PictureBox > Label
+#   │   ├── multiple_forms.spec       # Form.Show / Form.Hide transitions
+#   │   ├── control_states.spec       # Enabled/disabled, visible/hidden
+#   │   └── shape_line.spec           # Shape and Line controls
+#   ├── golden/                        # Golden screenshots per platform
+#   │   ├── basic_label/
+#   │   │   ├── vb6.png               # Ground truth
+#   │   │   ├── tauri.png
+#   │   │   ├── wasm.png
+#   │   │   ├── tauri.html            # For Tier 1/2 comparison
+#   │   │   ├── wasm.html
+#   │   │   └── diff-tauri-vs-vb6.png  # Tier 3 pixel diff
+#   │   └── ...
+#   └── update-golden                   # Subcommand to regenerate
+```
+
+### Spec Format
+
+Each `.spec` file describes a single form under test:
+
+```
+NAME: basic_label
+WIDTH: 4000    ' twips
+HEIGHT: 3000
+CAPTION: Test Form
+
+CONTROLS:
+  Label1: label
+    CAPTION: Hello World
+    LEFT: 500
+    TOP: 500
+    WIDTH: 1000
+    HEIGHT: 300
+    FORECOLOR: RGB(255, 0, 0)
+    BACKCOLOR: RGB(255, 255, 200)
+
+  TextBox1: textbox
+    LEFT: 500
+    TOP: 1000
+    WIDTH: 2000
+    TEXT: Initial text
+```
+
+### Golden File Management
+
+- Golden screenshots are stored per-platform under `tests/visual/golden/<test>/`
+- HTML files are stored alongside for structural comparison
+- Use `vb6harness update-visual` to regenerate all golden files for a test
+- New tests start with no golden files; the command creates them from all three engines
+- CI always runs comparison; only `update-visual` is allowed locally (or with `--force`)
+
+## Screenshot and Diff Infrastructure
+
+### Screenshot Capture
+
+**Playwright setup:**
+- Launch headless Chromium via `@playwright/test` or the Playwright Rust crate (`playwright-core`)
+- Configure viewport: 96 DPI, form-specific dimensions (twip-to-pixel conversion at 96 DPI)
+- Use a consistent font stack matching the VB6 default (MS Sans Serif / Tahoma)
+
+**Per-platform capture:**
+- Tauri: Load rendered HTML + CSS into Playwright page → screenshot
+- WASM: Execute WASM module → render DOM → screenshot
+- VB6: Screenshot Wine window (if implementing live capture) or use pre-recorded goldens
+
+### Diff Generation
+
+**HTML diff (Tier 1/2):**
+- Unified diff of normalized HTML strings
+- CSS property diff table: `control.property | expected | actual | status`
+- Save as `.diff.html` — a side-by-side HTML view highlighting differences
+
+**Pixel diff (Tier 3):**
+- Use `diff-img` Rust crate or Playwright's built-in screenshot comparison
+- Produce three outputs per comparison:
+  - `actual.png` — the captured screenshot
+  - `expected.png` — the golden screenshot
+  - `diff.png` — color-coded difference image (red = new, blue = missing, yellow = intensity change)
+- Threshold: mark differences as pixels-only if < 1% of total pixels differ
+
+## Reporting
+
+### Output Format
+
+```
+Visual Test: basic_label
+────────────────────────────────────
+Tier 1 - HTML Structural:  PASS
+  Tauri vs WASM: Identical HTML output
+  (VB6 not applicable — no HTML output)
+
+Tier 2 - CSS Properties:   PASS
+  All 24 properties match across Tauri and WASM
+
+Tier 3 - Pixel Screenshot: PASS
+  Tauri vs WASM: 0.00% difference (0 pixels)
+  Tauri vs VB6:  2.3% difference (47 pixels) — font rendering variance
+  WASM vs VB6:   2.1% difference (43 pixels) — font rendering variance
+
+Diff images: tests/visual/golden/basic_label/diff-*
+```
+
+### Summary Report
+
+After running all visual tests:
+- Pass/fail counts per tier and per platform pair
+- Per-test breakdown of Tier 3 difference percentages
+- Link to diff images for each failure
+- JUnit XML output for CI integration (existing vb6harness feature)
+
+### CI Integration
+
+```yaml
+# In CI pipeline
+- name: Visual Regression Tests
+  run: cargo run -p vb6harness -- visual run --baseline
+  continue-on-error: false    # Fail CI on any tier 1 or tier 2 failure
+
+- name: Visual Regression (Permissive)
+  run: cargo run -p vb6harness -- visual run --permissive
+  continue-on-error: true     # Tier 3 failures are warnings only
+```
+
+- Tier 1 and Tier 2 failures **always** fail CI (structural/correctness issues)
+- Tier 3 pixel failures are **permissive** — font rendering and Wine variance are expected
+
+## Implementation Phases
+
+### Phase 1 — HTML Structural Comparison (Core)
+
+**Scope:** Tier 1 comparison between Tauri and WASM engines only. VB6 not included.
+
+**Deliverables:**
+- New `vb6harness visual` subcommand
+- `VisualEngine` trait and `HeadlessEngine` implementation
+- Per-form HTML capture during interpreter execution
+- HTML normalization and comparison engine
+- Golden file storage (`tests/visual/golden/`)
+- Test spec parser for `.spec` files
+- `vb6harness update-visual` command
+- Initial golden set: 3-5 basic form tests
+
+**Key files to create:**
+```
+projects/vb6harness/src/
+  visual/
+    mod.rs              # VisualEngine trait, VisualEngineId
+    headless.rs         # HeadlessEngine implementation
+    compare.rs          # HTML normalization, structural comparison
+    capture.rs          # Form-by-form HTML capture during execution
+    golden.rs           # Golden file I/O for HTML
+    spec.rs             # Test spec parsing
+```
+
+### Phase 2 — CSS Property Diff
+
+**Scope:** Tier 2 comparison — structured CSS property extraction and diffing.
+
+**Deliverables:**
+- CSS inline style parser
+- Property extraction per control (mapping HTML id/class → logical control name)
+- Structured diff output (property-level, with expected vs actual)
+- Enhanced report showing exactly which CSS properties differ
+
+**Key files:**
+```
+projects/vb6harness/src/visual/
+  css_diff.rs           # CSS property parsing and comparison
+```
+
+### Phase 3 — Screenshot Capture (Tauri + WASM)
+
+**Scope:** Tier 3 comparison between Tauri and WASM using Playwright.
+
+**Deliverables:**
+- Playwright integration (headless Chromium)
+- Screenshot capture for Tauri-rendered HTML (served via Playwright page)
+- Screenshot capture for WASM-rendered DOM (WASM loaded in Playwright page)
+- Pixel diff image generation using `diff-img`
+- Golden screenshot storage and comparison
+- `--screenshot` flag to enable Tier 3 (opt-in, slower)
+
+**Key files:**
+```
+projects/vb6harness/
+  Cargo.toml            # Add playwright-core dependency
+src/visual/
+  screenshot.rs         # Playwright integration, capture + diff
+```
+
+### Phase 4 — VB6 IDE Screenshot (Nice-to-Have)
+
+**Scope:** Screenshot capture for VB6.exe under Wine.
+
+**Deliverables:**
+- Wine window screenshot capture (xvfb or Xvnc under headless Linux CI)
+- VB6 form creation via COM automation OR pre-recorded golden screenshots
+- VB6 screenshot comparison (with higher tolerance threshold)
+
+**Known limitations:** Wine rendering variance means VB6 screenshots are reference-only. Acceptable difference threshold: ~3-5% pixel variance.
+
+**Decision:** Defer to Phase 4 only if there is demand. The HTML-level comparison between Tauri and WASM is the critical signal. VB6 IDE serves as the spec reference — if Tauri and WASM match each other, they match the spec.
+
+## Running the Tests
+
+```bash
+# Run all visual tests with HTML comparison only (fast)
+cargo run -p vb6harness -- visual run
+
+# Run with screenshot comparison (slow, requires Playwright browsers)
+cargo run -p vb6harness -- visual run --screenshot
+
+# Update golden files for a specific test
+cargo run -p vb6harness -- visual update basic_label
+
+# Update all golden files
+cargo run -p vb6harness -- visual update --all
+
+# Run with verbose diff output
+cargo run -p vb6harness -- visual run --diff
+
+# List available visual tests
+cargo run -p vb6harness -- visual list
+
+# JUnit XML output for CI
+cargo run -p vb6harness -- visual run --junit results.xml
+```
+
+## Diagnostic Output for IDE vs Runtime Differences
+
+The primary use case — diagnosing why the Tauri/WASM implementations differ from the VB6 IDE — is supported through:
+
+1. **CSS Property Diff Report** — Shows exactly which style properties differ between the Rust runtime rendering and the VB6 IDE appearance. This pinpoints twip conversion errors, color mismatches, font issues, and sizing discrepancies.
+
+2. **HTML Structure Diff** — If Tauri and WASM produce different HTML (which they shouldn't since they share `HeadlessRenderer`), this immediately flags a bug in one of the renderer implementations.
+
+3. **Pixel Diff Images** — Visual diff images for Tauri vs VB6 and WASM vs VB6 show the actual visual impact of CSS differences. Useful for understanding whether a 1-pixel shift is a twip conversion bug or an acceptable rendering variance.
+
+4. **Control-Level Report** — Each control's CSS properties are reported individually (e.g., `Label1:font-size | 11px | 12px`), making it trivial to identify which controls need fixes.
+
+## File Output Summary
+
+Each visual test run produces:
+
+```
+tests/visual/
+  results/
+    <test>/
+      tauri.html              # Rendered HTML (Tier 1)
+      wasm.html               # Rendered HTML (Tier 1)
+      tauri.png               # Screenshot (Tier 3)
+      wasm.png                # Screenshot (Tier 3)
+      tauri-vs-wasm.html      # HTML diff (Tier 1/2)
+      tauri-vs-wasm.png       # Pixel diff (Tier 3)
+      report.txt              # Human-readable diff report
+```

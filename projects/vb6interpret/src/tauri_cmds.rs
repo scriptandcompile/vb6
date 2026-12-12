@@ -109,7 +109,7 @@ pub fn load_form(form_data: Vec<u8>) -> u32 {
 /// needs to reflect the update.
 #[command]
 pub fn update_form(handle: u32) -> String {
-    layout::render(handle, &layout::renderer::TauriRenderer::new(false))
+    layout::render(handle, &layout::renderer::TauriRenderer)
 }
 
 /// Result of starting a project from the webview.
@@ -357,6 +357,33 @@ static PAGE_READY_INFO: OnceLock<(String, EngineHandle)> = OnceLock::new();
 pub fn set_page_ready_info(form_html: String, form_name: String, engine_handle: EngineHandle) {
     FORM_HTML.set(form_html).ok();
     PAGE_READY_INFO.set((form_name, engine_handle)).ok();
+}
+
+// ---------------------------------------------------------------------------
+// HTML snapshot
+// ---------------------------------------------------------------------------
+
+/// Tauri command: generate a complete HTML snapshot of all loaded VB6 forms.
+///
+/// Returns a self-contained HTML document that includes:
+/// - The full VB6 CSS stylesheet
+/// - Rendered HTML for every loaded form
+/// - Debug metadata (form names, handles, dimensions, visibility, child counts)
+///
+/// The output is designed for debugging — it can be saved to disk and opened
+/// in any browser to inspect the exact DOM structure and styles.
+///
+/// Arguments:
+/// - `title` — Optional title for the HTML document
+#[command]
+pub fn snapshot_html(title: Option<String>) -> String {
+    match vb6runtime::layout::build_html_snapshot() {
+        Ok(snapshot) => vb6runtime::layout::html_to_document(&snapshot, title.as_deref()),
+        Err(e) => format!(
+            "<!DOCTYPE html>\n<html><head><title>Snapshot Error</title></head><body><h1>Snapshot Error</h1><pre>{}</pre></body></html>",
+            e
+        ),
+    }
 }
 
 // ---------------------------------------------------------------------------

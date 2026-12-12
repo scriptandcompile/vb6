@@ -377,7 +377,7 @@ fn launch_tauri(project: LoadedProject, startup_form_html: (String, u32)) -> ! {
     // Bake the form HTML, CSS, and inline IPC script into a single HTML page
     // that the webview loads through the `vb6://` custom protocol below.
     let (form_html, form_handle) = startup_form_html;
-    let css = vb6runtime::layout::vb6_css::bare_css();
+    let css = vb6runtime::layout::vb6_css::scoped_css();
     let _ = FORM_PAGE.set(vb6interpret::tauri_html::build_page(
         &form_html,
         &css,

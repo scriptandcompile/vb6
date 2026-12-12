@@ -1,66 +1,47 @@
 /**
- * FormWindowManager — creates, positions, and destroys VB6 form
- * window overlays on top of the playground.
+ * FormWindowManager — thin playground wrapper for VB6 form chrome managed by WASM.
  *
- * Each form is rendered into its own absolutely-positioned <div>
- * with a title bar (caption + close button) and a content area
- * that holds the vb6runtime layout DOM tree.
+ * The WASM renderer (vb6runtime) creates and manages the form window chrome:
+ * title bar, close button, dragging, z-index, and positioning.
  *
- * Per-window containers: each form gets its own #vb6-container-N element.
+ * This module handles:
+ * - Initializing the global drag handler (once)
+ * - Creating containers and calling WASM show_form_with_chrome
+ * - Attaching event bindings to controls in the form content area
+ * - Dispatching control events to WASM
+ * - Cleaning up forms via unload_form
  */
 
 let formManager;
 
-function makeDraggable(windowEl) {
-    const titlebar = windowEl.querySelector('.vb6-form-titlebar');
-    let isDragging = false;
-    let startX, startY, origX, origY;
-
-    titlebar.addEventListener('mousedown', (e) => {
-        if (e.target.classList.contains('vb6-form-close')) return;
-        isDragging = true;
-        startX = e.clientX;
-        startY = e.clientY;
-        origX = parseInt(windowEl.style.left) || 0;
-        origY = parseInt(windowEl.style.top) || 0;
-        windowEl.style.zIndex = formManager._nextZIndex();
-    });
-
-    document.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        windowEl.style.left = (origX + e.clientX - startX) + 'px';
-        windowEl.style.top = (origY + e.clientY - startY) + 'px';
-    });
-
-    document.addEventListener('mouseup', () => {
-        isDragging = false;
-    });
-}
-
 class FormWindowManager {
     constructor() {
         this.windows = new Map();
-        this._zIndexCounter = 1;
-        this._formIndex = 0;
+        this._containerIndex = 0;
+    }
+
+    async init() {
+        window.init_form_drag();
     }
 
     async showForm(formBytes, stateHandle = null) {
-        const containerId = `vb6-container-${this._formIndex++}`;
+        const containerId = `vb6-container-${this._containerIndex++}`;
 
+        // Create the container div
         const container = document.createElement('div');
         container.id = containerId;
 
-        // Verify the element exists in the DOM before calling WASM
+        // Verify element exists before calling WASM
         if (!document.getElementById(containerId)) {
             document.body.appendChild(container);
         }
 
-        const handle = await window.show_form(formBytes, containerId);
+        // Call WASM to show form with chrome wrapper
+        const handle = await window.show_form_with_chrome(formBytes, containerId);
 
         const bindings = await window.get_form_procedures(handle);
-        const caption = await window.get_form_caption(handle);
 
-        const win = new FormWindow(container, bindings, stateHandle, containerId, caption);
+        const win = new FormWindow(container, bindings, stateHandle, containerId);
         win.formHandle = handle;
         this.windows.set(handle, win);
 
@@ -79,81 +60,25 @@ class FormWindowManager {
     dispatchEvent(stateHandle, controlName, eventName) {
         return window.form_event(stateHandle, controlName, eventName);
     }
-
-    _nextZIndex() {
-        return ++this._zIndexCounter;
-    }
 }
 
 class FormWindow {
-    constructor(contentEl, bindings = [], stateHandle = null, containerId = 'vb6-container', caption = null) {
+    constructor(contentEl, bindings = [], stateHandle = null, containerId = 'vb6-container') {
         this.bindings = bindings;
         this.stateHandle = stateHandle;
         this.containerId = containerId;
         this.formHandle = null;
 
-        this.el = document.createElement('div');
-        this.el.className = 'vb6-form-window';
-        this.el.style.left = '20px';
-        this.el.style.top = '120px';
-        this.el.style.zIndex = formManager._nextZIndex();
-
-        const titlebar = document.createElement('div');
-        titlebar.className = 'vb6-form-titlebar';
-
-        const title = document.createElement('span');
-        title.className = 'vb6-form-title';
-        title.textContent = caption || 'Form';
-        this.titleEl = title;
-
-        const closeBtn = document.createElement('button');
-        closeBtn.className = 'vb6-form-close';
-        closeBtn.title = 'Close';
-        closeBtn.textContent = '\u2715';
-        closeBtn.addEventListener('click', () => {
-            this.destroy();
-        });
-
-        titlebar.appendChild(title);
-        titlebar.appendChild(closeBtn);
-
-        const content = document.createElement('div');
-        content.className = 'vb6-form-content';
-        content.appendChild(contentEl);
-
-        this.el.appendChild(titlebar);
-        this.el.appendChild(content);
-
-        let container = document.getElementById('form-windows-container');
-        if (!container) {
-            container = document.createElement('div');
-            container.id = 'form-windows-container';
-            document.body.appendChild(container);
-        }
-        container.appendChild(this.el);
-
         this._attachBindings(contentEl);
-
-        makeDraggable(this.el);
     }
 
     _attachBindings(contentEl) {
-        let allChildren = [];
-        function walk(node, depth) {
-            if (!node) return;
-            if (depth < 4) {
-                allChildren.push(depth + ': ' + node.tagName + (node.id ? '#'+node.id : '') + (node.className ? '.'+node.className : '') + (node.textContent ? ' "'+node.textContent.substring(0,20)+'"' : ''));
-            }
-            for (let i = 0; i < node.children.length; i++) {
-                walk(node.children[i], depth + 1);
-            }
-        }
-        walk(contentEl, 0);
         for (const binding of this.bindings) {
             const control = binding.get('control');
             const event = binding.get('event');
             const el = contentEl.querySelector('[id="' + control + '"]');
             if (!el) continue;
+
             const handler = () => {
                 if (el.disabled) return;
                 if (this.stateHandle === null) return;
@@ -169,7 +94,23 @@ class FormWindow {
                 } catch (e) {
                     console.error('form-windows: error dispatching event:', e);
                     if (window.renderOutput) {
-                        window.renderOutput({ successful: false, output_text: '', output_lines: [], steps: 0, terminated: false, error: { message: e.message ?? 'Execution failed.' }, debug: { current_steps: 0, current_line: 1, current_procedure: null, stack_depth: 0, globals: [], locals: [], cursor: null } });
+                        window.renderOutput({
+                            successful: false,
+                            output_text: '',
+                            output_lines: [],
+                            steps: 0,
+                            terminated: false,
+                            error: { message: e.message ?? 'Execution failed.' },
+                            debug: {
+                                current_steps: 0,
+                                current_line: 1,
+                                current_procedure: null,
+                                stack_depth: 0,
+                                globals: [],
+                                locals: [],
+                                cursor: null
+                            }
+                        });
                     }
                 }
             };
@@ -199,28 +140,23 @@ class FormWindow {
         return map[vb6Event] || 'click';
     }
 
-    setTitle(caption) {
-        this.titleEl.textContent = caption;
-    }
-
     async destroy() {
+        // Clean up event listeners by replacing the content element
         const container = document.getElementById(this.containerId);
         if (container && container.parentNode) {
+            // Remove the old container entirely (chrome wrapper will also be removed by WASM)
             container.parentNode.removeChild(container);
         }
 
-        try {
-            await window.unload_form(this.formHandle, this.containerId);
-        } catch (e) {
-            console.warn('Failed to unload form in WASM:', e);
-        }
-
-        if (this.el.parentNode) {
-            this.el.parentNode.removeChild(this.el);
-        }
-
-        if (this.stateHandle !== null) {
-            window.dispose_state(this.stateHandle);
+        // The chrome wrapper (created by WASM) is separate from the container.
+        // It's identified by the form handle and will be cleaned up when
+        // destroy_form_window is called, but since show_form_with_chrome
+        // doesn't use destroy_form_window, we need to clean up the chrome manually.
+        //
+        // The chrome wrapper has id="vb6-chrome-{handle}".
+        const chromeEl = document.getElementById(`vb6-chrome-${this.formHandle}`);
+        if (chromeEl && chromeEl.parentNode) {
+            chromeEl.parentNode.removeChild(chromeEl);
         }
     }
 }

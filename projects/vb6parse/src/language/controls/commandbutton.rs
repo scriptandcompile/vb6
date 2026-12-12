@@ -254,6 +254,26 @@ impl From<Properties> for CommandButtonProperties {
             prop.get_i32("WhatsThisHelp", command_button_prop.whats_this_help_id);
         command_button_prop.width = prop.get_i32("Width", command_button_prop.width);
 
+        if let Some(ref mut font) = command_button_prop.font {
+            if let Some(name) = prop.get("FontName") {
+                font.name.clone_from(name);
+            }
+            if let Some(size) = prop.get("FontSize")
+                && let Ok(s) = size.parse::<f32>()
+            {
+                font.size = s;
+            }
+            if prop.get_bool("FontBold", false) {
+                font.weight = 700;
+            }
+            if prop.get_bool("FontItalic", false) {
+                font.italic = true;
+            }
+            if prop.get_bool("FontUnderline", false) {
+                font.underline = true;
+            }
+        }
+
         command_button_prop
     }
 }

@@ -2,7 +2,7 @@
 //!
 //! Provides [`Vb6Theme`] for programmatic overrides and built-in themes
 //! (default, dark). Themes generate CSS custom property declarations that
-//! cascade to all VB6 controls via the `.vb6-app` scope root.
+//! cascade to all VB6 controls via `:root`.
 
 //!
 //! # Usage
@@ -13,7 +13,7 @@
 //! let theme = default_theme();
 //! let css = theme.to_css();
 //! assert!(css.contains("--vb6-bg"));
-//! assert!(css.starts_with(".vb6-app {"));
+//! assert!(css.starts_with(":root {"));
 //!
 //! let dark = dark_theme();
 //! let css = dark.to_css();
@@ -45,10 +45,9 @@
 /// # Theming Strategy
 ///
 /// Themes are applied by injecting CSS into the host environment:
-/// - **WASM**: `<style>` tag injected into `<head>` with `.vb6-app { --vb6-*: ... }`
-/// - **Tauri**: `<style>` tag injected into the webview via `webview.eval()`
+/// - **All platforms**: `<style>` tag injected into `<head>` with `:root { --vb6-*: ... }`
 ///
-/// The `.vb6-app` wrapper ensures CSS is scoped and doesn't leak into the parent page.
+/// CSS custom properties cascade globally, so no wrapper element is needed.
 #[derive(Debug, Clone, Default)]
 pub struct Vb6Theme {
     /// Background color for forms and controls.
@@ -80,7 +79,7 @@ pub struct Vb6Theme {
 impl Vb6Theme {
     /// Generate CSS custom property declarations from the theme.
     ///
-    /// The output is a CSS rule targeting `.vb6-app { ... }` with all
+    /// The output is a CSS rule targeting `:root { ... }` with all
     /// non-`None` theme fields as custom property declarations.
     ///
     /// # Examples
@@ -89,7 +88,7 @@ impl Vb6Theme {
     ///
     /// let theme = default_theme();
     /// let css = theme.to_css();
-    /// assert!(css.starts_with(".vb6-app {"));
+    /// assert!(css.starts_with(":root {"));
     /// assert!(css.contains("--vb6-bg: rgb(192, 192, 192)"));
     /// ```
     pub fn to_css(&self) -> String {
@@ -132,7 +131,7 @@ impl Vb6Theme {
             props.push(format!("  --vb6-font-size: {v};"));
         }
 
-        format!(".vb6-app {{\n{}\n}}", props.join("\n"))
+        format!(":root {{\n{}\n}}", props.join("\n"))
     }
 }
 
@@ -236,7 +235,7 @@ mod tests {
         let css = theme.to_css();
         assert!(css.contains("--vb6-bg"));
         assert!(css.contains("rgb(192, 192, 192)"));
-        assert!(css.starts_with(".vb6-app {"));
+        assert!(css.starts_with(":root {"));
         assert!(css.ends_with("}"));
     }
 
@@ -266,7 +265,7 @@ mod tests {
             font_size: None,
         };
         let css = theme.to_css();
-        assert!(css.starts_with(".vb6-app {\n\n}"));
+        assert!(css.starts_with(":root {\n\n}"));
     }
 
     #[test]
@@ -319,7 +318,7 @@ mod tests {
         renderer.inject_theme(&theme);
         assert!(renderer.last_theme_css.borrow().is_some());
         let css = renderer.last_theme_css.borrow().as_ref().unwrap().clone();
-        assert!(css.contains(".vb6-app {"));
+        assert!(css.contains(":root {"));
         assert!(css.contains("--vb6-bg: rgb(192, 192, 192)"));
     }
 

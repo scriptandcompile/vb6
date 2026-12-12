@@ -103,6 +103,21 @@ pub fn style_to_css(style: &LayoutStyle) -> String {
     if let Some(ref v) = style.background_image {
         parts.push(format!("background-image: url(\"{}\")", v));
     }
+    if let Some(ref v) = style.position {
+        parts.push(format!("position: {}", v));
+    }
+    if let Some(v) = style.left {
+        parts.push(format!("left: {:.1}px", v));
+    }
+    if let Some(v) = style.top {
+        parts.push(format!("top: {:.1}px", v));
+    }
+    if let Some(v) = style.width {
+        parts.push(format!("width: {:.1}px", v));
+    }
+    if let Some(v) = style.height {
+        parts.push(format!("height: {:.1}px", v));
+    }
 
     parts.join("; ")
 }

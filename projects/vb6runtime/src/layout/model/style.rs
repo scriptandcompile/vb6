@@ -115,6 +115,18 @@ pub struct LayoutStyle {
 
     /// Background image as a base64 data URL (for PictureBox controls).
     pub background_image: Option<String>,
+
+    /// CSS position property ('absolute' for leaf controls, 'relative' for containers).
+    pub position: Option<String>,
+
+    /// Left offset within the parent container, in pixels.
+    pub left: Option<f32>,
+    /// Top offset within the parent container, in pixels.
+    pub top: Option<f32>,
+    /// Width of the element, in pixels.
+    pub width: Option<f32>,
+    /// Height of the element, in pixels.
+    pub height: Option<f32>,
 }
 
 /// Convert a VB6 font weight to a CSS font-weight string.
@@ -282,7 +294,7 @@ impl LayoutStyle {
         let _ = config;
         LayoutStyle {
             color: Some(color_to_css(&VB_WINDOW_TEXT)),
-            white_space: Some("pre-wrap".to_string()),
+            white_space: Some("normal".to_string()),
             text_align: Some("left".to_string()),
             box_shadow: Some(THREE_D_BOX_SHADOW.to_string()),
             ..LayoutStyle::default()
@@ -601,6 +613,35 @@ impl LayoutStyle {
             self.background_image.clone(),
             defaults.background_image.clone(),
         );
+        self.position = diff_option_string(self.position.clone(), defaults.position.clone());
+        self.left = diff_option(self.left, defaults.left);
+        self.top = diff_option(self.top, defaults.top);
+        self.width = diff_option(self.width, defaults.width);
+        self.height = diff_option(self.height, defaults.height);
+    }
+
+    /// Apply position and size to this style.
+    ///
+    /// Sets `left`, `top`, `width`, and `height` from the given [`LayoutPosition`]
+    /// and [`LayoutSize`]. These fields are always set for VB6 leaf controls since
+    /// VB6 uses absolute positioning. Also sets `position: absolute` for non-align
+    /// controls so that `left`/`top` values take effect. Align controls skip this
+    /// since their positioning is handled by CSS align classes.
+    pub fn set_position(
+        &mut self,
+        position: super::types::LayoutPosition,
+        size: super::types::LayoutSize,
+    ) {
+        self.left = Some(position.left);
+        self.top = Some(position.top);
+        self.width = Some(size.width);
+        self.height = Some(size.height);
+        // Set position: absolute for non-align controls so left/top take effect.
+        // Align controls ( PictureBox with Align != None ) skip positioning here
+        // — their align CSS classes (.vb6-align-top, etc.) provide positioning.
+        if self.align.is_none() {
+            self.position = Some("absolute".to_string());
+        }
     }
 }
 
@@ -641,6 +682,11 @@ mod tests {
         assert!(s.cursor.is_none());
         assert!(s.direction.is_none());
         assert!(s.object_fit.is_none());
+        assert!(s.position.is_none());
+        assert!(s.left.is_none());
+        assert!(s.top.is_none());
+        assert!(s.width.is_none());
+        assert!(s.height.is_none());
     }
 
     #[test]
@@ -732,8 +778,8 @@ mod tests {
         let defaults = LayoutStyle::default_label(&config);
         assert!(defaults.background_color.is_none()); // Transparent by default
         assert!(defaults.color.is_some());
-        // word wrap → pre-wrap by default
-        assert_eq!(defaults.white_space, Some("pre-wrap".to_string()));
+        // word wrap → normal by default
+        assert_eq!(defaults.white_space, Some("normal".to_string()));
         assert!(defaults.box_shadow.is_some());
     }
 

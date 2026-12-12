@@ -1,0 +1,431 @@
+/* ==========================================================================
+   vb6.css — VB6 control styles
+   ==========================================================================
+    
+   This is a static CSS stylesheet loaded directly by Rust via `include_str!()`.
+   No dynamic generation. Tauri, WASM, and Headless all use the same file.
+    
+   - Theme variables are defined at `:root` and overridden by theme classes
+   - All selectors are bare (no wrapper element required)
+   ========================================================================== */
+
+/* ── Theme variables (default — Windows Classic) ─────────────────────── */
+
+:root {
+  --vb6-bg: rgb(192, 192, 192);
+  --vb6-fg: rgb(0, 0, 0);
+  --vb6-window-bg: #ffffff;
+  --vb6-window-text: #000000;
+  --vb6-button-bg: rgb(192, 192, 192);
+  --vb6-button-border: rgb(120, 120, 120);
+  --vb6-highlight: rgb(0, 0, 128);
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: rgb(0, 0, 128);
+  --vb6-disabled-opacity: 0.5;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+}
+
+/* ── Form ─────────────────────────────────────────────────────────────── */
+
+.vb6-form {
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── Label ────────────────────────────────────────────────────────────── */
+
+.vb6-label {
+  position: absolute;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  overflow: hidden;
+}
+
+/* ── TextBox ──────────────────────────────────────────────────────────── */
+
+.vb6-textbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  resize: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-textbox:focus::selection {
+  background: #0078d4;
+  color: var(--vb6-window-text);
+}
+
+.vb6-textbox:not(:focus)::selection {
+  background: rgba(0, 0, 0, 0.1);
+  color: var(--vb6-window-text);
+}
+
+/* ── CommandButton ────────────────────────────────────────────────────── */
+
+.vb6-commandbutton {
+  position: absolute;
+  background-color: var(--vb6-button-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  padding: 2px 8px;
+  cursor: default;
+}
+
+/* ── Frame ────────────────────────────────────────────────────────────── */
+
+.vb6-frame {
+  position: relative;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border-radius: 2px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── PictureBox ───────────────────────────────────────────────────────── */
+
+.vb6-picturebox {
+  position: relative;
+  background-color: var(--vb6-bg);
+  color: var(--vb6-fg);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  overflow: hidden;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── Align controls ───────────────────────────────────────────────────── */
+
+.vb6-align-top {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+}
+
+.vb6-align-bottom {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: 0;
+}
+
+.vb6-align-left {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  left: 0;
+}
+
+.vb6-align-right {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  right: 0;
+}
+
+/* ── Image ────────────────────────────────────────────────────────────── */
+
+.vb6-image {
+  position: absolute;
+  background-color: transparent;
+  border: none;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── CheckBox / OptionButton (checkbox/radio box itself) ──────────────── */
+
+input.vb6-checkbox {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  background-color: white;
+  border: 1px solid var(--vb6-button-border);
+  cursor: pointer;
+  position: relative;
+}
+
+input.vb6-checkbox:checked {
+  background-color: white;
+}
+
+input.vb6-checkbox:checked::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 9px;
+  height: 1px;
+  background: black;
+  transform: rotate(45deg);
+}
+
+input.vb6-checkbox:checked::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 1px;
+  width: 5px;
+  height: 1px;
+  background: black;
+  transform: rotate(-45deg);
+}
+
+input.vb6-optionbutton {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── CheckBox / OptionButton (label wrapper) ─────────────────────────── */
+
+label.vb6-checkbox {
+  display: flex;
+  align-items: center;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+}
+
+label.vb6-optionbutton {
+  display: flex;
+  align-items: center;
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+}
+
+/* ── CheckBox / OptionButton (inputs inside labels) ──────────────────── */
+
+label.vb6-checkbox input[type=checkbox] {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  background-color: white;
+  border: 1px solid var(--vb6-button-border);
+  cursor: pointer;
+  position: relative;
+}
+
+label.vb6-checkbox input[type=checkbox]:checked {
+  background-color: white;
+}
+
+label.vb6-checkbox input[type=checkbox]:checked::before {
+  content: "\2713";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: black;
+  font-size: 12px;
+  line-height: 1;
+}
+
+label.vb6-optionbutton input[type=radio] {
+  vertical-align: middle;
+  margin: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ComboBox ─────────────────────────────────────────────────────────── */
+
+.vb6-combobox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ListBox ──────────────────────────────────────────────────────────── */
+
+.vb6-listbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ScrollBars ───────────────────────────────────────────────────────── */
+
+.vb6-hscrollbar {
+  position: absolute;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  border: none;
+  height: 16px;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+.vb6-vscrollbar {
+  position: absolute;
+  -webkit-appearance: none;
+  appearance: none;
+  background-color: transparent;
+  border: none;
+  width: 16px;
+  writing-mode: vertical-lr;
+  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+}
+
+/* ── ScrollBar tracks ─────────────────────────────────────────────────── */
+
+.vb6-hscrollbar::-webkit-slider-runnable-track {
+  height: 8px;
+  background: var(--vb6-button-bg);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+.vb6-vscrollbar::-webkit-slider-runnable-track {
+  width: 8px;
+  height: 100%;
+  background: var(--vb6-button-bg);
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+/* ── ScrollBar thumbs ─────────────────────────────────────────────────── */
+
+.vb6-hscrollbar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 8px;
+  background: linear-gradient(to right, rgb(255, 255, 255), rgb(192, 192, 192));
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+.vb6-vscrollbar::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 8px;
+  height: 12px;
+  background: linear-gradient(to top, rgb(255, 255, 255), rgb(192, 192, 192));
+  border: 1px solid var(--vb6-button-border);
+  border-radius: 0;
+}
+
+/* ── Shape ────────────────────────────────────────────────────────────── */
+
+.vb6-shape {
+  position: absolute;
+  background-color: transparent;
+  border: 1px solid var(--vb6-fg);
+}
+
+/* ── Line ─────────────────────────────────────────────────────────────── */
+
+.vb6-line {
+  position: absolute;
+}
+
+/* ── Timer ────────────────────────────────────────────────────────────── */
+
+.vb6-timer {
+  position: absolute;
+}
+
+/* ── Drive/Dir/File ListBoxes ─────────────────────────────────────────── */
+
+.vb6-dritelb,
+.vb6-dirlistbox,
+.vb6-filelistbox {
+  position: absolute;
+  background-color: var(--vb6-window-bg);
+  color: var(--vb6-window-text);
+  font-family: var(--vb6-font-family);
+  font-size: var(--vb6-font-size);
+  border: 1px solid var(--vb6-button-border);
+}
+
+/* ── Disabled controls ────────────────────────────────────────────────── */
+
+.vb6-commandbutton:disabled,
+.vb6-textbox:disabled,
+.vb6-checkbox:disabled,
+.vb6-optionbutton:disabled,
+.vb6-combobox:disabled,
+.vb6-listbox:disabled,
+.vb6-hscrollbar:disabled,
+.vb6-vscrollbar:disabled {
+  color: rgb(128, 128, 128);
+}
+
+/* ── Mnemonics ────────────────────────────────────────────────────────── */
+
+.vb6-mnemonic {
+  text-decoration: underline;
+  cursor: default;
+}
+
+/* ── Dark theme override ──────────────────────────────────────────────── */
+
+.theme-dark {
+  --vb6-bg: #1e1e1e;
+  --vb6-fg: #d4d4d4;
+  --vb6-window-bg: #3c3c3c;
+  --vb6-window-text: #cccccc;
+  --vb6-button-bg: #3c3c3c;
+  --vb6-button-border: #555555;
+  --vb6-highlight: #0067c0;
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: #0067c0;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+  --vb6-disabled-opacity: 0.5;
+}
+
+/* ── Fluent (Windows 11) theme override ───────────────────────────────── */
+
+.theme-fluent {
+  --vb6-bg: #f3f3f3;
+  --vb6-fg: #202020;
+  --vb6-window-bg: #ffffff;
+  --vb6-window-text: #1a1a1a;
+  --vb6-button-bg: #f3f3f3;
+  --vb6-button-border: #c8c8c8;
+  --vb6-highlight: #0067c0;
+  --vb6-highlight-text: #ffffff;
+  --vb6-focus-border: #0067c0;
+  --vb6-font-family: "MS Sans Serif", Tahoma, sans-serif;
+  --vb6-font-size: 11px;
+  --vb6-disabled-opacity: 0.5;
+}

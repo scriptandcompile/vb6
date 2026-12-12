@@ -24,11 +24,14 @@ pub fn build_button_style(props: &CommandButtonProperties, config: &LayoutConfig
         Style::Standard => None,
         Style::Graphical => Some(color_to_css(&props.back_color)),
     };
+
+    // ThreeD matches default → zeroed by diff_against (CSS class provides it).
+    // Flat needs inline box-shadow: none to override CSS class's 3D bevel.
     style.box_shadow = match props.appearance {
         vb6parse::language::Appearance::ThreeD => Some(
             "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
         ),
-        vb6parse::language::Appearance::Flat => None,
+        vb6parse::language::Appearance::Flat => Some("none".to_string()),
     };
 
     if let Some(ref font) = props.font {
@@ -91,6 +94,8 @@ mod tests {
         assert!(style.border.is_none());
         assert!(style.font_family.is_none());
         assert!(style.font_size.is_none());
+        // ThreeD is the VB6 default → box_shadow zeroed by diff_against
+        assert!(style.box_shadow.is_none());
     }
 
     #[test]
@@ -207,13 +212,14 @@ mod tests {
         };
         let config = test_config();
         let style = build_button_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none"
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 
     #[test]
     fn border_via_css_class() {
-        // Button border is handled by CSS class .vb6-commandbutton
-        // which sets border: 1px solid var(--vb6-button-border), not by inline style.
+        // Button 3D bevel is handled by CSS class .vb6-commandbutton
+        // which sets box-shadow for the 3D effect, not by inline style.
         let props = CommandButtonProperties::default();
         let config = test_config();
         let style = build_button_style(&props, &config);

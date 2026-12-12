@@ -1,5 +1,6 @@
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
+use vb6runtime::layout::model::container::{CommandButtonLayout, LabelLayout, TextBoxLayout};
 use vb6runtime::layout::model::{
     LayoutControlType, LayoutLeaf, LayoutNode, LayoutPosition, LayoutSize,
 };
@@ -8,11 +9,10 @@ use vb6runtime::layout::{
     renderer::{Renderer, TauriRenderer},
 };
 
-fn make_label_leaf(index: i32, value: &str) -> LayoutLeaf {
+fn make_label_leaf(index: i32, caption: &str) -> LayoutLeaf {
     let idx = index as f32;
-    LayoutLeaf {
+    LayoutLeaf::Label(LabelLayout {
         name: format!("Label{}", index),
-        control_type: LayoutControlType::Label,
         index,
         position: LayoutPosition {
             left: (idx * 200.0) % 500.0,
@@ -22,19 +22,17 @@ fn make_label_leaf(index: i32, value: &str) -> LayoutLeaf {
             width: 500.0,
             height: 200.0,
         },
-        style: Default::default(),
-        value: Some(value.to_string()),
+        caption: caption.to_string(),
         visible: true,
         enabled: true,
         ..Default::default()
-    }
+    })
 }
 
 fn make_button_leaf(index: i32) -> LayoutLeaf {
     let idx = index as f32;
-    LayoutLeaf {
+    LayoutLeaf::CommandButton(CommandButtonLayout {
         name: format!("Button{}", index),
-        control_type: LayoutControlType::CommandButton,
         index,
         position: LayoutPosition {
             left: (idx * 300.0) % 600.0,
@@ -44,19 +42,17 @@ fn make_button_leaf(index: i32) -> LayoutLeaf {
             width: 400.0,
             height: 200.0,
         },
-        style: Default::default(),
-        value: Some(format!("Button {}", index)),
+        caption: format!("Button {}", index),
         visible: true,
         enabled: true,
         ..Default::default()
-    }
+    })
 }
 
 fn make_textbox_leaf(index: i32) -> LayoutLeaf {
     let idx = index as f32;
-    LayoutLeaf {
+    LayoutLeaf::TextBox(TextBoxLayout {
         name: format!("Text{}", index),
-        control_type: LayoutControlType::TextBox,
         index,
         position: LayoutPosition {
             left: (idx * 250.0) % 550.0,
@@ -66,12 +62,11 @@ fn make_textbox_leaf(index: i32) -> LayoutLeaf {
             width: 600.0,
             height: 250.0,
         },
-        style: Default::default(),
-        value: Some(format!("Text {}", index)),
+        value: format!("Text {}", index),
         visible: true,
         enabled: true,
         ..Default::default()
-    }
+    })
 }
 
 fn build_form_with_labels(count: usize) -> layout::model::LayoutForm {
@@ -173,7 +168,7 @@ fn build_form_with_mixed_controls(count: usize) -> layout::model::LayoutForm {
 
 fn benchmark_render_10_controls(c: &mut Criterion) {
     let form = build_form_with_labels(10);
-    let renderer = TauriRenderer::new(false);
+    let renderer = TauriRenderer;
 
     c.bench_function("render_10_controls_labels", |b| {
         b.iter(|| {
@@ -185,7 +180,7 @@ fn benchmark_render_10_controls(c: &mut Criterion) {
 
 fn benchmark_render_100_controls(c: &mut Criterion) {
     let form = build_form_with_mixed_controls(100);
-    let renderer = TauriRenderer::new(false);
+    let renderer = TauriRenderer;
 
     c.bench_function("render_100_controls_mixed", |b| {
         b.iter(|| {
@@ -197,7 +192,7 @@ fn benchmark_render_100_controls(c: &mut Criterion) {
 
 fn benchmark_render_500_controls(c: &mut Criterion) {
     let form = build_form_with_labels(500);
-    let renderer = TauriRenderer::new(false);
+    let renderer = TauriRenderer;
 
     c.bench_function("render_500_controls_labels", |b| {
         b.iter(|| {
@@ -208,7 +203,7 @@ fn benchmark_render_500_controls(c: &mut Criterion) {
 }
 
 fn benchmark_diff_vs_full_render(c: &mut Criterion) {
-    let renderer = TauriRenderer::new(false);
+    let renderer = TauriRenderer;
 
     c.bench_function("full_render_50_controls", |b| {
         let form = build_form_with_mixed_controls(50);
@@ -220,7 +215,6 @@ fn benchmark_diff_vs_full_render(c: &mut Criterion) {
 
     c.bench_function("diff_render_50_controls_no_change", |b| {
         let form = build_form_with_mixed_controls(50);
-        // First render to capture snapshot
         let _ = renderer.render_node(&form.root_node);
         b.iter(|| {
             let mut f = form.clone();
@@ -240,11 +234,10 @@ fn benchmark_diff_vs_full_render(c: &mut Criterion) {
         b.iter(|| {
             let mut f = form.clone();
             f.snapshot = Some(f.root_node.to_snapshot());
-            // Mutate one leaf
             if let LayoutNode::Container(ref mut root) = f.root_node
-                && let Some(LayoutNode::Leaf(leaf)) = root.children.first_mut()
+                && let Some(LayoutNode::Leaf(LayoutLeaf::Label(label))) = root.children.first_mut()
             {
-                leaf.value = Some("MUTATED".to_string());
+                label.caption = "MUTATED".to_string();
             }
             let diff = f
                 .snapshot

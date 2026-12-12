@@ -32,22 +32,7 @@ mod integration_tests {
             .expect("failed to decode source file");
         let form_file = FormFile::parse(&source).unwrap_or_fail();
         let handle = layout::load_form(&form_file.form, vec![], &LayoutConfig::default());
-        let renderer = TauriRenderer::new(false);
-        layout::render(handle, &renderer)
-    }
-
-    fn render_form_with_scope(frm_path: &str) -> String {
-        let _lock = lock_test();
-        layout::form_store::reset();
-        let path = fixture_path(frm_path);
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| {
-            panic!("failed to read fixture {:?}: {}", path, e);
-        });
-        let source = SourceFile::decode_with_replacement(frm_path, &bytes)
-            .expect("failed to decode source file");
-        let form_file = FormFile::parse(&source).unwrap_or_fail();
-        let handle = layout::load_form(&form_file.form, vec![], &LayoutConfig::default());
-        let renderer = TauriRenderer::new(true);
+        let renderer = TauriRenderer;
         layout::render(handle, &renderer)
     }
 
@@ -80,22 +65,6 @@ mod integration_tests {
         assert!(
             html.contains("vb6-mnemonic"),
             "html should contain mnemonic span"
-        );
-    }
-
-    #[test]
-    fn scope_renderer_produces_valid_html() {
-        // Tests that the scoped renderer produces valid HTML output.
-        // Note: The .vb6-app scope root wrapper is not yet applied in render_container.
-        // This test verifies the renderer works without panicking.
-        let html = render_form_with_scope("simple.frm");
-        assert!(
-            !html.is_empty(),
-            "scoped render should produce non-empty HTML"
-        );
-        assert!(
-            html.contains("vb6-label"),
-            "scoped render should contain vb6-label"
         );
     }
 
@@ -216,7 +185,10 @@ mod integration_tests {
     #[test]
     fn empty_form_has_no_control_elements() {
         let html = render_form("empty_form.frm");
-        assert!(html.is_empty(), "empty form should produce no HTML");
+        assert!(
+            html.contains("vb6-form"),
+            "empty form should produce vb6-form wrapper"
+        );
         assert!(
             !html.contains("vb6-label"),
             "should not have label controls"
@@ -273,7 +245,7 @@ mod integration_tests {
                 .expect("failed to decode source file");
             let form_file = FormFile::parse(&source).unwrap_or_fail();
             let handle = layout::load_form(&form_file.form, vec![], &LayoutConfig::default());
-            let renderer = TauriRenderer::new(false);
+            let renderer = TauriRenderer;
             let html = layout::render(handle, &renderer);
             assert!(
                 !html.is_empty(),

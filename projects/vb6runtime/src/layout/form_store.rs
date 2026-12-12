@@ -102,6 +102,13 @@ pub fn reset() {
     *NEXT_HANDLE.lock().unwrap() = 0;
 }
 
+/// Return all form handles currently in the store.
+///
+/// This is used by the HTML snapshot feature to enumerate all loaded forms.
+pub fn handles() -> Vec<FormHandle> {
+    STORE.lock().unwrap().keys().cloned().collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

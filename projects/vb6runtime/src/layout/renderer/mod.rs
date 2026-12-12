@@ -27,12 +27,23 @@
 //! # Renderers
 //!
 //! - [`TauriRenderer`] — produces HTML fragment strings for Tauri webview injection.
-//!   Supports optional `.vb6-app` scope wrapping via the `with_scope` flag.
+//!   All CSS selectors are bare — no wrapper element required.
 //! - [`WebSysRenderer`] (behind `wasm` feature) — creates `web_sys::Element` objects
 //!   for direct DOM manipulation in the browser.
+//! - [`HeadlessRenderer`] — platform-agnostic HTML renderer for debugging/snapshot.
 
 use super::diff_tree::{DiffChange, DiffTree};
 use super::model::{LayoutContainer, LayoutLeaf, LayoutNode, LayoutStyle};
+
+/// Shared helper functions used across all renderers.
+pub mod common;
+
+/// Control rendering dispatch module.
+pub mod controls;
+
+/// Platform-agnostic HTML renderer available on all targets.
+pub mod headless;
+pub use headless::HeadlessRenderer;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod tauri;

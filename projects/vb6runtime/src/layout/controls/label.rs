@@ -39,7 +39,7 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
             .map(|f| if f.underline { "underline" } else { "none" }.to_string()),
         text_align: alignment_css(props.alignment),
         white_space: match props.word_wrap {
-            WordWrap::NonWrapping => Some("nowrap".to_string()),
+            WordWrap::NonWrapping => Some("normal".to_string()),
             WordWrap::Wrapping => Some("pre-wrap".to_string()),
         },
         cursor: mouse_pointer_css(props.mouse_pointer),
@@ -59,7 +59,7 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
                 "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)"
                     .to_string(),
             ),
-            vb6parse::language::Appearance::Flat => None,
+            vb6parse::language::Appearance::Flat => Some("none".to_string()),
         },
         ..LayoutStyle::default()
     };
@@ -103,7 +103,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_label_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none" to override CSS class
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 
     fn make_font(name: &str, size: f32) -> vb6parse::language::Font {
@@ -163,20 +164,20 @@ mod tests {
         };
         let config = test_config();
         let style = build_label_style(&props, &config);
-        // Wrapping → pre-wrap is the VB6 default → zeroed by diff_against
-        assert_eq!(style.white_space, None);
+        // Wrapping → pre-wrap differs from default (normal) → preserved
+        assert_eq!(style.white_space, Some("pre-wrap".to_string()));
     }
 
     #[test]
-    fn word_wrap_non_wrapping_preserved() {
+    fn word_wrap_non_wrapping_is_default() {
         let props = LabelProperties {
             word_wrap: WordWrap::NonWrapping,
             ..Default::default()
         };
         let config = test_config();
         let style = build_label_style(&props, &config);
-        // NonWrapping differs from default Wrapping → preserved
-        assert_eq!(style.white_space, Some("nowrap".to_string()));
+        // NonWrapping → normal is the VB6 default → zeroed by diff_against
+        assert_eq!(style.white_space, None);
     }
 
     #[test]
@@ -187,7 +188,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_label_style(&props, &config);
-        assert_eq!(style.white_space, Some("nowrap".to_string()));
+        // NonWrapping → normal is the VB6 default → zeroed by diff_against
+        assert_eq!(style.white_space, None);
     }
 
     #[test]

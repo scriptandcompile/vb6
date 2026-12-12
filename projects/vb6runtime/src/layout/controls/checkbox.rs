@@ -5,9 +5,7 @@
 //! - `fore_color` → `color`
 //! - `font` → `font_family`, `font_size`, `font_weight`, `font_style`, `text_decoration`
 
-use vb6parse::language::{
-    CheckBoxProperties, JustifyAlignment, OptionButtonProperties, TextDirection,
-};
+use vb6parse::language::{CheckBoxProperties, OptionButtonProperties, TextDirection};
 
 use super::super::LayoutConfig;
 use super::super::color::{color_to_css, mouse_pointer_css};
@@ -42,7 +40,7 @@ pub fn build_checkbox_style(props: &CheckBoxProperties, config: &LayoutConfig) -
         vb6parse::language::Appearance::ThreeD => Some(
             "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
         ),
-        vb6parse::language::Appearance::Flat => None,
+        vb6parse::language::Appearance::Flat => Some("none".to_string()),
     };
 
     style.cursor = mouse_pointer_css(props.mouse_pointer);
@@ -50,11 +48,6 @@ pub fn build_checkbox_style(props: &CheckBoxProperties, config: &LayoutConfig) -
         Some("rtl".to_string())
     } else {
         None
-    };
-
-    style.text_align = match props.alignment {
-        JustifyAlignment::LeftJustify => Some("left".to_string()),
-        JustifyAlignment::RightJustify => Some("right".to_string()),
     };
 
     // Diff against VB6 defaults — set matching fields to None
@@ -95,7 +88,7 @@ pub fn build_optionbutton_style(
         vb6parse::language::Appearance::ThreeD => Some(
             "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)".to_string(),
         ),
-        vb6parse::language::Appearance::Flat => None,
+        vb6parse::language::Appearance::Flat => Some("none".to_string()),
     };
 
     style.cursor = mouse_pointer_css(props.mouse_pointer);
@@ -103,11 +96,6 @@ pub fn build_optionbutton_style(
         Some("rtl".to_string())
     } else {
         None
-    };
-
-    style.text_align = match props.alignment {
-        JustifyAlignment::LeftJustify => Some("left".to_string()),
-        JustifyAlignment::RightJustify => Some("right".to_string()),
     };
 
     // Diff against VB6 defaults — set matching fields to None
@@ -151,7 +139,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_checkbox_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none" to override CSS class
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 
     #[test]
@@ -290,6 +279,7 @@ mod tests {
         };
         let config = test_config();
         let style = build_optionbutton_style(&props, &config);
-        assert!(style.box_shadow.is_none());
+        // Flat differs from ThreeD default → preserved as "none" to override CSS class
+        assert_eq!(style.box_shadow, Some("none".to_string()));
     }
 }
