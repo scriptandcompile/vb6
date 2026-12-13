@@ -74,8 +74,20 @@ fn apply_to_leaf(leaf: &mut LayoutLeaf, property: &str, value: &str) {
             LayoutLeaf::TextBox(t) if matches!(property, "text" | "value") => {
                 t.value = value.to_string()
             }
+            LayoutLeaf::ComboBox(c) if property == "list" => c.items = split_list(value),
+            LayoutLeaf::ListBox(l) if property == "list" => l.items = split_list(value),
             _ => {}
         },
+    }
+}
+
+/// The drained list contents (`AddItem`/`Clear`) arrive newline-joined; an
+/// empty string is an empty list.
+fn split_list(value: &str) -> Vec<String> {
+    if value.is_empty() {
+        Vec::new()
+    } else {
+        value.split('\n').map(str::to_string).collect()
     }
 }
 

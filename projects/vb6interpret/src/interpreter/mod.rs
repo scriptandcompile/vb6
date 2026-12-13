@@ -630,17 +630,21 @@ impl Interpreter {
                     .cloned()
                     .unwrap_or_else(|| VBVariant::String(String::new()));
                 state.list.push(item);
-                Ok(())
             }
             ("ComboBox" | "ListBox", "clear") => {
                 state.list.clear();
-                Ok(())
             }
-            (type_name, _) => Err(VBError::with_description(
-                err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
-                format!("'{method}' is not a property or method of {type_name} '{control}'"),
-            )),
+            (type_name, _) => {
+                return Err(VBError::with_description(
+                    err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
+                    format!("'{method}' is not a property or method of {type_name} '{control}'"),
+                ));
+            }
         }
+        // The list contents changed: the control's drained updates must
+        // include them, so a host UI re-renders the option list.
+        self.dirty_controls.insert(control.to_lowercase());
+        Ok(())
     }
 
     /// Whether `control` is a control of a loaded form.
@@ -694,6 +698,18 @@ impl Interpreter {
                     if let Ok(value) = value.as_string() {
                         updates.push((control.clone(), property.clone(), value));
                     }
+                }
+                // The list contents mutated by `AddItem`/`Clear` travel with
+                // the control's updates as one whole-list value: the host
+                // rebuilds the rendered option list. Items are joined with
+                // newlines; an empty list drains as the empty string.
+                if matches!(state.type_name, "ComboBox" | "ListBox") {
+                    let items: Vec<String> = state
+                        .list
+                        .iter()
+                        .map(|item| item.as_string().unwrap_or_default())
+                        .collect();
+                    updates.push((control.clone(), "list".to_string(), items.join("\n")));
                 }
             }
         }

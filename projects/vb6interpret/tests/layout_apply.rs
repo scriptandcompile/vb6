@@ -17,11 +17,15 @@ Begin VB.Form Form1\n\
    Begin VB.TextBox Text1\n\
       Text            =   \"init\"\n\
    End\n\
+    Begin VB.ComboBox cboList\n\
+      Text            =   \"pick\"\n\
+    End\n\
 End\n\
 Attribute VB_Name = \"Form1\"\n\
 Private Sub Main()\n\
     cmdOK.Caption = \"clicked\"\n\
     Text1.Text = \"typed\"\n\
+    cboList.AddItem \"Added\"\n\
 End Sub\n";
 
 fn project(source: &str) -> LoadedProject {
@@ -68,6 +72,23 @@ fn leaf_text(form_handle: u32, control: &str) -> Option<String> {
     layout::get_form(form_handle, |form| find(&form.root_node, control)).flatten()
 }
 
+/// Reads a ComboBox leaf's `items` from the layout model by control name.
+fn combo_items(form_handle: u32, control: &str) -> Option<Vec<String>> {
+    use vb6runtime::layout::model::{LayoutLeaf, LayoutNode};
+    fn find(node: &LayoutNode, control: &str) -> Option<Vec<String>> {
+        if let LayoutNode::Leaf(leaf) = node
+            && leaf.name().eq_ignore_ascii_case(control)
+        {
+            if let LayoutLeaf::ComboBox(c) = leaf {
+                return Some(c.items.clone());
+            }
+            return None;
+        }
+        node.children().iter().find_map(|c| find(c, control))
+    }
+    layout::get_form(form_handle, |form| find(&form.root_node, control)).flatten()
+}
+
 #[test]
 fn caption_writes_land_on_the_layout_model() {
     // 1. The interpreter runs the writes;
@@ -89,4 +110,9 @@ fn caption_writes_land_on_the_layout_model() {
     // 3. and the model now renders the new values.
     assert_eq!(leaf_text(handle, "cmdOK").as_deref(), Some("clicked"));
     assert_eq!(leaf_text(handle, "Text1").as_deref(), Some("typed"));
+    assert_eq!(
+        combo_items(handle, "cboList"),
+        Some(vec!["Added".to_string()]),
+        "AddItem must land on the model's ComboBox items"
+    );
 }

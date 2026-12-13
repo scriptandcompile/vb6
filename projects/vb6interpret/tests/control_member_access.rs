@@ -75,6 +75,7 @@ Private Sub Main()\n\
     cboItems.AddItem \"Item 2\"\n\
     Debug.Print \"count=\" & cboItems.ListCount\n\
     cboItems.Clear\n\
+    cboItems.AddItem \"Item 3\"\n\
     Debug.Print \"after=\" & cboItems.ListCount\n\
 End Sub\n";
     let mut interpreter = Interpreter::new();
@@ -83,7 +84,18 @@ End Sub\n";
         .expect("run project");
     assert_eq!(
         interpreter.output(),
-        ["count=2".to_string(), "after=0".to_string()]
+        ["count=2".to_string(), "after=1".to_string()]
+    );
+    // The host UI re-renders the option list from the drained updates: a
+    // dirty control's entry is its *final* whole list, joined with newlines.
+    let updates = interpreter.take_control_updates();
+    assert!(
+        updates.contains(&(
+            "cboitems".to_string(),
+            "list".to_string(),
+            "Item 3".to_string()
+        )),
+        "updates: {updates:?}"
     );
 }
 
