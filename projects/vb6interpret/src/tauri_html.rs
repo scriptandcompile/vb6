@@ -112,7 +112,18 @@ pub fn build_page(
                             console.error('Event error:', err);
                         }});
                 }};
-                el.addEventListener(window._vb6ToDomEvent(binding.event), el[key]);
+                // A captioned CheckBox/OptionButton renders as
+                // <label id="…"><input type="checkbox">…</label>: a click on the
+                // caption fires both the bubbling click and one the browser
+                // forwards to the inner input, so a listener on the label runs
+                // twice per click. Bind the input — every click path lands on
+                // it exactly once.
+                var clickTarget = el;
+                if (el.tagName === 'LABEL') {{
+                    var toggle = el.querySelector('input[type="checkbox"], input[type="radio"]');
+                    if (toggle) clickTarget = toggle;
+                }}
+                clickTarget.addEventListener(window._vb6ToDomEvent(binding.event), el[key]);
             }});
         }};
 
