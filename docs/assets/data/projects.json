@@ -186,15 +186,45 @@
     "slug": "vb6compile",
     "name": "vb6compile",
     "category": "Compiler",
-    "status": "design",
-    "statusLabel": "In Design",
-    "statusDetail": "Native compiler architecture and targets are being defined.",
-    "summary": "Compile VB6 source into native executables or generated code.",
+    "status": "development",
+    "statusLabel": "In Development",
+    "statusDetail": "Typed HIR to Microsoft P-Code pipeline implemented; CLI and native backends still planned.",
+    "summary": "Compile VB6 source into Microsoft P-Code, with native executable targets planned.",
     "repoUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6compile",
     "docsUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6compile/docs/",
     "notes": [
-      "Likely depends on vb6codegen and vb6core.",
-      "Needs a clear release and runtime strategy."
+      "Consumes vb6semantic typed HIR and emits into the vb6pcode program container via the vba6-ast-codegen emitter.",
+      "See the HIR to P-Code integration doc for the current opcode tranche and limits."
+    ]
+  },
+  {
+    "slug": "vb6pcode",
+    "name": "vb6pcode",
+    "category": "Compiler",
+    "status": "development",
+    "statusLabel": "In Development",
+    "statusDetail": "Standalone Microsoft P-Code catalog, decoder, and versioned program container.",
+    "summary": "Microsoft's six dispatch tables, operand formats, and a platform-independent P-Code container.",
+    "repoUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6pcode",
+    "docsUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6pcode/README.md",
+    "notes": [
+      "Represents Microsoft's P-Code namespace; only versioned MX extensions may add to it.",
+      "The vb6compile pipeline emits its program bytes into the vb6pcode::program container."
+    ]
+  },
+  {
+    "slug": "vb6astcodegen",
+    "name": "vb6astcodegen",
+    "category": "Compiler",
+    "status": "development",
+    "statusLabel": "In Development",
+    "statusDetail": "Dependency-free emitter recovered from the VBA6 native AST dispatcher.",
+    "summary": "Typed numeric AST to P-Code emitter with table-driven opcode selection and builtin lowering.",
+    "repoUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6astcodegen",
+    "docsUrl": "https://github.com/scriptandcompile/vb6/tree/master/projects/vb6astcodegen/README.md",
+    "notes": [
+      "Package name vba6-ast-codegen; its \"AST\" is Microsoft's numeric AST, not the workspace AST.",
+      "Differentially validated against the supplied decompilation snapshot; re-exports into vb6compile as native_ast_codegen."
     ]
   },
   {

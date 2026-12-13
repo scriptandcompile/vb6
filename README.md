@@ -12,11 +12,13 @@ cross-compilation, interpretation, and formatting.
 | vb6runtime | Active | VB6 standard library and runtime |
 | vb6semantic | Active | Semantic analysis and type checking |
 | vb6interpret | Active | VB6 interpreter and REPL |
+| vb6pcode | Active | Microsoft P-Code catalog and decoder |
+| vb6astcodegen | Active | Recovered native AST → P-Code emitter (package `vba6-ast-codegen`) |
 | vb6format | Active | VB6 source code formatter |
 | vb6harness | Active | Test harness and golden-file comparisons |
 | vb6grammarfuzz | Active | Grammar fuzzing tool |
 | aspen | Active | Workspace-level analyzer and formatter |
-| vb6compile | Planning | Compiler pipeline (not yet implemented) |
+| vb6compile | Active | Typed HIR → Microsoft P-Code compiler pipeline |
 | vb6codegen | Planning | Code generation backends (not yet implemented) |
 | vb6libraries | Planning | Library detection and mapping (not yet implemented) |
 | vb6convert | Planning | Cross-language conversion tools (not yet implemented) |
@@ -44,7 +46,7 @@ The workspace is organized into layers:
 2. **Runtime** — vb6runtime (standard library, I/O)
 3. **Analysis** — vb6semantic (symbol tables, type checking), aspen (workspace analysis)
 4. **Execution** — vb6interpret (interpreted execution)
-5. **Codegen** — vb6compile, vb6codegen (future: compiled output)
+5. **Codegen** — vb6compile (HIR → P-Code pipeline), vb6pcode (P-Code catalog/decoder), vb6astcodegen (recovered native AST emitter); vb6codegen (future: compiled output)
 6. **Tooling** — vb6harness (testing), vb6format (formatting), vb6grammarfuzz (fuzzing)
 
 ## Links

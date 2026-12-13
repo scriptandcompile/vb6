@@ -1,18 +1,23 @@
 # vb6compile
 
-A Visual Basic 6 compiler that transforms VB6 code into native executables or other target languages.
+A Visual Basic 6 compiler that transforms VB6 code into Microsoft P-Code today,
+and into native executables or other target languages in the future.
 
-## Implementation Status: PLANNING
+## Implementation Status: IN DEVELOPMENT
 
-> This crate is in the planning phase. The documentation below describes
-> the intended design. The current source code is a stub and most features
-> are not yet implemented.
+> The typed HIR to Microsoft P-Code pipeline is implemented:
+> `compile_source`/`compile_hir` lower `vb6semantic`'s typed HIR into the
+> versioned `vb6pcode::program` container through the recovered native AST
+> emitter `vba6-ast-codegen` (re-exported as `native_ast_codegen`). See the
+> [HIR to P-Code integration doc](../../docs/integration/HIR-PCODE.md) for the
+> current opcode tranche and its limits. The sections below describe the
+> planned native backends, which remain unimplemented.
 
 ## Overview
 
-`vb6compile` (short command: `vb6c`) is an ahead-of-time compiler for VB6 that generates efficient, native code or transpiles to modern languages. It supports multiple backends including Rust, LLVM, and JavaScript.
+`vb6compile` (short command: `vb6c`) is an ahead-of-time compiler for VB6. Its first backend target is Microsoft's own P-Code; future backends include Rust, LLVM, and JavaScript.
 
-**Note:** The CLI, backends, and optimization pipeline are not yet implemented.
+**Note:** The CLI, native backends, and optimization pipeline are not yet implemented.
 
 ## Features
 
