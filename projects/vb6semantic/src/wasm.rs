@@ -222,6 +222,7 @@ fn error_type_name(error: &SemanticError) -> &'static str {
         SemanticError::FileReadError { .. } => "FileReadError",
         SemanticError::FileParseError { .. } => "FileParseError",
         SemanticError::AnalysisError(_) => "AnalysisError",
+        SemanticError::UnsupportedFeature { .. } => "UnsupportedFeature",
     }
 }
 
@@ -235,7 +236,8 @@ fn error_location(error: &SemanticError) -> Option<LocationInfo> {
         | SemanticError::InvalidOperation { location, .. }
         | SemanticError::InaccessibleSymbol { location, .. }
         | SemanticError::InvalidAssignment { location, .. }
-        | SemanticError::ParameterMismatch { location, .. } => Some(convert_location(location)),
+        | SemanticError::ParameterMismatch { location, .. }
+        | SemanticError::UnsupportedFeature { location, .. } => Some(convert_location(location)),
         _ => None,
     }
 }

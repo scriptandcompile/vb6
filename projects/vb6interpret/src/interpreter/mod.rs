@@ -307,35 +307,47 @@ impl Interpreter {
         }
 
         // Merge all procedures from modules, classes, and forms.
+        //
+        // The file CST omits the leading attribute/header lines
+        // (`line_offset`), so shift each file's procedure line numbers to make
+        // them absolute. The procedure `line` seeds `current_stmt_line` (via
+        // `call_sub`), and runtime errors report `current_stmt_line` directly,
+        // so without the shift a form error would be reported at a CST-relative
+        // line (e.g. line 2 instead of line 44).
         self.procedures.clear();
 
         for module in &project.modules {
             let root = module.parsed.cst.to_root_node();
-            let program = crate::program::build_program(&root, &module.name);
+            let mut program = crate::program::build_program(&root, &module.name);
+            program.offset_procedure_lines(module.parsed.line_offset);
             self.procedures.extend(program.procedures);
         }
 
         for class in &project.classes {
             let root = class.parsed.cst.to_root_node();
-            let program = crate::program::build_program(&root, &class.name);
+            let mut program = crate::program::build_program(&root, &class.name);
+            program.offset_procedure_lines(class.parsed.line_offset);
             self.procedures.extend(program.procedures);
         }
 
         for form in &project.forms {
             let root = form.parsed.cst.to_root_node();
-            let program = crate::program::build_program(&root, &form.name);
+            let mut program = crate::program::build_program(&root, &form.name);
+            program.offset_procedure_lines(form.parsed.line_offset);
             self.procedures.extend(program.procedures);
         }
 
         // Module-level statements execute in VBP file order (modules only).
+        // `source_line_offset` stays 0 because the shift above already bakes
+        // the offset into every procedure; module roots start at the offset too.
         for entry in &project.file_entries {
             if let crate::project::ProjectFileEntry::Module { name, .. } = entry
                 && let Some(mod_) = project.modules.iter().find(|m| m.name == *name)
             {
                 let root = mod_.parsed.cst.to_root_node();
                 self.module_name = mod_.name.clone();
-                self.source_line_offset = mod_.parsed.line_offset;
-                self.exec_statements(&root, 1)?;
+                self.source_line_offset = 0;
+                self.exec_statements(&root, 1 + mod_.parsed.line_offset)?;
                 if self.terminated {
                     return Ok(());
                 }

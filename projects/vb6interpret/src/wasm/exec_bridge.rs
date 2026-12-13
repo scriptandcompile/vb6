@@ -116,7 +116,8 @@ pub fn call_sub(state_handle: u32, name: &str) -> Result<JsValue, JsError> {
     let debug = build_debug_state(&state.interpreter);
 
     match result {
-        Ok(Flow::Next | Flow::Return | Flow::BreakLoop) => Ok(to_value(&WasmRunOutput {
+        Ok(Flow::Next | Flow::Return | Flow::BreakLoop)
+        | Ok(Flow::ContinueFor | Flow::ContinueDo) => Ok(to_value(&WasmRunOutput {
             successful: true,
             output_lines: Vec::new(),
             output_text: new_output,

@@ -155,6 +155,25 @@ pub struct Program {
     pub entry: String,
 }
 
+impl Program {
+    /// Shift every procedure's `line`/`end_line` up by `offset`.
+    ///
+    /// File parsing omits the leading attribute/header lines (VB6 header
+    /// attributes, form `Begin ... End` blocks) from the CST, so the CST is
+    /// relative to the start of the code section. Adding the file's
+    /// `line_offset` restores source-file line numbers, which the interpreter
+    /// reports in runtime errors and debug state.
+    pub(crate) fn offset_procedure_lines(&mut self, offset: usize) {
+        if offset == 0 {
+            return;
+        }
+        for procedure in self.procedures.values_mut() {
+            procedure.line += offset;
+            procedure.end_line += offset;
+        }
+    }
+}
+
 /// Determine the return type of a procedure from its CST node.
 ///
 /// The return type, when present, appears as `AsKeyword` followed by a type
