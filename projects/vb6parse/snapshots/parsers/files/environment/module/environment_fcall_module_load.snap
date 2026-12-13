@@ -1,6 +1,5 @@
 ---
 source: projects/vb6parse/tests/files/environment/module.rs
-assertion_line: 181
 expression: module
 ---
 name: Fcall
@@ -10416,7 +10415,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing

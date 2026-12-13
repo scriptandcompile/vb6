@@ -1,6 +1,5 @@
 ---
 source: projects/vb6parse/tests/files/environment/class.rs
-assertion_line: 2679
 expression: class
 ---
 header:
@@ -1315,7 +1314,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing

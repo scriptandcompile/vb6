@@ -1,6 +1,5 @@
 ---
 source: projects/vb6parse/tests/files/environment/module.rs
-assertion_line: 844
 expression: module
 ---
 name: ServerMod
@@ -520,7 +519,7 @@ cst:
                         text: Is
                       - kind: Whitespace
                         text: " "
-                      - kind: IdentifierExpression
+                      - kind: LiteralExpression
                         children:
                           - kind: NothingKeyword
                             text: Nothing
@@ -3198,7 +3197,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing
@@ -3222,7 +3221,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing
@@ -3800,7 +3799,7 @@ cst:
                         text: Is
                       - kind: Whitespace
                         text: " "
-                      - kind: IdentifierExpression
+                      - kind: LiteralExpression
                         children:
                           - kind: NothingKeyword
                             text: Nothing
@@ -5712,7 +5711,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing

@@ -1,6 +1,5 @@
 ---
 source: projects/vb6parse/tests/files/cdiu_beat_up_editor/module.rs
-assertion_line: 241
 expression: module
 ---
 name: cma7
@@ -3380,7 +3379,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing
@@ -3402,7 +3401,7 @@ cst:
                     text: "="
                   - kind: Whitespace
                     text: " "
-                  - kind: IdentifierExpression
+                  - kind: LiteralExpression
                     children:
                       - kind: NothingKeyword
                         text: Nothing
