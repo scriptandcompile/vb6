@@ -263,12 +263,34 @@ fn page_html(fragment: &str, surface: &str) -> String {
     )
 }
 
+/// Channel drift the IDE comparison absorbs, in levels per channel.
+///
+/// The IDE capture and the host capture never agree byte-for-byte: Chromium's
+/// CSS system color `ButtonFace` resolves to `#efefef` on this host where GDI's
+/// 3D face is `(240, 240, 240)`. Tier 3 stays byte-exact — both captures come
+/// from the same Chromium build — but a one-level system-color drift against
+/// the ground truth is not the signal worth reporting.
+pub const IDE_PIXEL_CHANNEL_TOLERANCE: u8 = 2;
+
+/// Whether two pixels agree within `channel_tolerance` levels per channel.
+fn pixels_close(
+    expected: &image::Rgba<u8>,
+    actual: &image::Rgba<u8>,
+    channel_tolerance: u8,
+) -> bool {
+    expected
+        .0
+        .iter()
+        .zip(actual.0.iter())
+        .all(|(want, got)| want.abs_diff(*got) <= channel_tolerance)
+}
+
 /// Pixel diff of two PNG captures.
 ///
 /// The diff image keeps unchanged pixels from `actual` at a quarter intensity
 /// so the form still reads, and paints differing pixels red — the conventional
 /// "what changed" overlay.
-fn diff_captures(expected: &[u8], actual: &[u8]) -> Result<PixelStatus> {
+fn diff_captures(expected: &[u8], actual: &[u8], channel_tolerance: u8) -> Result<PixelStatus> {
     use anyhow::Context as _;
     let expected = image::load_from_memory(expected).context("failed to decode the golden png")?;
     let actual = image::load_from_memory(actual).context("failed to decode the captured png")?;
@@ -287,7 +309,7 @@ fn diff_captures(expected: &[u8], actual: &[u8]) -> Result<PixelStatus> {
         for y in 0..actual.height() {
             let expected_pixel = expected.get_pixel(x, y);
             let actual_pixel = actual.get_pixel(x, y);
-            if expected_pixel == actual_pixel {
+            if pixels_close(expected_pixel, actual_pixel, channel_tolerance) {
                 let dimmed = image::Rgba([
                     (actual_pixel[0] as f32 * 0.25) as u8,
                     (actual_pixel[1] as f32 * 0.25) as u8,
@@ -336,7 +358,7 @@ fn capture_and_compare(
         golden::save_result(results_dir, &test.stem, &format!("{label}.png"), &png)?;
         let status = match golden::load_png(golden_dir, &test.stem, label)? {
             None => PixelStatus::MissingGolden,
-            Some(golden) => diff_captures(&golden, &png)?,
+            Some(golden) => diff_captures(&golden, &png, 0)?,
         };
         engines.push((form.engine, status));
         captures.insert(form.engine, png);
@@ -348,7 +370,7 @@ fn capture_and_compare(
     let wasm = captures
         .get(&VisualEngineId::Wasm)
         .ok_or_else(|| anyhow!("no WASM capture produced"))?;
-    let cross = diff_captures(tauri, wasm)?;
+    let cross = diff_captures(tauri, wasm, 0)?;
     if let PixelStatus::Differs { diff_png, .. } = &cross {
         golden::save_result(results_dir, &test.stem, "tauri-vs-wasm.png", diff_png)?;
     }
@@ -629,7 +651,7 @@ pub fn compare_ide_golden(
     };
     let host = |engine: &str| -> Result<PixelStatus> {
         Ok(match golden::load_png(golden_dir, stem, engine)? {
-            Some(capture) => diff_captures(&ide, &capture)?,
+            Some(capture) => diff_captures(&ide, &capture, IDE_PIXEL_CHANNEL_TOLERANCE)?,
             None => PixelStatus::MissingGolden,
         })
     };
@@ -666,8 +688,9 @@ pub fn missing_ide_goldens(tests: &[FormTest], golden_dir: &Path) -> Vec<String>
 ///
 /// The PNG is re-encoded rather than copied: a capture tool can leave tEXt
 /// chunks behind (capture timestamps, the path it came from, the machine's
-/// name), and those must not be committed. Re-encoding keeps the goldens to
-/// pixels only.
+/// name), and those must not be committed. The alpha channel goes too: GDI
+/// leaves it undefined, and a screenshot's alpha is never meaningful, whereas
+/// a transparent alpha would compare as a whole-image difference.
 ///
 /// Returns the stems imported.
 pub fn import_ide_goldens(captured: &Path, golden_dir: &Path) -> Result<Vec<String>> {
@@ -690,7 +713,7 @@ pub fn import_ide_goldens(captured: &Path, golden_dir: &Path) -> Result<Vec<Stri
         else {
             continue;
         };
-        let bytes = strip_png_metadata(&std::fs::read(&path)?)?;
+        let bytes = normalize_capture(&std::fs::read(&path)?)?;
         golden::save_png(golden_dir, &stem, "ide", &bytes)?;
         imported.push(stem);
     }
@@ -699,10 +722,11 @@ pub fn import_ide_goldens(captured: &Path, golden_dir: &Path) -> Result<Vec<Stri
 }
 
 /// Re-encode a PNG, dropping every chunk but the pixels.
-fn strip_png_metadata(png: &[u8]) -> Result<Vec<u8>> {
+fn normalize_capture(png: &[u8]) -> Result<Vec<u8>> {
     let image = image::load_from_memory(png).context("Failed to read an imported PNG")?;
     let mut encoded = Vec::new();
     image
+        .to_rgb8()
         .write_to(&mut Cursor::new(&mut encoded), image::ImageFormat::Png)
         .context("Failed to re-encode an imported PNG")?;
     Ok(encoded)
@@ -747,7 +771,7 @@ mod tests {
     #[test]
     fn identical_captures_match() {
         let png = flat(4, 4, image::Rgba([10, 20, 30, 255]));
-        let status = diff_captures(&png, &png).unwrap();
+        let status = diff_captures(&png, &png, 0).unwrap();
         assert!(matches!(status, PixelStatus::Identical));
         assert!(status.matches());
         assert_eq!(status.ratio(), 0.0);
@@ -761,7 +785,7 @@ mod tests {
             encode(&image)
         };
         let actual = flat(2, 1, image::Rgba([0, 0, 0, 255]));
-        let status = diff_captures(&expected, &actual).unwrap();
+        let status = diff_captures(&expected, &actual, 0).unwrap();
         let PixelStatus::Differs {
             mismatched,
             total,
@@ -782,7 +806,7 @@ mod tests {
     fn size_mismatch_is_reported() {
         let a = flat(2, 2, image::Rgba([0, 0, 0, 255]));
         let b = flat(3, 2, image::Rgba([0, 0, 0, 255]));
-        let status = diff_captures(&a, &b).unwrap();
+        let status = diff_captures(&a, &b, 0).unwrap();
         assert!(matches!(
             status,
             PixelStatus::SizeMismatch {
@@ -808,6 +832,25 @@ mod tests {
         };
         assert!(!large.matches());
         assert!(PixelStatus::MissingGolden.matches());
+    }
+
+    #[test]
+    fn pixels_drift_apart_within_the_channel_tolerance() {
+        let gdi_face = image::Rgba([240, 240, 240, 255]);
+        let css_face = image::Rgba([239, 239, 239, 255]);
+        assert!(!pixels_close(&gdi_face, &css_face, 0));
+        assert!(pixels_close(
+            &gdi_face,
+            &css_face,
+            IDE_PIXEL_CHANNEL_TOLERANCE
+        ));
+        // A real color change stays a difference even with the drift absorbed.
+        let form_back = image::Rgba([192, 192, 192, 255]);
+        assert!(!pixels_close(
+            &gdi_face,
+            &form_back,
+            IDE_PIXEL_CHANNEL_TOLERANCE
+        ));
     }
 
     #[test]
@@ -935,6 +978,48 @@ mod tests {
         // A missing VM export is an instruction, not a crash.
         let error = import_ide_goldens(&dir.path().join("nowhere"), &golden).unwrap_err();
         assert!(error.to_string().contains("capture the IDE windows"));
+    }
+
+    #[test]
+    fn importing_an_ide_screenshot_drops_the_alpha_channel() {
+        let dir = tempfile::tempdir().unwrap();
+        let captured = dir.path().join("vm");
+        let golden = dir.path().join("golden");
+        let results = dir.path().join("results");
+        std::fs::create_dir_all(&captured).unwrap();
+
+        // GDI's 32-bit DIB leaves alpha undefined, and a transparent alpha
+        // would compare as a whole-image difference against an opaque capture.
+        std::fs::write(
+            captured.join("alpha.png"),
+            encode(&image::RgbaImage::from_pixel(
+                3,
+                1,
+                image::Rgba([3, 4, 5, 0]),
+            )),
+        )
+        .unwrap();
+        golden::save_png(
+            &golden,
+            "alpha",
+            "tauri",
+            &flat(3, 1, image::Rgba([3, 4, 5, 255])),
+        )
+        .unwrap();
+        golden::save_png(
+            &golden,
+            "alpha",
+            "wasm",
+            &flat(3, 1, image::Rgba([3, 4, 5, 255])),
+        )
+        .unwrap();
+
+        import_ide_goldens(&captured, &golden).unwrap();
+        let compared = compare_ide_golden("alpha", &golden, &results)
+            .unwrap()
+            .unwrap();
+        assert!(matches!(compared.tauri, PixelStatus::Identical));
+        assert!(matches!(compared.wasm, PixelStatus::Identical));
     }
 
     /// Insert a `tEXt` chunk ahead of a PNG's IEND, as a capture tool might.

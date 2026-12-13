@@ -209,8 +209,8 @@ and WASM stays the host-independent signal.
 
 The comparison half of that split is implemented (see Phase 4): `ide.png` is
 compared against the host captures by `visual run`, and imported by
-`visual update --ide-from`. The capture half is *not* code in this repo: the
-`cfg(windows)` GDI path below is the design, not a shipped module.
+`visual update --ide-from`. The capture half is VM-side: the scripts in
+`docs/vm-capture/` build each form and capture it on the VM.
 
 ## Test Design
 
@@ -235,7 +235,7 @@ parsing, twip and color conversions are exercised by every visual test.
 #   │   ├── basic_label/
 #   │   │   ├── tauri.html            # For Tier 1/2 comparison
 #   │   │   ├── wasm.html
-#   │   │   ├── vb6.png               # Ground truth (Phase 4)
+#   │   │   ├── ide.png               # Ground truth (Phase 4, VM capture)
 #   │   │   ├── tauri.png             # Phase 3
 #   │   │   ├── wasm.png
 #   │   │   └── tauri-vs-wasm.png     # Tier 3 pixel diff (results/ on a run)
@@ -433,10 +433,10 @@ from that renderer's own wrapper style, and the rendered wrapper is unwrapped
 so the surface is drawn once: otherwise both captures inherit a nested border
 and the pixel comparison measures the wrapper instead of the form.
 
-### Phase 4 — VB6 IDE Screenshot (partly implemented)
+### Phase 4 — VB6 IDE Screenshot (implemented)
 
-**Scope:** Ground truth from VB6.exe on the Windows VM. The capture stays on the
-VM; the comparison is host-independent and implemented.
+**Scope:** Ground truth from real VB6 on the Windows VM. The capture stays on
+the VM; the comparison is host-independent.
 
 **Delivered:**
 - `golden/<test>/ide.png` comparison: `visual run` pixel-diffs the committed IDE
@@ -444,32 +444,24 @@ VM; the comparison is host-independent and implemented.
   `results/<test>/ide-vs-{tauri,wasm}.png`. No VM, no browser, no cargo feature.
 - `visual update --ide-from <dir>` imports a directory of VM screenshots as the
   `ide.png` goldens, re-encoding each PNG so capture-tool metadata (timestamp,
-  path, machine name) never enters the repo.
-- The budget is deliberately loose (`IDE_MISMATCH_TOLERANCE`, 20% of pixels):
-  GDI rasterizes fonts differently from Chromium. A ground-truth mismatch is
-  advisory without `--strict`.
+  path, machine name) and GDI's undefined alpha channel never enter the repo.
+- The VM capture kit: `docs/vm-capture/` builds each corpus form as a VB6
+  executable, then captures the form window's client area with
+  `PrintWindow` from the interactive session (a VB6 form only paints there).
+  A `cfg(windows)` capture path was not written: it could only ever run on the
+  VM, and the VM-side scripts are the honest place for it.
+- The budget is deliberately loose (`IDE_MISMATCH_TOLERANCE`, 20% of pixels),
+  and a two-level per-channel drift is absorbed: Chromium resolves the CSS
+  `ButtonFace` system color to `#efefef` where GDI's 3D face is
+  `(240, 240, 240)`. A ground-truth mismatch is advisory without `--strict`.
 
-**Not delivered:** the capture itself. The plan's `cfg(windows)` GDI capture code
-is not written: it only ever runs on the VM, and the harness that would drive it
-(VB6 IDE opened on a given form) is a VM-side project, not a repo-side one.
-Capture by hand for now:
+**Known limitations:** The budget is coarse, and outline-heavy content costs few
+pixels: the first capture of `shape_line` shows the host renderers drawing a
+rectangle where the IDE draws a curve, and no `Line` control at all, inside a
+4.8% mismatch. The diff images, not the percentage, are the signal.
 
-1. On the VM, open the form in the VB6 IDE at 96 DPI with nothing scaling the
-   display, and screenshot the form's *client area* (the size must match the
-   host capture, or the diff reports a size mismatch).
-2. Save it as `<dir>/<test>.png` named after the corpus test, and copy the
-   directory to the machine running the harness. Keep that directory out of git:
-   `tests/visual/vm-capture/` is already gitignored, and no VM path, host name,
-   or SSH detail belongs in the repo — only the imported `ide.png` goldens do.
-3. `cargo run -p vb6harness -- visual update --ide-from tests/visual/vm-capture`
-
-**Known limitations:** The native VM screenshots are the reference. There is
-no emulated fallback: emulated runtimes have known rendering irregularities
-that must not creep into the goldens.
-
-**Decision:** Defer the VM capture until there is demand. The HTML-level and
-Tier 3 comparison between Tauri and WASM is the critical signal; the IDE
-comparison is the one that says whether either renderer matches the spec.
+There is no emulated fallback: emulated runtimes have known rendering
+irregularities that must not creep into the goldens.
 
 ## Running the Tests
 

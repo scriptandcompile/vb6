@@ -70,13 +70,13 @@ cargo run -p vb6harness -- run
 Also run the legacy compiler natively (requires VB6 to be installed):
 
 ```
-cargo run -p vb6harness -- run --vb6 --vb6-path "C:\Program Files (x86)\Microsoft Visual Studio\VB6\VB6.EXE"
+cargo run -p vb6harness -- run --vb6 --vb6-path "C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.EXE"
 ```
 
 Or via the environment variable:
 
 ```
-$env:VB6_PATH = "C:\Program Files (x86)\Microsoft Visual Studio\VB6\VB6.EXE"
+$env:VB6_PATH = "C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.EXE"
 cargo run -p vb6harness -- run --vb6
 ```
 
@@ -206,20 +206,28 @@ cargo run -p vb6harness -- visual run                      # compares ide.png
 cargo run -p vb6harness -- visual update --ide-from <dir>  # import VM captures
 ```
 
-Getting `golden/<test>/ide.png` is the VM-only step: open the form in the VB6
-IDE on the Windows VM at 96 DPI, screenshot the form's *client area* (same size
-as the host capture, or the diff reports a size mismatch), and save it as
-`<dir>/<test>.png` named after the corpus test. `--ide-from` re-encodes each
-PNG into the golden, which drops the capture tool's metadata (timestamp, path,
-machine name) so none of it lands in git. Keep the capture directory itself out
-of the repo — `tests/visual/vm-capture/` is gitignored — and with it any VM
-host name, path, or SSH detail: the only thing that enters git is the pixels.
+Getting `golden/<test>/ide.png` is the VM-only step: build each corpus form as a
+VB6 executable on the Windows VM and capture the form's client area (same size
+as the host capture, or the diff reports a size mismatch). The scripts that do
+this on the VM live in `docs/vm-capture/`; `tests/visual/vm-capture/` holds the
+copied-out PNGs and is gitignored, and with it any VM host name, path, or SSH
+detail: the only thing that enters git is the pixels. `--ide-from` re-encodes
+each PNG into the golden, which drops the capture tool's metadata (timestamp,
+path, machine name) and GDI's undefined alpha channel so neither lands in git.
 
 GDI rasterizes fonts differently from Chromium, so the ground-truth budget is
 loose (`IDE_MISMATCH_TOLERANCE`, 20% of pixels) and a mismatch is advisory
 without `--strict`. The `ide-vs-tauri.png` / `ide-vs-wasm.png` diff images
 under `tests/visual/results/<test>/` are the useful artifact: they show whether
 a shift is a twip-conversion bug or acceptable rendering variance.
+
+The budget is deliberately coarse, and a passing form can still be semantically
+wrong: outline-only content costs few pixels, so a control drawn in the wrong
+shape slips under the budget. Read the diff images, don't trust the percentage.
+The first captures show that: on `shape_line` the IDE draws the `Shape`
+control's curve and the `Line` control, while the host captures draw a box in
+the curve's place and no line at all. That is a rendering gap worth fixing, not
+a threshold to tune.
 
 ## Writing corpus tests
 
