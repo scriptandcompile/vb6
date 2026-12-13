@@ -133,6 +133,11 @@ pub struct Interpreter {
     /// [`Interpreter::take_control_updates`]; the playground renders the
     /// form once and then patches the DOM from those writes.
     pub(crate) dirty_controls: std::collections::HashSet<String>,
+    /// Loaded form names (lowercased) mapped to the snapshot key holding the
+    /// form's own state (`me`). Hosts address forms by name when hiding or
+    /// unloading them; populated alongside `controls` by
+    /// [`Interpreter::register_form_controls`].
+    pub(crate) form_self_keys: HashMap<String, String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -175,6 +180,7 @@ impl Interpreter {
             active_loops: Vec::new(),
             controls: HashMap::new(),
             dirty_controls: std::collections::HashSet::new(),
+            form_self_keys: HashMap::new(),
         }
     }
 
@@ -578,6 +584,14 @@ impl Interpreter {
         if let vb6parse::language::FormRoot::Form(form) = root {
             let state = controls::form_state(form);
             self.controls.insert("me".to_string(), state);
+            // VB6 also addresses the form itself by name (`Form1.Caption`,
+            // `Form1.Hide`), and hosts hide or unload forms under that name:
+            // seed a second copy of the form's state under the name and
+            // record the snapshot key that holds the form's state.
+            self.controls
+                .insert(form.name.to_lowercase(), controls::form_state(form));
+            self.form_self_keys
+                .insert(form.name.to_lowercase(), "me".to_string());
         }
     }
 
@@ -609,8 +623,9 @@ impl Interpreter {
 
     /// Dispatch a control method call (`cboItems.AddItem "Item 1"`): the
     /// receiver is a form control and `method` is one of its methods. Only
-    /// the list operations `ComboBox`/`ListBox` support; an unsupported
-    /// method errors 438, rather than the 35 a name lookup miss gives.
+    /// the list operations `ComboBox`/`ListBox` support, plus `Hide`/`Show`
+    /// on a form; an unsupported method errors 438, rather than the 35 a
+    /// name lookup miss gives.
     pub(crate) fn call_control_method(
         &mut self,
         control: &str,
@@ -623,6 +638,11 @@ impl Interpreter {
                 format!("'{control}' is not a control"),
             ));
         };
+        // `Form1.Hide`/`Form1.Show` flip the form's own `Visible` snapshot;
+        // a full `Show` would also reload, which the state snapshot is not.
+        let form_toggle =
+            state.type_name == "Form" && matches!(method.to_lowercase().as_str(), "hide" | "show");
+        let form_visible = VBVariant::Boolean(method.eq_ignore_ascii_case("show"));
         match (state.type_name, method.to_lowercase().as_str()) {
             ("ComboBox" | "ListBox", "additem") => {
                 let item = args
@@ -634,6 +654,11 @@ impl Interpreter {
             ("ComboBox" | "ListBox", "clear") => {
                 state.list.clear();
             }
+            ("Form", "hide" | "show") => {
+                state
+                    .props
+                    .insert("visible".to_string(), form_visible.clone());
+            }
             (type_name, _) => {
                 return Err(VBError::with_description(
                     err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
@@ -644,6 +669,12 @@ impl Interpreter {
         // The list contents changed: the control's drained updates must
         // include them, so a host UI re-renders the option list.
         self.dirty_controls.insert(control.to_lowercase());
+        // `Me` addresses the same form as its name: flip the `Me` copy too so
+        // `Me.Visible` follows `Form1.Hide`.
+        if form_toggle && let Some(me) = self.controls.get_mut("me") {
+            me.props.insert("visible".to_string(), form_visible);
+            self.dirty_controls.insert("me".to_string());
+        }
         Ok(())
     }
 
@@ -865,6 +896,49 @@ impl Interpreter {
             return Ok(());
         }
         self.call_event_sub(name, args).map(|_| ())
+    }
+
+    /// Hide a loaded form by name (VB6 `FormX.Hide`): writes `Visible`
+    /// `False` through the form's own state snapshot, so hosts that re-render
+    /// or drain updates (playground, Tauri) hide the form. Returns `false`
+    /// when `name` does not address a loaded form.
+    pub fn hide_form(&mut self, name: &str) -> bool {
+        self.set_form_visible(name, false)
+    }
+
+    /// Unload a loaded form by name (VB6 `Unload FormX`, `Unload Me`):
+    /// dispatches `Form_Unload` first (a missing handler is a silent no-op,
+    /// like the host close button), then hides the form. Afterwards `name`
+    /// no longer addresses a loaded form, so a second `unload_form` reports
+    /// `false`.
+    ///
+    /// A `Cancel` assigned in a `Form_Unload` handler cannot abort the unload
+    /// yet: event parameters arrive by value.
+    pub fn unload_form(&mut self, name: &str) -> RunResult<bool> {
+        let lower = name.to_lowercase();
+        if !self.form_self_keys.contains_key(&lower) {
+            return Ok(false);
+        }
+        self.dispatch_form_event("Form_Unload", Vec::new())?;
+        let unloaded = self.set_form_visible(name, false);
+        self.form_self_keys.remove(&lower);
+        Ok(unloaded)
+    }
+
+    /// Write `Visible` on the form's own state: through the snapshot key that
+    /// holds it (`me`) and through the copy seeded under the form's name, so
+    /// the two stay in step.
+    fn set_form_visible(&mut self, name: &str, visible: bool) -> bool {
+        let lower = name.to_lowercase();
+        let Some(snapshot_key) = self.form_self_keys.get(&lower).cloned() else {
+            return false;
+        };
+        let value = VBVariant::Boolean(visible);
+        let written = self.set_control_property(&snapshot_key, "Visible", value.clone());
+        if snapshot_key != lower {
+            self.set_control_property(&lower, "Visible", value);
+        }
+        written
     }
 
     /// Invoke a Function procedure, returning its result value.

@@ -98,6 +98,11 @@ pub enum TauriResponse {
     Variable(String, VBVariant),
     /// A form was loaded/shown successfully.
     FormLoaded(String),
+    /// A form was hidden (VB6 `FormX.Hide`); the host can hide its window.
+    FormHidden(String),
+    /// A form was unloaded (VB6 `Unload FormX`): its `Form_Unload` handler
+    /// ran, and the host can destroy the window.
+    FormUnloaded(String),
 }
 
 impl TauriEngine {
@@ -175,8 +180,31 @@ impl TauriEngine {
                     Ok(TauriCommand::ShowForm { name }) => {
                         resp_tx_clone.send(TauriResponse::FormLoaded(name)).ok();
                     }
-                    Ok(TauriCommand::HideForm { .. }) | Ok(TauriCommand::UnloadForm { .. }) => {
-                        // TODO: implement form hiding/unloading
+                    Ok(TauriCommand::HideForm { name }) => {
+                        let hidden = {
+                            let mut interp = interpreter_clone.lock().unwrap();
+                            interp.hide_form(&name)
+                        };
+                        if hidden {
+                            resp_tx_clone.send(TauriResponse::FormHidden(name)).ok();
+                        }
+                    }
+                    Ok(TauriCommand::UnloadForm { name }) => {
+                        let result = {
+                            let mut interp = interpreter_clone.lock().unwrap();
+                            interp.unload_form(&name)
+                        };
+                        match result {
+                            Ok(unloaded) if unloaded => {
+                                resp_tx_clone.send(TauriResponse::FormUnloaded(name)).ok();
+                            }
+                            Ok(_) => {}
+                            Err(e) => {
+                                resp_tx_clone
+                                    .send(TauriResponse::Error(e.error.to_string()))
+                                    .ok();
+                            }
+                        }
                     }
                     Ok(TauriCommand::FormEvent {
                         form: _,
@@ -284,10 +312,12 @@ impl TauriEngineHandle {
                 true
             }
             TauriCommand::ExecuteSub { name, args } => interp.call_sub(&name, args).is_ok(),
+            TauriCommand::HideForm { name } => interp.hide_form(&name),
+            TauriCommand::UnloadForm { name } => {
+                matches!(interp.unload_form(&name), Ok(true))
+            }
             TauriCommand::RunProject
             | TauriCommand::ShowForm { .. }
-            | TauriCommand::HideForm { .. }
-            | TauriCommand::UnloadForm { .. }
             | TauriCommand::Stop
             | TauriCommand::FormEvent { .. } => false,
         }
