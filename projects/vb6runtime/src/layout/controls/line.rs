@@ -23,8 +23,8 @@ pub fn build_line_style(props: &LineProperties, config: &LayoutConfig) -> Layout
         ..LayoutStyle::default()
     };
 
-    // Diff against VB6 defaults — set matching fields to None
-    let defaults = LayoutStyle::default_line(props, config);
+    // Diff against VB6 system defaults — set matching fields to None
+    let defaults = LayoutStyle::default_line(config);
     style.diff_against(&defaults);
 
     style
@@ -32,6 +32,7 @@ pub fn build_line_style(props: &LineProperties, config: &LayoutConfig) -> Layout
 
 #[cfg(test)]
 mod tests {
+    use super::super::super::model::style::CssColor;
     use super::*;
     use vb6parse::language::Color;
 
@@ -54,24 +55,18 @@ mod tests {
         };
         let config = test_config();
         let style = build_line_style(&props, &config);
-        // Default uses same props → line_color zeroed by diff_against
-        assert_eq!(style.line_color, None);
+        // Differs from the bare Line (default WindowText) → kept for the stroke
+        assert_eq!(style.line_color, Some(CssColor::Rgb(255, 0, 0)));
     }
 
     #[test]
-    fn line_color_custom_different_props() {
-        let props1 = LineProperties {
-            border_color: Color::RGB {
-                red: 255,
-                green: 0,
-                blue: 0,
-            },
-            ..Default::default()
-        };
+    fn default_line_color_and_width_zeroed() {
+        let props = LineProperties::default();
         let config = test_config();
-        let style = build_line_style(&props1, &config);
-        // Same props used for defaults → zeroed
+        let style = build_line_style(&props, &config);
+        // Matches the bare Line (default color, BorderWidth 1) → class defaults
         assert_eq!(style.line_color, None);
+        assert_eq!(style.line_width, None);
     }
 
     #[test]
@@ -82,8 +77,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_line_style(&props, &config);
-        // default_line uses same props → line_width zeroed
-        assert_eq!(style.line_width, None);
+        // BorderWidth 2 differs from the bare Line (1) → kept
+        assert_eq!(style.line_width, Some(2.0));
     }
 
     #[test]
@@ -94,8 +89,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_line_style(&props, &config);
-        // Same border_width=0 used for defaults → zeroed by diff_against
-        assert_eq!(style.line_width, None);
+        // BorderWidth 0 (invisible) differs from the bare Line (1) → kept
+        assert_eq!(style.line_width, Some(0.0));
     }
 
     #[test]
@@ -109,8 +104,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_line_style(&props, &config);
-        // Coordinates are NOT in default_line → preserved
-        // 1440 twips at 96 DPI = 96 pixels
+        // Coordinates are never in default_line → always preserved.
+        // 1440 twips at 96 DPI = 96 pixels.
         assert_eq!(style.line_x1, Some(96.0));
         assert_eq!(style.line_y1, Some(48.0));
         assert_eq!(style.line_x2, Some(192.0));
@@ -125,7 +120,8 @@ mod tests {
         };
         let config = test_config();
         let style = build_line_style(&props, &config);
-        // Same props used for defaults → zeroed
-        assert_eq!(style.line_color, None);
+        // System(0x07) maps to WindowText; the bare Line uses the index-8
+        // (ButtonText) default → the color differs and must be kept.
+        assert_eq!(style.line_color, Some(CssColor::Named("WindowText".into())));
     }
 }

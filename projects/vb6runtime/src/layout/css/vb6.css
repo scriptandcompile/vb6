@@ -355,6 +355,9 @@ label.vb6-optionbutton input[type=radio] {
 
 .vb6-line {
   position: absolute;
+  /* A horizontal or vertical line has a zero-height/width bounding box;
+     the stroke must still paint, half outside the box. */
+  overflow: visible;
 }
 
 /* ── Timer ────────────────────────────────────────────────────────────── */

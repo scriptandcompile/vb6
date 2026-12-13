@@ -1183,17 +1183,20 @@ fn extract_position_size_type(
             properties.height,
         ),
         ControlKind::Line { properties, .. } => {
-            // Line: position is (x1,y1), size is (x2-x1, y2-y1)
-            let x1 = properties.x1;
-            let y1 = properties.y1;
+            // Line: the bounding box of the segment, so the SVG viewport and
+            // its `<line>` endpoints stay in the same space even when the
+            // coordinates run right-to-left or bottom-to-top. The stroke
+            // padding is a rendering detail (see the Line renderer); the
+            // layout geometry stays the geometric bbox.
+            let (x1, y1, x2, y2) = (properties.x1, properties.y1, properties.x2, properties.y2);
             return (
                 LayoutPosition {
-                    left: scale_mode_to_pixels(x1, scale_mode, dpi),
-                    top: scale_mode_to_pixels(y1, scale_mode, dpi),
+                    left: scale_mode_to_pixels(x1.min(x2), scale_mode, dpi),
+                    top: scale_mode_to_pixels(y1.min(y2), scale_mode, dpi),
                 },
                 LayoutSize {
-                    width: scale_mode_to_pixels(properties.x2 - x1, scale_mode, dpi),
-                    height: scale_mode_to_pixels(properties.y2 - y1, scale_mode, dpi),
+                    width: scale_mode_to_pixels((x2 - x1).abs(), scale_mode, dpi),
+                    height: scale_mode_to_pixels((y2 - y1).abs(), scale_mode, dpi),
                 },
                 lt,
             );
@@ -2700,7 +2703,30 @@ mod tests {
                 ..Default::default()
             },
         };
-        let (_, size, _) = extract_position_size_type(&kind, ScaleMode::Twip, 96);
+        let (position, size, _) = extract_position_size_type(&kind, ScaleMode::Twip, 96);
+        assert_eq!(position.left, 0.0);
+        assert_eq!(position.top, 0.0);
+        assert_eq!(size.width, 10.0);
+        assert_eq!(size.height, 20.0);
+    }
+
+    #[test]
+    fn line_control_position_size_flipped() {
+        // Coordinates may run right-to-left; the box stays positive and the
+        // stroke padding (a rendering detail) never grows the layout box.
+        let kind = ControlKind::Line {
+            properties: LineProperties {
+                x1: 150,
+                y1: 300,
+                x2: 0,
+                y2: 0,
+                border_width: 2,
+                ..Default::default()
+            },
+        };
+        let (position, size, _) = extract_position_size_type(&kind, ScaleMode::Twip, 96);
+        assert_eq!(position.left, 0.0);
+        assert_eq!(position.top, 0.0);
         assert_eq!(size.width, 10.0);
         assert_eq!(size.height, 20.0);
     }

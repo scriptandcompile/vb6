@@ -447,7 +447,12 @@ impl LayoutStyle {
 
     /// VB6 system defaults for a Shape control.
     ///
-    /// Default properties:
+    /// A bare Shape (all properties at VB6 defaults) produces this exact
+    /// style. If `build_shape_style(props, config) == this`, only the CSS
+    /// class inline CSS remains.
+    ///
+    /// Default properties (from [`vb6parse::language::ShapeProperties::default`] —
+    /// these are *not* derived from the control's own properties):
     /// - shape = Rectangle (border_radius is `None`)
     /// - back_style = Transparent (background_color is `None`)
     /// - border_style = Solid
@@ -455,48 +460,46 @@ impl LayoutStyle {
     /// - border_color = vbBlack
     /// - fill_style = Transparent (fill_color is `None`)
     ///
-    /// Note: border, border_width, border_style are always set for shapes
-    /// and cannot be delegated to CSS classes.
-    pub fn default_shape(
-        props: &vb6parse::language::ShapeProperties,
-        _config: &LayoutConfig,
-    ) -> Self {
-        let _ = _config;
+    /// Properties that differ from these defaults survive `diff_against` and
+    /// must be emitted inline: the `.vb6-shape` CSS class alone only renders a
+    /// plain black-bordered rectangle.
+    pub fn default_shape(config: &LayoutConfig) -> Self {
+        let bare = vb6parse::language::ShapeProperties::default();
+        let _ = config;
         LayoutStyle {
-            background_color: match props.back_style {
+            background_color: match bare.back_style {
                 vb6parse::language::BackStyle::Transparent => None,
-                vb6parse::language::BackStyle::Opaque => Some(color_to_css(&props.back_color)),
+                vb6parse::language::BackStyle::Opaque => Some(color_to_css(&bare.back_color)),
             },
             border: Some(format!(
                 "{}px solid {}",
-                props.border_width,
-                color_to_css(&props.border_color).to_css_string()
+                bare.border_width,
+                color_to_css(&bare.border_color).to_css_string()
             )),
-            border_style: draw_style_to_css_border_style(props.border_style),
-            fill_color: match props.fill_style {
+            border_style: draw_style_to_css_border_style(bare.border_style),
+            fill_color: match bare.fill_style {
                 vb6parse::language::DrawStyle::Transparent => None,
-                _ => Some(color_to_css(&props.fill_color)),
+                _ => Some(color_to_css(&bare.fill_color)),
             },
-            border_radius: shape_border_radius(props),
-            border_width: Some(props.border_width as f32),
+            border_radius: shape_border_radius(&bare),
+            border_width: Some(bare.border_width as f32),
             ..LayoutStyle::default()
         }
     }
 
     /// VB6 system defaults for a Line control.
     ///
-    /// Default properties:
-    /// - border_color = vbBlack
-    /// - border_width = 0
+    /// Default properties (from [`vb6parse::language::LineProperties::default`]
+    /// — these are *not* derived from the control's own properties):
+    /// - border_color = the default line color (black)
+    /// - border_width = 1
     /// - coordinates are instance-specific → always `None` (set by renderer)
-    pub fn default_line(
-        props: &vb6parse::language::LineProperties,
-        _config: &LayoutConfig,
-    ) -> Self {
-        let _ = _config;
+    pub fn default_line(config: &LayoutConfig) -> Self {
+        let bare = vb6parse::language::LineProperties::default();
+        let _ = config;
         LayoutStyle {
-            line_color: Some(color_to_css(&props.border_color)),
-            line_width: Some(props.border_width as f32),
+            line_color: Some(color_to_css(&bare.border_color)),
+            line_width: Some(bare.border_width as f32),
             ..LayoutStyle::default()
         }
     }
@@ -879,41 +882,31 @@ mod tests {
     #[test]
     fn default_shape_rectangle_no_radius() {
         let config = LayoutConfig::default();
-        let props = vb6parse::language::ShapeProperties::default();
-        let defaults = LayoutStyle::default_shape(&props, &config);
+        let defaults = LayoutStyle::default_shape(&config);
         assert!(defaults.border.is_some());
         assert!(defaults.border_width.is_some());
-        assert!(defaults.border_radius.is_none()); // Rectangle
+        assert!(defaults.border_radius.is_none()); // bare Shape is Rectangle
     }
 
     #[test]
-    fn default_shape_rounded_rectangle_has_radius() {
+    fn default_shape_is_the_bare_shape_not_its_properties() {
+        // The defaults are VB6 system defaults, independent of a control's
+        // own properties — a Circle control must still diff against the bare
+        // Rectangle, so its border-radius survives diff_against.
         let config = LayoutConfig::default();
-        let props = vb6parse::language::ShapeProperties {
-            shape: vb6parse::language::Shape::RoundedRectangle,
-            border_width: 5,
-            ..Default::default()
-        };
-        let defaults = LayoutStyle::default_shape(&props, &config);
-        assert_eq!(defaults.border_radius, Some(5.0));
-    }
-
-    #[test]
-    fn default_shape_circle_has_infinite_radius() {
-        let config = LayoutConfig::default();
-        let props = vb6parse::language::ShapeProperties {
-            shape: vb6parse::language::Shape::Circle,
-            ..Default::default()
-        };
-        let defaults = LayoutStyle::default_shape(&props, &config);
-        assert_eq!(defaults.border_radius, Some(f32::INFINITY));
+        let defaults = LayoutStyle::default_shape(&config);
+        assert_eq!(defaults.border_radius, None);
+        assert_eq!(defaults.border.as_deref(), Some("1px solid ButtonText"));
+        assert_eq!(defaults.border_width, Some(1.0));
+        assert_eq!(defaults.border_style.as_deref(), Some("solid"));
+        assert_eq!(defaults.background_color, None); // Transparent
+        assert_eq!(defaults.fill_color, None); // Transparent
     }
 
     #[test]
     fn default_line_has_color_and_width() {
         let config = LayoutConfig::default();
-        let props = vb6parse::language::LineProperties::default();
-        let defaults = LayoutStyle::default_line(&props, &config);
+        let defaults = LayoutStyle::default_line(&config);
         assert!(defaults.line_color.is_some());
         assert!(defaults.line_width.is_some());
         // Coordinates are NOT set — they're instance-specific
@@ -921,17 +914,6 @@ mod tests {
         assert!(defaults.line_y1.is_none());
         assert!(defaults.line_x2.is_none());
         assert!(defaults.line_y2.is_none());
-    }
-
-    #[test]
-    fn default_line_custom_border_width() {
-        let config = LayoutConfig::default();
-        let props = vb6parse::language::LineProperties {
-            border_width: 3,
-            ..Default::default()
-        };
-        let defaults = LayoutStyle::default_line(&props, &config);
-        assert_eq!(defaults.line_width, Some(3.0));
     }
 
     // -----------------------------------------------------------------------
@@ -1073,9 +1055,8 @@ mod tests {
 
     #[test]
     fn diff_against_shape_clears_defaults() {
-        let props = vb6parse::language::ShapeProperties::default();
         let config = LayoutConfig::default();
-        let defaults = LayoutStyle::default_shape(&props, &config);
+        let defaults = LayoutStyle::default_shape(&config);
         let mut style = defaults.clone();
         style.diff_against(&defaults);
         assert!(style.border.is_none());
@@ -1086,9 +1067,8 @@ mod tests {
 
     #[test]
     fn diff_against_line_clears_defaults() {
-        let props = vb6parse::language::LineProperties::default();
         let config = LayoutConfig::default();
-        let defaults = LayoutStyle::default_line(&props, &config);
+        let defaults = LayoutStyle::default_line(&config);
         let mut style = defaults.clone();
         style.diff_against(&defaults);
         assert!(style.line_color.is_none());

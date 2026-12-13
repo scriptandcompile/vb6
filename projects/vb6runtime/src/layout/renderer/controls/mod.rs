@@ -232,23 +232,54 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
             &cb.items,
         ),
         LayoutLeaf::Line(line) => {
-            let x1 = line.style.line_x1.unwrap_or(0.0);
-            let y1 = line.style.line_y1.unwrap_or(0.0);
-            let x2 = line.style.line_x2.unwrap_or(0.0);
-            let y2 = line.style.line_y2.unwrap_or(0.0);
+            // Chromium paints nothing from a zero-size SVG viewport, not even
+            // with `overflow: visible` (verified against the harness's
+            // Chromium build: 0-height viewports paint nothing, 1px viewports
+            // paint their spilling strokes). The viewport is therefore clamped
+            // to at least the stroke width, growing down/right from the bbox's
+            // top-left exactly like a GDI thick line grows its painted region.
+            // This is a rendering detail: `left`/`top` (the geometric bbox)
+            // never move, and the layout tree stays geometric.
+            let stroke = line.style.line_width.unwrap_or(1.0);
+            let (vw, vh) = (line.size.width.max(stroke), line.size.height.max(stroke));
+            // The `<line>` endpoints are stored in form coordinates and must
+            // be rebased onto the viewport, centered within the grown axis.
+            let (origin_x, origin_y) = (line.style.left.unwrap_or(0.0), line.style.top.unwrap_or(0.0));
+            let (ox, oy) = ((vw - line.size.width) / 2.0, (vh - line.size.height) / 2.0);
+            let x1 = line.style.line_x1.unwrap_or(origin_x) - origin_x + ox;
+            let y1 = line.style.line_y1.unwrap_or(origin_y) - origin_y + oy;
+            let x2 = line.style.line_x2.unwrap_or(origin_x) - origin_x + ox;
+            let y2 = line.style.line_y2.unwrap_or(origin_y) - origin_y + oy;
+            // The inline CSS geometry (width/height) must match the SVG
+            // viewport; it is emitted from `style_to_css` with `{:.1}px`.
+            let style = &{
+                let mut s = style.to_string();
+                if vw != line.size.width {
+                    s = s.replace(
+                        &format!("width: {:.1}px", line.size.width),
+                        &format!("width: {:.1}px", vw),
+                    );
+                }
+                if vh != line.size.height {
+                    s = s.replace(
+                        &format!("height: {:.1}px", line.size.height),
+                        &format!("height: {:.1}px", vh),
+                    );
+                }
+                s
+            };
             let color = line::line_color_css(&line.style);
-            let width = line.style.line_width.unwrap_or(1.0);
             line::render(
                 &line.name,
                 style,
-                line.size.width,
-                line.size.height,
+                vw,
+                vh,
                 x1,
                 y1,
                 x2,
                 y2,
                 &color,
-                width,
+                stroke,
                 line.is_default,
                 line.is_cancel,
                 &line.tooltip,
@@ -267,7 +298,6 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
         LayoutLeaf::Shape(shape) => shape::render(
             &shape.name,
             style,
-            shape.style.border_radius,
             shape.is_default,
             shape.is_cancel,
             &shape.tooltip,

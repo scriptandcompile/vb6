@@ -1,6 +1,12 @@
 //! Line (SVG) control rendering.
 //!
-//! Renders as `<svg class="vb6-line">` with a `<line>` element.
+//! Renders as `<svg class="vb6-line">` with a `<line>` element. The SVG
+//! viewport is placed at the line's bounding box, so the `<line>` endpoints
+//! are viewport-local. No `viewBox` is emitted: a zero-size `viewBox` disables
+//! rendering entirely. The viewport itself never collapses to zero — Chromium
+//! paints nothing from a zero-size viewport even with `overflow: visible`, so
+//! the caller clamps it up to the stroke width. Diagonal strokes that spill
+//! past the viewport are unclipped by `.vb6-line { overflow: visible }`.
 
 use crate::layout::model::LayoutStyle;
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
@@ -24,11 +30,9 @@ pub fn render(
     tabindex: Option<i32>,
 ) -> String {
     format!(
-        r#"<svg id="{}" class="vb6-line" style="{}" width="{}" height="{}" viewBox="0 0 {} {}"{}{}><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" /></svg>"#,
+        r#"<svg id="{}" class="vb6-line" style="{}" width="{}" height="{}"{}{}><line x1="{}" y1="{}" x2="{}" y2="{}" stroke="{}" stroke-width="{}" /></svg>"#,
         html_escape(name),
         html_escape(style),
-        width,
-        height,
         width,
         height,
         title_attr(tooltip),

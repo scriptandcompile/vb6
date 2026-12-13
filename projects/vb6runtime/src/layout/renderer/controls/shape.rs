@@ -1,6 +1,7 @@
 //! Shape control rendering.
 //!
-//! Renders as `<div class="vb6-shape">` with optional border-radius.
+//! Renders as `<div class="vb6-shape">`; the style attribute carries the
+//! control's border and `border-radius` (already emitted by `style_to_css`).
 
 use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
 
@@ -9,24 +10,15 @@ use crate::layout::renderer::common::{html_escape, tabindex_attr, title_attr};
 pub fn render(
     name: &str,
     style: &str,
-    border_radius: Option<f32>,
     _is_default: bool,
     _is_cancel: bool,
     tooltip: &Option<String>,
     tabindex: Option<i32>,
 ) -> String {
-    let mut s = style.to_string();
-    if let Some(radius) = border_radius {
-        if !s.is_empty() {
-            s.push_str(&format!("; border-radius: {radius}px"));
-        } else {
-            s.push_str(&format!("border-radius: {radius}px"));
-        }
-    }
     format!(
         r#"<div id="{}" class="vb6-shape" style="{}"{}{}></div>"#,
         html_escape(name),
-        html_escape(&s),
+        html_escape(style),
         title_attr(tooltip),
         tabindex_attr(tabindex)
     )

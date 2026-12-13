@@ -65,7 +65,13 @@ pub fn style_to_css(style: &LayoutStyle) -> String {
         parts.push(format!("align: {}", v));
     }
     if let Some(v) = style.border_radius {
-        parts.push(format!("border-radius: {:.1}px", v));
+        // The Shape Oval/Circle marker radius (INFINITY) means "draw a full
+        // ellipse" — CSS spells that as 50%, and `infpx` would be invalid.
+        if v.is_finite() {
+            parts.push(format!("border-radius: {:.1}px", v));
+        } else {
+            parts.push("border-radius: 50%".to_string());
+        }
     }
     if let Some(v) = style.border_width {
         parts.push(format!("border-width: {:.1}px", v));
@@ -73,24 +79,9 @@ pub fn style_to_css(style: &LayoutStyle) -> String {
     if let Some(ref v) = style.fill_color {
         parts.push(format!("fill-color: {}", v.to_css_string()));
     }
-    if let Some(ref v) = style.line_color {
-        parts.push(format!("line-color: {}", v.to_css_string()));
-    }
-    if let Some(v) = style.line_width {
-        parts.push(format!("line-width: {:.1}px", v));
-    }
-    if let Some(v) = style.line_x1 {
-        parts.push(format!("line-x1: {:.1}px", v));
-    }
-    if let Some(v) = style.line_y1 {
-        parts.push(format!("line-y1: {:.1}px", v));
-    }
-    if let Some(v) = style.line_x2 {
-        parts.push(format!("line-x2: {:.1}px", v));
-    }
-    if let Some(v) = style.line_y2 {
-        parts.push(format!("line-y2: {:.1}px", v));
-    }
+    // NOTE: line_color/line_width/line_x1..y2 are Line-control geometry read
+    // by the SVG renderer (stroke color, stroke width, endpoints), not CSS
+    // declarations — they must not leak into the style attribute.
     if let Some(ref v) = style.cursor {
         parts.push(format!("cursor: {}", v));
     }
@@ -229,7 +220,21 @@ mod tests {
     }
 
     #[test]
-    fn style_with_line_properties() {
+    fn style_with_infinite_border_radius() {
+        // Oval/Circle shapes use INFINITY as the "full ellipse" marker
+        let style = LayoutStyle {
+            border_radius: Some(f32::INFINITY),
+            ..LayoutStyle::default()
+        };
+        let css = style_to_css(&style);
+        assert!(css.contains("border-radius: 50%"));
+        assert!(!css.contains("inf"));
+    }
+
+    #[test]
+    fn line_geometry_is_not_emitted_as_css() {
+        // line_color/line_width/line coordinates are SVG geometry, consumed
+        // by the Line renderer — never CSS declarations.
         let style = LayoutStyle {
             line_color: Some(CssColor::Rgb(255, 0, 0)),
             line_width: Some(1.5),
@@ -240,12 +245,7 @@ mod tests {
             ..LayoutStyle::default()
         };
         let css = style_to_css(&style);
-        assert!(css.contains("line-color: rgb(255, 0, 0)"));
-        assert!(css.contains("line-width: 1.5px"));
-        assert!(css.contains("line-x1: 0.0px"));
-        assert!(css.contains("line-y1: 0.0px"));
-        assert!(css.contains("line-x2: 100.0px"));
-        assert!(css.contains("line-y2: 50.0px"));
+        assert!(css.is_empty(), "got: {css}");
     }
 
     #[test]
