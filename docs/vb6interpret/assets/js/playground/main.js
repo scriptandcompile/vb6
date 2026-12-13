@@ -324,6 +324,11 @@ async function runForm(code) {
 
         if (runResult.error) {
             renderError(runResult.error);
+            // The failing statement is at `debug.current_line`: highlight it
+            // so the error box's "Line: N" has a visible anchor in the editor.
+            if (runResult.debug?.current_line) {
+                Editor.highlightExecutionLine(runResult.debug.current_line);
+            }
             setStatus("Form error", "error");
             return;
         }
