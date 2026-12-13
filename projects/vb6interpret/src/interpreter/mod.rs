@@ -632,7 +632,13 @@ impl Interpreter {
         let mut updates = Vec::new();
         for control in &self.dirty_controls {
             if let Some(state) = self.controls.get(control) {
+                // `Value` aliases `Text` on a TextBox: emitting both would
+                // write the same DOM property twice in HashMap order.
+                let alias_value = state.props.contains_key("text");
                 for (property, value) in &state.props {
+                    if property == "value" && alias_value {
+                        continue;
+                    }
                     if let Ok(value) = value.as_string() {
                         updates.push((control.clone(), property.clone(), value));
                     }

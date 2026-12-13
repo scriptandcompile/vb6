@@ -106,6 +106,14 @@ fn caption_writes_are_drained_for_the_ui() {
         updates.contains(&("cmdok".into(), "caption".into(), "clicked".into())),
         "updates: {updates:?}"
     );
+    // `Value` is a TextBox alias of `Text`: it must not be emitted alongside
+    // it (either order would clobber the other's value on the host side).
+    assert!(
+        updates
+            .iter()
+            .all(|(control, property, _)| !(control == "text1" && property == "value")),
+        "updates: {updates:?}"
+    );
     assert!(interpreter.take_control_updates().is_empty());
 }
 
