@@ -191,7 +191,7 @@ Captures screenshots of the legacy VB6.exe running under Wine.
 1. Launch VB6.exe under Wine via `vb6harness` (existing infrastructure)
 2. Open the test project or use a minimal VB6 harness that:
    - Creates a new form with the specified controls programmatically (VB6 automation via COM)
-   - OR: Use a pre-built VB6 .vbp that programmatically creates forms matching test specs
+   - OR: Use a pre-built VB6 .vbp that programmatically creates forms matching the test .frm corpus
 3. Screenshot the VB6 form window using Wine's display capture
 4. **Practical alternative:** Use pre-recorded VB6 screenshots as golden references for each test form (see Test Design below)
 
@@ -203,66 +203,64 @@ Captures screenshots of the legacy VB6.exe running under Wine.
 
 ## Test Design
 
-### Form-Level Test Specification
+### Form-Level Tests
 
-Instead of running full VB6 projects (which produce text output), visual tests are **form definitions** — declarative specs that describe what a form should look like:
+Visual tests are **plain VB6 forms** (`.frm` files), not a bespoke test
+format: the repo already parses `.frm` files (`vb6parse::FormFile::parse`)
+and loads them (`vb6runtime::layout::load_form`), and inventing a spec
+mini-language would duplicate that loader for no benefit. Each form is
+loaded through the same pipeline the production hosts use, so the `.frm`
+parsing, twip and color conversions are exercised by every visual test.
 
 ```
 # tests/visual/
-#   ├── spec/
-#   │   ├── basic_label.spec          # Single label control
-#   │   ├── command_button.spec       # Button with various states
-#   │   ├── textbox.spec              # TextBox with different properties
-#   │   ├── nested_containers.spec    # Frame > PictureBox > Label
-#   │   ├── multiple_forms.spec       # Form.Show / Form.Hide transitions
-#   │   ├── control_states.spec       # Enabled/disabled, visible/hidden
-#   │   └── shape_line.spec           # Shape and Line controls
-#   ├── golden/                        # Golden screenshots per platform
+#   ├── forms/
+#   │   ├── basic_label.frm           # Single label control
+#   │   ├── command_button.frm        # Buttons, one disabled
+#   │   ├── control_states.frm        # Enabled/disabled, visible/hidden
+#   │   ├── nested_containers.frm     # Frame > PictureBox > Label
+#   │   └── shape_line.frm            # Shape and Line controls
+#   ├── golden/                        # Committed rendered output per form
 #   │   ├── basic_label/
-#   │   │   ├── vb6.png               # Ground truth
-#   │   │   ├── tauri.png
-#   │   │   ├── wasm.png
 #   │   │   ├── tauri.html            # For Tier 1/2 comparison
 #   │   │   ├── wasm.html
+#   │   │   ├── vb6.png               # Ground truth (Phase 4)
+#   │   │   ├── tauri.png             # Phase 3
+#   │   │   ├── wasm.png
 #   │   │   └── diff-tauri-vs-vb6.png  # Tier 3 pixel diff
 #   │   └── ...
-#   └── update-golden                   # Subcommand to regenerate
+#   └── results/                       # Latest actuals for diagnosis
 ```
 
-### Spec Format
+Example `.frm` form (standard VB6 format, canonical `&H00BBGGRR&` colors):
 
-Each `.spec` file describes a single form under test:
-
-```
-NAME: basic_label
-WIDTH: 4000    ' twips
-HEIGHT: 3000
-CAPTION: Test Form
-
-CONTROLS:
-  Label1: label
-    CAPTION: Hello World
-    LEFT: 500
-    TOP: 500
-    WIDTH: 1000
-    HEIGHT: 300
-    FORECOLOR: RGB(255, 0, 0)
-    BACKCOLOR: RGB(255, 255, 200)
-
-  TextBox1: textbox
-    LEFT: 500
-    TOP: 1000
-    WIDTH: 2000
-    TEXT: Initial text
+```vb
+VERSION 5.00
+Begin VB.Form basic_label
+   Caption         =   "Test Form"
+   ClientHeight    =   3000
+   ClientWidth     =   4000
+   ScaleHeight     =   3000
+   ScaleWidth      =   4000
+   Begin VB.Label Label1
+      Caption         =   "Hello World"
+      ForeColor       =   &H000000FF&
+      BackColor       =   &H00C8FFFF&
+      Left            =   500
+      Top             =   500
+      Width           =   1500
+      Height          =   300
+   End
+End
 ```
 
 ### Golden File Management
 
-- Golden screenshots are stored per-platform under `tests/visual/golden/<test>/`
+- Golden screenshots are stored per-platform under `tests/visual/golden/<form>/`
 - HTML files are stored alongside for structural comparison
-- Use `vb6harness update-visual` to regenerate all golden files for a test
+- Use `vb6harness visual update` to regenerate all golden files for a test
 - New tests start with no golden files; the command creates them from all three engines
-- CI always runs comparison; only `update-visual` is allowed locally (or with `--force`)
+- CI always runs comparison; only `visual update` is allowed locally (or with `--force`)
 
 ## Screenshot and Diff Infrastructure
 
@@ -346,13 +344,12 @@ After running all visual tests:
 **Scope:** Tier 1 comparison between Tauri and WASM engines only. VB6 not included.
 
 **Deliverables:**
-- New `vb6harness visual` subcommand
+- New `vb6harness visual` subcommand (`visual run|update|list`)
 - `VisualEngine` trait and `HeadlessEngine` implementation
-- Per-form HTML capture during interpreter execution
+- Per-form HTML capture, loading `.frm` forms through the production
+  pipeline (`vb6parse::FormFile::parse` → `vb6runtime::layout::load_form`)
 - HTML normalization and comparison engine
 - Golden file storage (`tests/visual/golden/`)
-- Test spec parser for `.spec` files
-- `vb6harness update-visual` command
 - Initial golden set: 3-5 basic form tests
 
 **Key files to create:**
@@ -362,9 +359,8 @@ projects/vb6harness/src/
     mod.rs              # VisualEngine trait, VisualEngineId
     headless.rs         # HeadlessEngine implementation
     compare.rs          # HTML normalization, structural comparison
-    capture.rs          # Form-by-form HTML capture during execution
+    capture.rs          # .frm loading (parse -> load_form)
     golden.rs           # Golden file I/O for HTML
-    spec.rs             # Test spec parsing
 ```
 
 ### Phase 2 — CSS Property Diff
