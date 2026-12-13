@@ -122,10 +122,14 @@ pub(crate) fn control_state(control: &Control) -> ControlState {
         }
         ControlKind::CheckBox { properties } => {
             insert!("Caption", VBVariant::String(properties.caption.clone()));
+            // VB6 exposes `CheckBox.Value` as `vbUnchecked = 0`,
+            // `vbChecked = 1`, `vbGrayed = 2` — code like
+            // `If chkOption1.Value = 1 Then` depends on those numerics,
+            // not on `True`/`False` strings.
             let value = match properties.value {
-                vb6parse::language::CheckBoxValue::Checked => "True",
-                vb6parse::language::CheckBoxValue::Grayed => "Grayed",
-                vb6parse::language::CheckBoxValue::Unchecked => "False",
+                vb6parse::language::CheckBoxValue::Checked => "1",
+                vb6parse::language::CheckBoxValue::Grayed => "2",
+                vb6parse::language::CheckBoxValue::Unchecked => "0",
             };
             insert!("Value", VBVariant::String(value.to_string()));
             "CheckBox"

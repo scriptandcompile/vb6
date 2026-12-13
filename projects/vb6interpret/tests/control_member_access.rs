@@ -127,6 +127,49 @@ End Sub\n";
 }
 
 #[test]
+fn checkbox_value_uses_vb_checked_numerics() {
+    // `CheckBox.Value` in VB6 is `vbUnchecked = 0`/`vbChecked = 1`/
+    // `vbGrayed = 2`, and the "Full Controls Test" form compares it with
+    // `= 1`. A `True`/`False` string silently makes every comparison false:
+    // seeding must speak the numerics.
+    let source = "VERSION 5.00\n\
+Begin VB.Form Form1\n\
+   Caption         =   \"Check Test\"\n\
+   Begin VB.CheckBox chkOption1\n\
+      Caption         =   \"Option 1\"\n\
+   End\n\
+End\n\
+Attribute VB_Name = \"Form1\"\n\
+Private Sub Main()\n\
+    Debug.Print \"state=\" & IIf(chkOption1.Value = 1, \"On\", \"Off\")\n\
+End Sub\n";
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(source))
+        .expect("run project");
+    assert_eq!(
+        interpreter
+            .get_control_value("chkOption1", "Value")
+            .as_deref(),
+        Some("0"),
+        "unchecked CheckBox seeds as vbUnchecked"
+    );
+    assert_eq!(interpreter.output(), ["state=Off".to_string()]);
+    assert!(
+        interpreter.set_control_value("chkOption1", "Value", "1"),
+        "host value sync"
+    );
+    interpreter
+        .dispatch_form_event("Main", Vec::new())
+        .expect("Main rerun");
+    assert_eq!(
+        interpreter.output(),
+        ["state=Off".to_string(), "state=On".to_string()],
+        "checked CheckBox.Value compares true against 1"
+    );
+}
+
+#[test]
 fn nested_frame_controls_are_seeded() {
     // A control inside `Begin VB.Frame` is addressed by its bare name in
     // code: seeding must recurse into container controls. Missing from the
