@@ -247,6 +247,19 @@ class FormWindow {
             case 'visible':
                 el.style.display = value === 'False' ? 'none' : '';
                 break;
+            case 'list':
+                // `AddItem`/`Clear` re-sends the whole option list of a
+                // ComboBox/ListBox, items joined with newlines; an empty
+                // value means an empty list.
+                if (el.tagName === 'SELECT') {
+                    el.innerHTML = '';
+                    for (const item of value === '' ? [] : value.split('\n')) {
+                        const option = document.createElement('option');
+                        option.textContent = item;
+                        el.appendChild(option);
+                    }
+                }
+                break;
             default:
                 break;
         }
