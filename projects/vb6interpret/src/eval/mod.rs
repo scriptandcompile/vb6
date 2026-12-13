@@ -34,11 +34,17 @@ impl Interpreter {
         let Some(receiver) = parts.first().copied() else {
             return Err(self.error_at(node, VBError::invalid_procedure_call(), None));
         };
-        // Form control member access (`Text1.Text`): the CST receiver is a
-        // bare `Identifier` token naming the control. Control properties are
-        // snapshotted from the form file (see `Interpreter::control_property`).
+        // Form control member access (`Text1.Text`, `Me.Caption`): the CST
+        // receiver is a bare `Identifier` (or `MeKeyword`) token naming the
+        // control. Control properties are snapshotted from the form file
+        // (see `Interpreter::control_property`).
         // A local or global of the same name shadows the control, as in VB6.
-        if parts.len() == 3 && receiver.kind() == SyntaxKind::Identifier {
+        if parts.len() == 3
+            && matches!(
+                receiver.kind(),
+                SyntaxKind::Identifier | SyntaxKind::MeKeyword
+            )
+        {
             let control = receiver.text().trim().to_string();
             if self.lookup(&control).is_none() {
                 if let Some(value) = self.control_property(&control, parts[2].text().trim()) {

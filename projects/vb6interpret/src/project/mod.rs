@@ -443,6 +443,13 @@ impl LoadedProject {
     ) -> StartupObject {
         let startup = project.properties.startup.trim();
         if startup.is_empty() {
+            // VB6 defaults the startup object to the first form in the
+            // project when the vbp omits `Startup=`.
+            if let Some(form) = forms.first() {
+                return StartupObject::Form {
+                    form_name: form.name.clone(),
+                };
+            }
             return StartupObject::None;
         }
 

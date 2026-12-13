@@ -392,9 +392,16 @@ impl Interpreter {
                 }
             }
             crate::project::StartupObject::Form { form_name } => {
-                let key = format!("{}_load", form_name.to_lowercase());
+                // VB6 names form event procedures with a literal `Form_`
+                // prefix (regardless of the form's name), so `Form_Load` is
+                // the canonical handler. The `{form_name}_load` shape is kept
+                // as a fallback.
                 self.procedures
-                    .get(&key)
+                    .get("form_load")
+                    .or_else(|| {
+                        self.procedures
+                            .get(&format!("{}_load", form_name.to_lowercase()))
+                    })
                     .map(|p| (p.name.clone(), p.is_function))
             }
             crate::project::StartupObject::None => None,
@@ -558,6 +565,13 @@ impl Interpreter {
         for control in controls {
             let state = controls::control_state(control);
             self.controls.insert(control.name().to_lowercase(), state);
+        }
+        // `Me` member access inside form procedures (`Me.Caption`) resolves
+        // through the same snapshot path as control member access, so seed
+        // the form's own properties under that key too.
+        if let vb6parse::language::FormRoot::Form(form) = root {
+            let state = controls::form_state(form);
+            self.controls.insert("me".to_string(), state);
         }
     }
 
@@ -723,6 +737,25 @@ impl Interpreter {
             Ok(_) => Ok(Flow::Next),
             Err(e) => Err(e),
         }
+    }
+
+    /// Invoke a form event handler. Unlike a direct call, an event dispatch
+    /// may omit parameters the runtime would supply (e.g. the `Cancel` of
+    /// `Form_Unload(Cancel As Integer)`); missing parameters default to the
+    /// type's default value, just like VB6's runtime passing `0` in.
+    pub(crate) fn call_event_sub(&mut self, name: &str, args: Vec<VBVariant>) -> RunResult<Flow> {
+        let params = self.lookup_procedure(name)?.params;
+        let mut filled = args;
+        for param in params.iter().skip(filled.len()) {
+            filled.push(VBVariant::default_for_type(&param.ty));
+        }
+        self.call_sub(name, filled)
+    }
+
+    /// Public entry point for host UIs (playground, Tauri) to dispatch a
+    /// form event handler; see [`Self::call_event_sub`].
+    pub fn dispatch_form_event(&mut self, name: &str, args: Vec<VBVariant>) -> RunResult<()> {
+        self.call_event_sub(name, args).map(|_| ())
     }
 
     /// Invoke a Function procedure, returning its result value.

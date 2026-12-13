@@ -19,6 +19,39 @@ pub(crate) struct ControlState {
     pub(crate) props: HashMap<String, VBVariant>,
 }
 
+/// Build the initial snapshot of a form's own interpreter-writable
+/// properties (`Me.Caption`, ...), addressable under the `Me` key.
+pub(crate) fn form_state(form: &vb6parse::language::Form) -> ControlState {
+    let properties = &form.properties;
+    let mut props = HashMap::new();
+    macro_rules! insert {
+        ($name:expr, $value:expr) => {
+            props.insert($name.to_lowercase().to_string(), $value);
+        };
+    }
+
+    insert!("Caption", VBVariant::String(properties.caption.clone()));
+    insert!("Height", VBVariant::Long(properties.height));
+    insert!("Width", VBVariant::Long(properties.width));
+    insert!("Left", VBVariant::Long(properties.left));
+    insert!("Top", VBVariant::Long(properties.top));
+    insert!("ClientHeight", VBVariant::Long(properties.client_height));
+    insert!("ClientWidth", VBVariant::Long(properties.client_width));
+    insert!(
+        "Enabled",
+        VBVariant::Boolean(properties.enabled == Activation::Enabled)
+    );
+    insert!(
+        "Visible",
+        VBVariant::Boolean(properties.visible == Visibility::Visible)
+    );
+
+    ControlState {
+        type_name: "Form",
+        props,
+    }
+}
+
 /// Build the initial control snapshot from a parsed `Begin … End` block.
 pub(crate) fn control_state(control: &Control) -> ControlState {
     let mut props = HashMap::new();

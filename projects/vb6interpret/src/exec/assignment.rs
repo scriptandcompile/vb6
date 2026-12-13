@@ -82,7 +82,7 @@ impl Interpreter {
                 let significant: Vec<&CstNode> = lhs.significant_children().collect();
                 let receiver = significant
                     .first()
-                    .filter(|c| c.kind() == SyntaxKind::Identifier);
+                    .filter(|c| matches!(c.kind(), SyntaxKind::Identifier | SyntaxKind::MeKeyword));
                 let member = significant.get(2);
                 match (receiver, member) {
                     (Some(receiver), Some(member)) => {
