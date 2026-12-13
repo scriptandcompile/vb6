@@ -9,7 +9,7 @@ alias is supplied on the command line.
 
 ## On the VM
 
-1. Copy this directory and the five forms to one folder, e.g.
+1. Copy this directory and the six forms to one folder, e.g.
    `C:\<workdir>\vb6-visual-capture`.
 2. Build the forms: `build-forms.bat` runs
    `"C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.EXE" /make <form>.vbp`

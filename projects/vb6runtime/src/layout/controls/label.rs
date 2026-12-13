@@ -33,10 +33,12 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
             .font
             .as_ref()
             .map(|f| if f.italic { "italic" } else { "normal" }.to_string()),
-        text_decoration: props
-            .font
-            .as_ref()
-            .map(|f| if f.underline { "underline" } else { "none" }.to_string()),
+        text_decoration: props.font.as_ref().map(|f| match (f.underline, f.strikethrough) {
+            (true, true) => "underline line-through".to_string(),
+            (true, false) => "underline".to_string(),
+            (false, true) => "line-through".to_string(),
+            (false, false) => "none".to_string(),
+        }),
         text_align: alignment_css(props.alignment),
         white_space: match props.word_wrap {
             WordWrap::NonWrapping => Some("normal".to_string()),
@@ -265,6 +267,42 @@ mod tests {
         let config = test_config();
         let style = build_label_style(&props, &config);
         assert_eq!(style.text_decoration, Some("underline".to_string()));
+    }
+
+    #[test]
+    fn strikethrough_font() {
+        let props = LabelProperties {
+            font: Some(vb6parse::language::Font {
+                name: "Arial".into(),
+                size: 12.0,
+                strikethrough: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let config = test_config();
+        let style = build_label_style(&props, &config);
+        assert_eq!(style.text_decoration, Some("line-through".to_string()));
+    }
+
+    #[test]
+    fn underline_and_strikethrough_combined() {
+        let props = LabelProperties {
+            font: Some(vb6parse::language::Font {
+                name: "Arial".into(),
+                size: 12.0,
+                underline: true,
+                strikethrough: true,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let config = test_config();
+        let style = build_label_style(&props, &config);
+        assert_eq!(
+            style.text_decoration,
+            Some("underline line-through".to_string())
+        );
     }
 
     #[test]

@@ -353,6 +353,9 @@ impl From<Properties> for LabelProperties {
             if prop.get_bool("FontUnderline", false) {
                 font.underline = true;
             }
+            if prop.get_bool("FontStrikethrough", false) {
+                font.strikethrough = true;
+            }
         }
 
         label_prop
