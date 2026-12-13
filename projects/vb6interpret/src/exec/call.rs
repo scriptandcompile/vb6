@@ -63,6 +63,30 @@ impl Interpreter {
                 .collect()
         });
 
+        // Dotted control calls (`cboItems.AddItem "Item 1"`): when the
+        // receiver is a form control, dispatch to the control's method.
+        if let Some(dot_index) = node
+            .children()
+            .iter()
+            .position(|c| c.kind() == SyntaxKind::PeriodOperator)
+        {
+            let children = node.children();
+            let receiver = children[..dot_index]
+                .iter()
+                .find(|c| program::is_identifier_like(c));
+            let method = children[dot_index + 1..]
+                .iter()
+                .find(|c| program::is_identifier_like(c));
+            if let (Some(receiver), Some(method)) = (receiver, method)
+                && self.is_form_control(receiver.text().trim())
+            {
+                return self
+                    .call_control_method(receiver.text().trim(), method.text().trim(), &args)
+                    .map(|()| Flow::Next)
+                    .map_err(|e| self.error_here(e, None));
+            }
+        }
+
         match name.to_lowercase().as_str() {
             "msgbox" => {
                 // Full `MsgBox` semantics: the interaction backend shows the

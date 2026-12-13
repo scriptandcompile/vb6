@@ -58,6 +58,63 @@ fn project(source: &str) -> LoadedProject {
 }
 
 #[test]
+fn combo_list_methods_drive_listcount() {
+    // The playground's "Full Controls Test" example seeds its combo from
+    // `Form_Load`: `cboItems.AddItem` is a control method call, and
+    // `cboItems.ListCount` reads the control's list length.
+    let source = "VERSION 5.00\n\
+Begin VB.Form Form1\n\
+   Caption         =   \"Combo Test\"\n\
+   Begin VB.ComboBox cboItems\n\
+      Left            =   240\n\
+   End\n\
+End\n\
+Attribute VB_Name = \"Form1\"\n\
+Private Sub Main()\n\
+    cboItems.AddItem \"Item 1\"\n\
+    cboItems.AddItem \"Item 2\"\n\
+    Debug.Print \"count=\" & cboItems.ListCount\n\
+    cboItems.Clear\n\
+    Debug.Print \"after=\" & cboItems.ListCount\n\
+End Sub\n";
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(source))
+        .expect("run project");
+    assert_eq!(
+        interpreter.output(),
+        ["count=2".to_string(), "after=0".to_string()]
+    );
+}
+
+#[test]
+fn control_method_call_on_wrong_kind_reports_438() {
+    // `cmdOK.AddItem` is a name lookup miss on the control name *and* an
+    // unsupported method: error 438 (not 35), naming the control.
+    let source = "VERSION 5.00\n\
+Begin VB.Form Form1\n\
+   Caption         =   \"Wrong Kind\"\n\
+   Begin VB.CommandButton cmdOK\n\
+      Caption         =   \"&OK\"\n\
+   End\n\
+End\n\
+Attribute VB_Name = \"Form1\"\n\
+Private Sub Main()\n\
+    cmdOK.AddItem \"x\"\n\
+End Sub\n";
+    let mut interpreter = Interpreter::new();
+    let error = interpreter
+        .run_project(&project(source))
+        .expect_err("AddItem is not a CommandButton method");
+    assert_eq!(error.error.number, 438);
+    assert!(
+        error.error.description.contains("CommandButton 'cmdOK'"),
+        "description: {}",
+        error.error.description
+    );
+}
+
+#[test]
 fn control_member_let_and_read_roundtrip() {
     let mut interpreter = Interpreter::new();
     interpreter

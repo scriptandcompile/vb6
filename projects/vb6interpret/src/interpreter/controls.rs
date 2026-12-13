@@ -17,6 +17,10 @@ use vb6runtime::VBVariant;
 pub(crate) struct ControlState {
     pub(crate) type_name: &'static str,
     pub(crate) props: HashMap<String, VBVariant>,
+    /// Items in the control's list, for the list methods `ComboBox` and
+    /// `ListBox` support (`AddItem` appends, `Clear` empties, and
+    /// `ListCount` counts them).
+    pub(crate) list: Vec<VBVariant>,
 }
 
 /// Build the initial snapshot of a form's own interpreter-writable
@@ -49,6 +53,7 @@ pub(crate) fn form_state(form: &vb6parse::language::Form) -> ControlState {
     ControlState {
         type_name: "Form",
         props,
+        list: Vec::new(),
     }
 }
 
@@ -153,5 +158,9 @@ pub(crate) fn control_state(control: &Control) -> ControlState {
         _ => "Control",
     };
 
-    ControlState { type_name, props }
+    ControlState {
+        type_name,
+        props,
+        list: Vec::new(),
+    }
 }

@@ -585,10 +585,50 @@ impl Interpreter {
     /// Read a control property snapshot. Returns `None` when `control` is not
     /// a control of a loaded form or the property is unknown.
     pub(crate) fn control_property(&self, control: &str, property: &str) -> Option<VBVariant> {
-        self.controls
-            .get(&control.to_lowercase())
-            .and_then(|state| state.props.get(&property.to_lowercase()))
-            .cloned()
+        let state = self.controls.get(&control.to_lowercase())?;
+        let key = property.to_lowercase();
+        // `ListCount` is the length of the control's list (items appended by
+        // `AddItem`), derived rather than stored in `props`.
+        if key == "listcount" && matches!(state.type_name, "ComboBox" | "ListBox") {
+            return Some(VBVariant::Long(state.list.len() as i32));
+        }
+        state.props.get(&key).cloned()
+    }
+
+    /// Dispatch a control method call (`cboItems.AddItem "Item 1"`): the
+    /// receiver is a form control and `method` is one of its methods. Only
+    /// the list operations `ComboBox`/`ListBox` support; an unsupported
+    /// method errors 438, rather than the 35 a name lookup miss gives.
+    pub(crate) fn call_control_method(
+        &mut self,
+        control: &str,
+        method: &str,
+        args: &[VBVariant],
+    ) -> Result<(), VBError> {
+        let Some(state) = self.controls.get_mut(&control.to_lowercase()) else {
+            return Err(VBError::with_description(
+                err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
+                format!("'{control}' is not a control"),
+            ));
+        };
+        match (state.type_name, method.to_lowercase().as_str()) {
+            ("ComboBox" | "ListBox", "additem") => {
+                let item = args
+                    .first()
+                    .cloned()
+                    .unwrap_or_else(|| VBVariant::String(String::new()));
+                state.list.push(item);
+                Ok(())
+            }
+            ("ComboBox" | "ListBox", "clear") => {
+                state.list.clear();
+                Ok(())
+            }
+            (type_name, _) => Err(VBError::with_description(
+                err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
+                format!("'{method}' is not a property or method of {type_name} '{control}'"),
+            )),
+        }
     }
 
     /// Whether `control` is a control of a loaded form.
