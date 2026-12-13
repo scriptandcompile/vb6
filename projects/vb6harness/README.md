@@ -15,10 +15,14 @@ top-level `Cargo.toml`).
 projects/
   vb6harness/         this crate
     src/engines/      vb6interpret / vb6compile / VB6.exe backends
+    src/visual/       Tier 1 visual harness (HTML structural comparison)
 tests/
   suite/              the test corpus (.bas modules)
     basic/
   golden/             committed expected output, one .txt per test module
+  visual/
+    forms/            the visual form corpus (.frm files)
+    golden/           committed rendered HTML, per form and engine
 ```
 
 ## Quick start (no VB6 needed)
@@ -151,6 +155,27 @@ Always review the diff before committing regenerated goldens:
 ```
 git diff -- tests/golden
 ```
+
+## Visual tests
+
+Tier 1 visual tests are ordinary VB6 forms under `tests/visual/forms/`,
+loaded through the same parse → convert → render pipeline the production
+Tauri and WASM hosts use. Each form is rendered by both host renderers and
+the normalized HTML is compared against `tests/visual/golden/<form>/<engine>.html`:
+
+```
+cargo run -p vb6harness -- visual list           # discover the corpus
+cargo run -p vb6harness -- visual run            # compare against goldens
+cargo run -p vb6harness -- visual update --all   # regenerate goldens
+```
+
+Normalization sorts attributes and style declarations and collapses
+whitespace, so goldens stay stable across cosmetic differences; diffs report
+per-control (tag + attributes). `visual run --strict` additionally fails when
+`TauriRenderer` and `HeadlessRenderer` HTML diverge (today they do: the Tauri
+host wraps the form in a `<div class="vb6-form">` the WASM host omits). Like
+the text goldens, a `visual_golden_matches_forms` test fails the build when
+committed visual goldens drift.
 
 ## Writing corpus tests
 

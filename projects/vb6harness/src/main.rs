@@ -10,6 +10,7 @@ mod golden;
 mod report;
 mod runner;
 mod suite;
+mod visual;
 
 use anyhow::{Result, bail};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -27,6 +28,12 @@ const DEFAULT_SUITE_DIR: &str = "tests/suite";
 
 /// Default relative location of the committed golden files.
 const DEFAULT_GOLDEN_DIR: &str = "tests/golden";
+
+/// Default relative location of the visual form corpus.
+const DEFAULT_VISUAL_FORMS_DIR: &str = "tests/visual/forms";
+
+/// Default relative location of the committed visual golden files.
+const DEFAULT_VISUAL_GOLDEN_DIR: &str = "tests/visual/golden";
 
 /// Floating-point tolerance used when comparing numeric output lines.
 pub const DEFAULT_TOLERANCE: f64 = 1e-12;
@@ -98,6 +105,63 @@ enum Commands {
         /// Path to VB6.exe (only used with `--engine vb6`).
         #[arg(long, env = "VB6_PATH")]
         vb6_path: Option<PathBuf>,
+    },
+
+    /// Capture and compare rendered form HTML (Tier 1 visual tests).
+    Visual {
+        #[command(subcommand)]
+        command: VisualCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum VisualCommand {
+    /// Run the visual form corpus and compare HTML against the goldens.
+    Run {
+        /// Visual form corpus directory (absolute, or relative to the workspace root).
+        #[arg(long)]
+        forms_dir: Option<PathBuf>,
+
+        /// Visual golden file directory (absolute, or relative to the workspace root).
+        #[arg(long)]
+        golden_dir: Option<PathBuf>,
+
+        /// Run only tests whose name contains this substring.
+        #[arg(long)]
+        test: Option<String>,
+
+        /// Also fail when `TauriRenderer` and `HeadlessRenderer` HTML diverge.
+        #[arg(long)]
+        strict: bool,
+
+        /// Print every test result, not just failures.
+        #[arg(long)]
+        verbose: bool,
+    },
+
+    /// Write golden HTML files from the current rendered output.
+    Update {
+        /// Visual tests to update (by name; empty with `--all` updates everything).
+        names: Vec<String>,
+
+        /// Update every visual test.
+        #[arg(long)]
+        all: bool,
+
+        /// Visual form corpus directory (absolute, or relative to the workspace root).
+        #[arg(long)]
+        forms_dir: Option<PathBuf>,
+
+        /// Visual golden file directory (absolute, or relative to the workspace root).
+        #[arg(long)]
+        golden_dir: Option<PathBuf>,
+    },
+
+    /// List the available visual tests.
+    List {
+        /// Visual form corpus directory (absolute, or relative to the workspace root).
+        #[arg(long)]
+        forms_dir: Option<PathBuf>,
     },
 }
 
@@ -202,6 +266,94 @@ fn main() -> Result<()> {
                 golden_dir.display()
             );
         }
+        Commands::Visual { command } => match command {
+            VisualCommand::Run {
+                forms_dir,
+                golden_dir,
+                test,
+                strict,
+                verbose,
+            } => {
+                let workspace = workspace_root();
+                let forms_dir = resolve(forms_dir.as_deref(), &workspace, DEFAULT_VISUAL_FORMS_DIR);
+                let golden_dir =
+                    resolve(golden_dir.as_deref(), &workspace, DEFAULT_VISUAL_GOLDEN_DIR);
+                let results_dir = workspace.join("tests").join("visual").join("results");
+
+                let tests = visual::discover(&forms_dir, test.as_deref())?;
+                if tests.is_empty() {
+                    bail!("No visual forms found in {}", forms_dir.display());
+                }
+
+                let started = Instant::now();
+                let outcomes = visual::run_visual(&tests, &golden_dir, &results_dir)?;
+                if verbose {
+                    for outcome in &outcomes {
+                        println!("{}", visual::render_outcome(outcome));
+                    }
+                }
+
+                let failures: Vec<_> = outcomes
+                    .iter()
+                    .filter(|o| !o.passed() || (strict && o.parity_diverges()))
+                    .collect();
+                let passed = outcomes.len() - failures.len();
+                println!(
+                    "Visual tests: {} total, {} passed, {} failed ({:?})",
+                    outcomes.len(),
+                    passed,
+                    failures.len(),
+                    started.elapsed()
+                );
+                if !failures.is_empty() {
+                    eprintln!("{}", visual::render_failures(&failures));
+                    std::process::exit(1);
+                }
+            }
+            VisualCommand::Update {
+                names,
+                all,
+                forms_dir,
+                golden_dir,
+            } => {
+                let workspace = workspace_root();
+                let forms_dir = resolve(forms_dir.as_deref(), &workspace, DEFAULT_VISUAL_FORMS_DIR);
+                let golden_dir =
+                    resolve(golden_dir.as_deref(), &workspace, DEFAULT_VISUAL_GOLDEN_DIR);
+
+                let tests = visual::discover(&forms_dir, None)?;
+                if tests.is_empty() {
+                    bail!("No visual forms found in {}", forms_dir.display());
+                }
+                let selected: Vec<_> = if all || names.is_empty() {
+                    tests
+                } else {
+                    tests
+                        .into_iter()
+                        .filter(|t| names.iter().any(|name| t.stem.contains(name)))
+                        .collect()
+                };
+                if selected.is_empty() {
+                    bail!("No visual tests match {names:?}");
+                }
+                for test in &selected {
+                    visual::update_visual(test, &golden_dir)?;
+                }
+                println!(
+                    "Updated {} visual golden file set(s) in {}",
+                    selected.len(),
+                    golden_dir.display()
+                );
+            }
+            VisualCommand::List { forms_dir } => {
+                let workspace = workspace_root();
+                let forms_dir = resolve(forms_dir.as_deref(), &workspace, DEFAULT_VISUAL_FORMS_DIR);
+                let tests = visual::discover(&forms_dir, None)?;
+                for test in &tests {
+                    println!("{}", test.stem);
+                }
+            }
+        },
     }
     Ok(())
 }
@@ -264,6 +416,33 @@ mod tests {
             "{} golden test(s) failed:\n{}",
             failures.len(),
             report::render_failures(&failures)
+        );
+    }
+
+    /// The committed visual goldens must match the current rendered HTML for
+    /// both host renderers. The CI counterpart of
+    /// `golden_suite_matches_interpreter` for the visual tier.
+    #[test]
+    fn visual_golden_matches_forms() {
+        let workspace = workspace_root();
+        let forms_dir = workspace.join(DEFAULT_VISUAL_FORMS_DIR);
+        let golden_dir = workspace.join(DEFAULT_VISUAL_GOLDEN_DIR);
+        let results_dir = workspace.join("target").join("visual-results");
+
+        let tests = visual::discover(&forms_dir, None).expect("discover visual forms");
+        assert!(
+            !tests.is_empty(),
+            "no visual forms discovered in {}",
+            forms_dir.display()
+        );
+
+        let outcomes = visual::run_visual(&tests, &golden_dir, &results_dir).expect("run visual");
+        let failures: Vec<_> = outcomes.iter().filter(|o| !o.passed()).collect();
+        assert!(
+            failures.is_empty(),
+            "{} visual test(s) failed:\n{}",
+            failures.len(),
+            visual::render_failures(&failures)
         );
     }
 }
