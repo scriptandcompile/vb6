@@ -401,6 +401,11 @@ impl Interpreter {
 
         match self.lookup(&name) {
             Some(value) => Ok(value.clone()),
+            // A bare name naming a no-argument builtin is that call: VB6
+            // parses `Time$`, `Date`, `Now`, … without parentheses.
+            None if builtins::is_zero_arg_builtin(&name) => {
+                builtins::call_builtin(&name, &[]).map_err(|e| self.error_at(node, e, None))
+            }
             // Undeclared references read as Empty (VB6 without Option Explicit).
             None => Ok(VBVariant::Empty),
         }

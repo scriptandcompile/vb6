@@ -44,11 +44,26 @@ pub(crate) fn is_identifier_like(node: &CstNode) -> bool {
 
 /// The identifier name of a node: its first identifier-like significant child
 /// (tolerates keyword tokens used as identifiers, e.g. `Base`).
+///
+/// A `DollarSign` sibling immediately after the identifier is folded into the
+/// name: the lexer emits keyword-rooted string-suffix calls (`Time$`, `Date$`)
+/// as two tokens, and the interpreter resolves names with the suffix, so
+/// `Time$` and `Time` stay the distinct builtins that they are.
 pub(crate) fn identifier_name(node: &CstNode) -> String {
-    node.significant_children()
-        .find(|c| is_identifier_like(c))
-        .map(|c| c.text().trim().to_string())
-        .unwrap_or_default()
+    let mut name = String::new();
+    for child in node.significant_children() {
+        if name.is_empty() {
+            if is_identifier_like(child) {
+                name = child.text().trim().to_string();
+            }
+        } else if child.text().trim() == "$" {
+            name.push('$');
+            break;
+        } else {
+            break;
+        }
+    }
+    name
 }
 
 /// Whether a node is a statement (used to separate body statements from the

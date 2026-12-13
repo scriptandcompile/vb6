@@ -309,6 +309,17 @@ fn registry() -> &'static Registry {
     })
 }
 
+/// Whether `name` (any casing) names a builtin function that can be called
+/// with no arguments: a bare reference in an expression is a call, as in
+/// `Debug.Print "at " & Time$`.
+pub(crate) fn is_zero_arg_builtin(name: &str) -> bool {
+    let normalized_name = builtin_name(name);
+    registry()
+        .by_name
+        .get(normalized_name.as_str())
+        .is_some_and(|builtin| builtin.min_args == 0)
+}
+
 /// Dispatch a builtin function call by name.
 ///
 /// Returns error 35 with a descriptive message when the function is not
