@@ -46,6 +46,11 @@ class FormWindowManager {
 
         this._wireUnload(handle, stateHandle);
 
+        // `Form_Load` ran during `run_project`, before this DOM existed, so
+        // its control-property writes are still pending in the interpreter:
+        // drain them onto the just-rendered form.
+        win.pullControlUpdates();
+
         return { handle, bindings, containerId };
     }
 
@@ -146,6 +151,10 @@ class FormWindow {
                         });
                     }
                 }
+                // The event handler may have written control properties
+                // (`lblStatus.Caption = ...`): patch the DOM from the
+                // interpreter's control snapshot.
+                this.pullControlUpdates();
             };
 
             const eventName = this._toDomEvent(binding.event);
@@ -169,6 +178,65 @@ class FormWindow {
             } catch (e) {
                 console.error('form-windows: control value sync failed:', e);
             }
+        }
+    }
+
+    pullControlUpdates() {
+        if (this.stateHandle === null || typeof window.take_control_updates !== 'function') {
+            return;
+        }
+        const root = this._root;
+        if (!root) return;
+        let updates;
+        try {
+            updates = window.take_control_updates(this.stateHandle);
+        } catch (e) {
+            console.error('form-windows: control update drain failed:', e);
+            return;
+        }
+        if (!updates) return;
+        for (const { control, property, value } of updates) {
+            const el = this._findById(root, control);
+            if (el) this._setDomProperty(el, property, value);
+        }
+    }
+
+    _findById(root, lowercasedId) {
+        const matches = root.matches && root.matches('[id]') ? [root] : [];
+        for (const el of root.querySelectorAll('[id]')) matches.push(el);
+        return matches.find((el) => el.id.toLowerCase() === lowercasedId) || null;
+    }
+
+    _setDomProperty(el, property, value) {
+        switch (property) {
+            case 'caption':
+                if (el.classList && el.classList.contains('vb6-checkbox')) {
+                    const caption = el.querySelector('span');
+                    if (caption) {
+                        caption.textContent = value;
+                    } else {
+                        el.textContent = value;
+                    }
+                } else {
+                    el.textContent = value;
+                }
+                break;
+            case 'text':
+            case 'value':
+                if ('value' in el) {
+                    el.value = value;
+                } else {
+                    el.textContent = value;
+                }
+                break;
+            case 'enabled':
+                el.disabled = value === 'False';
+                break;
+            case 'visible':
+                el.style.display = value === 'False' ? 'none' : '';
+                break;
+            default:
+                break;
         }
     }
 

@@ -953,6 +953,26 @@ export function snapshot_html(title) {
 }
 
 /**
+ * @param {number} state_handle
+ * @returns {any}
+ */
+export function take_control_updates(state_handle) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.take_control_updates(retptr, state_handle);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Tokenizes VB6 code and returns a list of `TokenInfo` objects for quick preview.
  *
  * # Errors
@@ -1465,7 +1485,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 320, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_826);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_830);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
@@ -1515,8 +1535,8 @@ function __wasm_bindgen_func_elem_389(arg0, arg1, arg2) {
     wasm.__wasm_bindgen_func_elem_389(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_826(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_826(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_830(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_830(arg0, arg1, addHeapObject(arg2));
 }
 
 const WasmProjectFinalization = (typeof FinalizationRegistry === 'undefined')

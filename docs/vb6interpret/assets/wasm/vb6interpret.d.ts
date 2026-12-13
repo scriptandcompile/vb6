@@ -389,6 +389,8 @@ export function show_form_with_chrome(form_bytes: Uint8Array, container_id: stri
  */
 export function snapshot_html(title?: string | null): any;
 
+export function take_control_updates(state_handle: number): any;
+
 /**
  * Tokenizes VB6 code and returns a list of `TokenInfo` objects for quick preview.
  *
@@ -477,13 +479,14 @@ export interface InitOutput {
     readonly show_form_by_handle_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly show_form_with_chrome: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly snapshot_html: (a: number, b: number, c: number) => void;
+    readonly take_control_updates: (a: number, b: number) => void;
     readonly tokenize_vb6_code: (a: number, b: number, c: number) => void;
     readonly unload_form: (a: number, b: number, c: number, d: number) => void;
     readonly update_form: (a: number, b: number) => void;
     readonly update_form_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly wasmproject_new: () => number;
     readonly __wasm_bindgen_func_elem_389: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_826: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_830: (a: number, b: number, c: number) => void;
     readonly __wasm_bindgen_func_elem_391: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
