@@ -68,6 +68,17 @@ fn apply_to_leaf(leaf: &mut LayoutLeaf, property: &str, value: &str) {
             LayoutLeaf::Label(l) if property == "caption" => l.caption = value.to_string(),
             LayoutLeaf::CommandButton(b) if property == "caption" => b.caption = value.to_string(),
             LayoutLeaf::CheckBox(c) if property == "caption" => c.caption = Some(value.to_string()),
+            // The snapshot speaks `CheckBox.Value` numerics
+            // (`vbUnchecked`/`vbChecked`/`vbGrayed` = 0/1/2); the model and
+            // its renderer use `"False"`/`"True"`/`"Grayed"`.
+            LayoutLeaf::CheckBox(c) if property == "value" => {
+                c.checked = match value {
+                    "1" | "True" => "True",
+                    "2" | "Grayed" => "Grayed",
+                    _ => "False",
+                }
+                .to_string();
+            }
             LayoutLeaf::OptionButton(c) if property == "caption" => {
                 c.caption = Some(value.to_string())
             }

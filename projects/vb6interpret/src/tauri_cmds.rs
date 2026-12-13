@@ -271,6 +271,28 @@ pub fn flush_control_updates(engine_handle: EngineHandle, form_handle: u32) -> b
     true
 }
 
+/// Tauri command: push a user-edited control value into the interpreter.
+///
+/// The page's event handlers sync text boxes (`Text`) and checkbox/radio
+/// toggles (`Value`) before dispatching any event, so a `Text1_Change` body
+/// reads `Text1.Text` and an `X_Click` body reads `chkX.Value` as the user
+/// left them. The write marks the control dirty, so [`flush_control_updates`]
+/// also replays the edited value back onto the layout model and a re-render
+/// keeps it.
+#[command]
+pub fn set_control_value(
+    engine_handle: EngineHandle,
+    control: String,
+    property: String,
+    value: String,
+) -> bool {
+    let Some(engine) = get_engine(engine_handle) else {
+        return false;
+    };
+    let mut interp = engine.interpreter.lock().unwrap();
+    interp.set_control_value(&control, &property, &value)
+}
+
 /// Tauri command: get the current output text from the engine's interpreter.
 ///
 /// Returns the concatenated `Debug.Print` / `Print` output captured so

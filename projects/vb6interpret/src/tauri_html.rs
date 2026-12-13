@@ -65,10 +65,35 @@ pub fn build_page(
 
         // updateForm: re-render a form by handle.
         window.updateForm = function (handle) {{
+            // A re-render replaces the page: keep the focused control (and
+            // its caret, for a TextBox) or typing through a `Change` event
+            // that re-renders would blur the box.
+            var active = document.activeElement;
+            var focusId = active && active.id ? active.id : null;
+            var caret = null;
+            if (focusId) {{
+                try {{
+                    caret = [active.selectionStart, active.selectionEnd];
+                }} catch (e) {{
+                    caret = null;
+                }}
+            }}
             return invoke('update_form', {{ handle: handle }})
                 .then(function (html) {{
                     document.body.innerHTML = html;
-                    return window._vb6AutoAttach();
+                    var attached = window._vb6AutoAttach();
+                    if (focusId) {{
+                        var again = document.getElementById(focusId);
+                        if (again) {{
+                            again.focus();
+                            if (caret && again.setSelectionRange) {{
+                                try {{
+                                    again.setSelectionRange(caret[0], caret[1]);
+                                }} catch (e) {{}}
+                            }}
+                        }}
+                    }}
+                    return attached;
                 }})
                 .catch(function (e) {{
                     console.error('Update error:', e);
@@ -90,10 +115,47 @@ pub fn build_page(
                 }}
                 el[key] = function () {{
                     if (el.disabled) return;
-                    invoke('form_event', {{
-                        engineHandle: engineHandle,
-                        control: binding.control,
-                        event: binding.event
+                    // Push user-edited values into the interpreter before
+                    // the event runs: the handler body reads `Text1.Text`,
+                    // `chkX.Value`, etc. Captioned checkboxes/radios render
+                    // as <label id="…"> with the toggle input inside, so the
+                    // control name is the label's id.
+                    var syncs = [];
+                    document.querySelectorAll(
+                        'input[type="text"], input[type="password"], textarea'
+                    ).forEach(function (inp) {{
+                        if (!inp.id) return;
+                        syncs.push(invoke('set_control_value', {{
+                            engineHandle: engineHandle,
+                            control: inp.id,
+                            property: 'Text',
+                            value: inp.value
+                        }}));
+                    }});
+                    document.querySelectorAll(
+                        'label[id] input[type="checkbox"], label[id] input[type="radio"]'
+                    ).forEach(function (inp) {{
+                        var label = inp.closest('label');
+                        if (!label || !label.id) return;
+                        // CheckBox.Value is 0/1/2 (vbUnchecked/vbChecked/vbGrayed);
+                        // OptionButton.Value is a Boolean.
+                        var value = inp.checked ? 'True' : 'False';
+                        if (inp.type === 'checkbox') {{
+                            value = inp.indeterminate ? '2' : inp.checked ? '1' : '0';
+                        }}
+                        syncs.push(invoke('set_control_value', {{
+                            engineHandle: engineHandle,
+                            control: label.id,
+                            property: 'Value',
+                            value: value
+                        }}));
+                    }});
+                    Promise.all(syncs).then(function () {{
+                        return invoke('form_event', {{
+                            engineHandle: engineHandle,
+                            control: binding.control,
+                            event: binding.event
+                        }});
                     }})
                         .then(function (result) {{
                             if (result.status !== 'Handled') console.log('Program terminated');
