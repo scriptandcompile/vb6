@@ -12,6 +12,7 @@ pub mod error;
 pub mod eval;
 pub mod exec;
 pub mod interpreter;
+pub mod layout_apply;
 pub mod program;
 pub mod project;
 pub mod scope;
