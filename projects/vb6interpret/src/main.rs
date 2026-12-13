@@ -418,6 +418,14 @@ fn launch_tauri(project: LoadedProject, startup_form_html: (String, u32)) -> ! {
             tauri_cmds::set_variable,
             tauri_cmds::get_variable,
         ])
+        // Closing the only form window ends a form application: run the
+        // form's `Form_Unload` handler (VB6 semantics) while the webview
+        // is still alive, then let the window close as usual.
+        .on_window_event(move |_window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                tauri_cmds::fire_form_unload(engine_handle);
+            }
+        })
         .setup(move |app| {
             app.manage(engine_handle);
 

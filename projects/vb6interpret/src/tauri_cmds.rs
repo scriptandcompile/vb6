@@ -148,6 +148,31 @@ pub fn run_project(engine_handle: EngineHandle) -> Option<RunProjectStatus> {
     }
 }
 
+/// Dispatch `Form_Unload` on the engine's interpreter and print any
+/// captured output (Debug.Print, Print) to stderr. Runtime-supplied
+/// parameters (`Cancel`) default, so forms without unload code (no
+/// `Form_Unload` procedure) are no-ops.
+///
+/// Wire this to the window close event so a form application runs its
+/// unload handler before the webview goes away.
+pub fn fire_form_unload(engine_handle: EngineHandle) {
+    if let Some(engine) = get_engine(engine_handle) {
+        let mut interp = engine.interpreter.lock().unwrap();
+        let result = interp.dispatch_form_event("Form_Unload", Vec::new());
+        // Drain whatever the unload procedure printed, even on a lookup
+        // error (missing handler), mirroring the `form_event` command.
+        let output = interp.drain_output();
+        eprint!("{output}");
+        if let Err(e) = result {
+            // A form without a `Form_Unload` procedure is the common case:
+            // the failed lookup is not an error worth reporting.
+            if e.error.number != vb6core::error::err_number::SUB_OR_FUNCTION_NOT_DEFINED {
+                eprintln!("Form_Unload dispatch failed: {}", e.error);
+            }
+        }
+    }
+}
+
 /// Tauri command: stop the engine identified by the given handle.
 ///
 /// Sends a [`Stop`][TauriCommand::Stop] command to the background
@@ -193,7 +218,7 @@ pub fn form_event(engine_handle: EngineHandle, control: String, event: String) -
     if let Some(engine) = get_engine(engine_handle) {
         let proc_name = format!("{}_{}", control, event);
         let mut interp = engine.interpreter.lock().unwrap();
-        match interp.call_sub(&proc_name, vec![]) {
+        match interp.call_event_sub(&proc_name, vec![]) {
             Ok(_) => {
                 let output = interp.drain_output();
                 eprint!("{}", output);
