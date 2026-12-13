@@ -683,8 +683,9 @@ export function run_project(form_bytes, module_bytes, class_bytes, startup) {
  * * If a loaded form has a matching `VB_Name`, `Form_Load` is invoked.
  * * If `startup` equals `"Sub Main"` or `"Main"`, the `Main` sub is called.
  * * If `startup` matches a module name, `ModuleName.Main` is called.
- * * If `startup` is empty, all module-level statements run but no entry
- *   procedure is invoked.
+ * * If `startup` is empty, the first loaded form is used as the startup
+ *   object (VB6's default), so its `Form_Load` is invoked; when the project
+ *   has no forms, no entry procedure is invoked.
  *
  * Returns a [`WasmRunOutput`] serialised as JSON.
  * @param {any} form_bytes
@@ -1464,7 +1465,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 320, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_823);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_825);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
@@ -1514,8 +1515,8 @@ function __wasm_bindgen_func_elem_389(arg0, arg1, arg2) {
     wasm.__wasm_bindgen_func_elem_389(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_823(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_823(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_825(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_825(arg0, arg1, addHeapObject(arg2));
 }
 
 const WasmProjectFinalization = (typeof FinalizationRegistry === 'undefined')

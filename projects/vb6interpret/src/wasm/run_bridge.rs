@@ -335,8 +335,9 @@ pub fn build_debug_trace(code: &str) -> Result<JsValue, JsError> {
 /// * If a loaded form has a matching `VB_Name`, `Form_Load` is invoked.
 /// * If `startup` equals `"Sub Main"` or `"Main"`, the `Main` sub is called.
 /// * If `startup` matches a module name, `ModuleName.Main` is called.
-/// * If `startup` is empty, all module-level statements run but no entry
-///   procedure is invoked.
+/// * If `startup` is empty, the first loaded form is used as the startup
+///   object (VB6's default), so its `Form_Load` is invoked; when the project
+///   has no forms, no entry procedure is invoked.
 ///
 /// Returns a [`WasmRunOutput`] serialised as JSON.
 #[wasm_bindgen]

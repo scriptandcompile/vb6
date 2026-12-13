@@ -202,7 +202,7 @@ pub fn form_event(state_handle: u32, control: String, event: String) -> Result<J
         .ok_or_else(|| JsError::new("unknown state handle"))?;
 
     let proc_name = format!("{}_{}", control, event);
-    let result = state.interpreter.call_sub(&proc_name, Vec::new());
+    let result = state.interpreter.call_event_sub(&proc_name, Vec::new());
     let new_output = state.interpreter.drain_output();
     let steps = state.interpreter.steps();
     let terminated = state.interpreter.is_terminated();

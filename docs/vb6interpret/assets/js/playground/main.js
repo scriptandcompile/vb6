@@ -334,6 +334,10 @@ async function runForm(code) {
         state.currentFormHandle = formHandle;
 
         console.log("Form loaded:", formHandle, "container:", containerId);
+        // Surface Debug.Print output from the startup run (Form_Load).
+        if (runResult.output_text) {
+            renderOutput(runResult);
+        }
         setStatus("Form running", "success");
     } catch (error) {
         console.error("Failed to load form:", error);
@@ -1244,6 +1248,11 @@ function setupFilePicker() {
                 if (form) {
                     const title = file.name.replace(/\.frm$/i, "");
                     form.setTitle(title);
+                }
+
+                // Surface Debug.Print output from the startup run (Form_Load).
+                if (runResult.output_text) {
+                    renderOutput(runResult);
                 }
 
                 setStatus("Form running", "success");

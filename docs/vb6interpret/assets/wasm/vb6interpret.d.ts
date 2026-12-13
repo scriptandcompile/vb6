@@ -281,8 +281,9 @@ export function run_project(form_bytes: any, module_bytes: any, class_bytes: any
  * * If a loaded form has a matching `VB_Name`, `Form_Load` is invoked.
  * * If `startup` equals `"Sub Main"` or `"Main"`, the `Main` sub is called.
  * * If `startup` matches a module name, `ModuleName.Main` is called.
- * * If `startup` is empty, all module-level statements run but no entry
- *   procedure is invoked.
+ * * If `startup` is empty, the first loaded form is used as the startup
+ *   object (VB6's default), so its `Form_Load` is invoked; when the project
+ *   has no forms, no entry procedure is invoked.
  *
  * Returns a [`WasmRunOutput`] serialised as JSON.
  */
@@ -482,7 +483,7 @@ export interface InitOutput {
     readonly update_form_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly wasmproject_new: () => number;
     readonly __wasm_bindgen_func_elem_389: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_823: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_825: (a: number, b: number, c: number) => void;
     readonly __wasm_bindgen_func_elem_391: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;

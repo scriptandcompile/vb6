@@ -44,7 +44,30 @@ class FormWindowManager {
         const win = new FormWindow(container, bindings, stateHandle, containerId, handle);
         this.windows.set(handle, win);
 
+        this._wireUnload(handle, stateHandle);
+
         return { handle, bindings, containerId };
+    }
+
+    _wireUnload(handle, stateHandle) {
+        if (stateHandle === null) return;
+        // The WASM-rendered chrome wrapper owns the close button, but the
+        // interpreter session must run Form_Unload when the form closes.
+        // The WASM close handler removes the chrome; our listener runs in
+        // the same click dispatch, so the unload event still reaches WASM.
+        const chrome = document.getElementById(`vb6-chrome-${handle}`);
+        const closeBtn = chrome && chrome.querySelector('.vb6-form-close');
+        if (!closeBtn) return;
+        closeBtn.addEventListener('click', () => {
+            try {
+                const result = this.dispatchEvent(stateHandle, 'Form', 'Unload');
+                if (window.renderOutput) {
+                    window.renderOutput(result);
+                }
+            } catch (e) {
+                console.error('form-windows: Form_Unload dispatch failed:', e);
+            }
+        });
     }
 
     unloadForm(handle, containerId) {

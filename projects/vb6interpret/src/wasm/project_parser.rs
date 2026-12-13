@@ -109,6 +109,14 @@ pub(super) fn detect_startup(
 ) -> StartupObject {
     let startup = startup.trim();
     if startup.is_empty() {
+        // VB6 defaults the startup object to the first form in the project
+        // when the project file omits `Startup=`, so firing up a single-form
+        // project with no explicit startup runs its `Form_Load`.
+        if let Some(form) = forms.first() {
+            return StartupObject::Form {
+                form_name: form.name.clone(),
+            };
+        }
         return StartupObject::None;
     }
 
