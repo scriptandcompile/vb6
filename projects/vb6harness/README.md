@@ -171,7 +171,9 @@ cargo run -p vb6harness -- visual update --all   # regenerate goldens
 
 Normalization sorts attributes and style declarations and collapses
 whitespace, so goldens stay stable across cosmetic differences; diffs report
-per-control (tag + attributes). `visual run --strict` additionally fails when
+per-control (tag + attributes), and every golden mismatch also prints a
+Tier 2 CSS property table (`control:property: expected -> actual`) naming
+the exact control and style that diverged. `visual run --strict` additionally fails when
 `TauriRenderer` and `HeadlessRenderer` HTML diverge (today they do: the Tauri
 host wraps the form in a `<div class="vb6-form">` the WASM host omits). Like
 the text goldens, a `visual_golden_matches_forms` test fails the build when

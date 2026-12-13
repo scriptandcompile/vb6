@@ -6,6 +6,8 @@
 //! form is a one-tag-per-line tree, so diffs show exactly which control
 //! (tag + attributes) diverged.
 
+use std::collections::BTreeMap;
+
 /// Void (child-less) elements the renderers emit without a closing tag.
 const VOID_ELEMENTS: &[&str] = &[
     "input", "img", "br", "hr", "area", "base", "col", "embed", "link", "meta", "param", "source",
@@ -33,7 +35,7 @@ pub fn normalize(html: &str) -> Vec<String> {
     lines
 }
 
-enum Node {
+pub(crate) enum Node {
     Element {
         name: String,
         attrs: Vec<(String, String)>,
@@ -45,7 +47,7 @@ enum Node {
 /// Minimal HTML fragment tokenizer. The fragments come from the layout
 /// renderers, so they are well-formed: quoted attribute values, no comments,
 /// no script content.
-fn parse_fragment(html: &str) -> Vec<Node> {
+pub(crate) fn parse_fragment(html: &str) -> Vec<Node> {
     let mut stack: Vec<Node> = vec![Node::Element {
         name: String::new(),
         attrs: Vec::new(),
@@ -220,22 +222,29 @@ fn emit_node(node: &Node, depth: usize, out: &mut Vec<String>) {
     }
 }
 
-/// Normalize a style attribute: sort declarations, one per line segment,
-/// with minimal `prop: value` spacing.
-fn normalize_style(style: &str) -> String {
-    let mut declarations: Vec<String> = style
+/// Parse a style attribute into canonical `name -> value` declarations
+/// (lower-cased property names, whitespace collapsed values).
+pub(crate) fn style_map(style: &str) -> BTreeMap<String, String> {
+    style
         .split(';')
         .map(|decl| {
             let mut parts = decl.splitn(2, ':');
             let name = parts.next().unwrap_or("").trim().to_lowercase();
             let value = parts.next().unwrap_or("").trim();
             let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
-            format!("{name}:{value}")
+            (name, value)
         })
-        .filter(|decl| !decl.is_empty() && decl != ":")
-        .collect();
-    declarations.sort();
-    declarations.join(";")
+        .filter(|(name, _)| !name.is_empty())
+        .collect()
+}
+
+/// Normalize a style attribute: sorted declarations, canonical spacing.
+fn normalize_style(style: &str) -> String {
+    style_map(style)
+        .into_iter()
+        .map(|(name, value)| format!("{name}:{value}"))
+        .collect::<Vec<_>>()
+        .join(";")
 }
 
 /// Compare golden-normalized lines against actual-normalized lines.

@@ -10,10 +10,12 @@
 
 pub mod capture;
 pub mod compare;
+pub mod css_diff;
 pub mod golden;
 pub mod headless;
 
 use crate::visual::compare::Diff;
+use crate::visual::css_diff::CssChange;
 use anyhow::Result;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -119,7 +121,11 @@ pub enum Tier {
     /// No golden file exists (run `visual update`).
     MissingGolden,
     /// The captured HTML diverged from the golden.
-    Mismatch { diffs: Vec<Diff> },
+    Mismatch {
+        diffs: Vec<Diff>,
+        /// Tier 2: the same divergence as per-property CSS changes.
+        css: Vec<CssChange>,
+    },
     /// The engine failed to capture the form.
     Failed(String),
 }
@@ -185,7 +191,7 @@ pub fn run_visual(
                 Ok(run) => {
                     let html = run.joined_html();
                     let actual = compare::normalize(&html);
-                    htmls.insert(id, html);
+                    htmls.insert(id, html.clone());
                     normalized.insert(id, actual.clone());
                     match golden::load(golden_dir, &test.stem, id.label())? {
                         None => Tier::MissingGolden,
@@ -194,7 +200,9 @@ pub fn run_visual(
                             if diffs.is_empty() {
                                 Tier::Pass
                             } else {
-                                Tier::Mismatch { diffs }
+                                // Tier 2: property-level view of the same diff.
+                                let css = css_diff::diff(&golden, &html);
+                                Tier::Mismatch { diffs, css }
                             }
                         }
                     }
@@ -261,7 +269,11 @@ pub fn render_outcome(outcome: &VisualOutcome) -> String {
         let status = match tier {
             Tier::Pass => "PASS".to_string(),
             Tier::MissingGolden => "MISSING GOLDEN".to_string(),
-            Tier::Mismatch { diffs } => format!("MISMATCH ({} line(s))", diffs.len()),
+            Tier::Mismatch { diffs, css } => format!(
+                "MISMATCH ({} line(s), {} css property change(s))",
+                diffs.len(),
+                css.len()
+            ),
             Tier::Failed(error) => format!("ERROR: {error}"),
         };
         out.push_str(&format!("  {} vs golden: {status}\n", id.label()));
@@ -302,7 +314,7 @@ pub fn render_failures(failures: &[&VisualOutcome]) -> String {
                         outcome.name
                     ));
                 }
-                Tier::Mismatch { diffs } => {
+                Tier::Mismatch { diffs, css } => {
                     out.push_str(&format!(
                         "  {}: {} diverges from golden ({} line(s))\n",
                         outcome.name,
@@ -319,6 +331,13 @@ pub fn render_failures(failures: &[&VisualOutcome]) -> String {
                     }
                     if diffs.len() > 10 {
                         out.push_str(&format!("    ... {} more line(s)\n", diffs.len() - 10));
+                    }
+                    out.push_str("  CSS property changes (Tier 2):\n");
+                    for line in css_diff::render(css).lines().take(10) {
+                        out.push_str(&format!("  {line}\n"));
+                    }
+                    if css.len() > 10 {
+                        out.push_str(&format!("  ... {} more propertie(s)\n", css.len() - 10));
                     }
                 }
                 Tier::Failed(error) => {
