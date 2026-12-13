@@ -181,6 +181,9 @@ pub struct NativeAstMapping {
 
 /// Operation in the flattened native-compatible control-flow view.
 #[derive(Debug, Clone)]
+// The flow IR is a bounded compile-time structure; boxing individual fields
+// would obscure the pattern matching done against these variants.
+#[allow(clippy::large_enum_variant)]
 pub enum NativeFlowKind {
     /// A statement whose internal expression tree remains in the typed HIR.
     SourceStatement(Box<Statement>),
@@ -343,6 +346,9 @@ pub struct Expression {
 
 /// Control-flow and executable statement forms.
 #[derive(Debug, Clone)]
+// Statement variants carry their expression trees inline; destructuring is
+// simpler than the indirection required to box individual fields.
+#[allow(clippy::large_enum_variant)]
 pub enum StatementKind {
     /// Assignment.
     Assignment {
@@ -669,12 +675,12 @@ fn lower_unit(
     let mut declarations = Vec::new();
     let mut procedures = Vec::new();
     let mut diagnostics = errors.to_vec();
-    for node in root.children().into_iter().filter(|node| !node.is_token()) {
+    for node in root.children().iter().filter(|node| !node.is_token()) {
         match node.kind() {
             SyntaxKind::SubStatement
             | SyntaxKind::FunctionStatement
             | SyntaxKind::PropertyStatement => {
-                let name = first_name(&node);
+                let name = first_name(node);
                 let scope_id = procedure_scopes.get(&node.start_offset()).copied();
                 let mut parameter_symbols: Vec<_> = scope_id
                     .and_then(|id| scopes.get_scope(id))
@@ -741,10 +747,10 @@ fn lower_unit(
                     .first_child_by_kind(SyntaxKind::StatementList)
                     .map(|list| {
                         list.children()
-                            .into_iter()
+                            .iter()
                             .filter(|child| !child.is_token())
                             .filter_map(|child| {
-                                match lower_statement(&child, scope_id, scopes, &make_info) {
+                                match lower_statement(child, scope_id, scopes, &make_info) {
                                     Ok(statement) => Some(statement),
                                     Err(error) => {
                                         diagnostics.push(error);
@@ -757,18 +763,18 @@ fn lower_unit(
                     .unwrap_or_default();
                 let return_type = if is_function {
                     let symbol = module_scope.and_then(|s| scopes.lookup_in_scope(s.id, &name));
-                    symbol.and_then(|s| match &s.type_info.kind {
+                    symbol.map(|s| match &s.type_info.kind {
                         vb6core::types::VBType::Function { return_type } => {
-                            Some((**return_type).clone())
+                            (**return_type).clone()
                         }
-                        _ => Some(TypeInfo::variant()),
+                        _ => TypeInfo::variant(),
                     })
                 } else {
                     None
                 };
                 check_return_statements(&mut body, return_type.as_ref(), &mut diagnostics);
                 check_continue_statements(&body, &mut Vec::new(), &mut diagnostics);
-                let procedure_info = make_info(&node, module_scope.map(|s| s.id), None);
+                let procedure_info = make_info(node, module_scope.map(|s| s.id), None);
                 let native_flow = lower_native_flow(&body);
                 procedures.push(Procedure {
                     name,
@@ -782,8 +788,8 @@ fn lower_unit(
                 });
             }
             SyntaxKind::DimStatement => {
-                let name = first_name(&node);
-                let info = make_info(&node, module_scope.map(|s| s.id), None);
+                let name = first_name(node);
+                let info = make_info(node, module_scope.map(|s| s.id), None);
                 declarations.push(Declaration {
                     name,
                     kind: DeclarationKind::Variable {
@@ -851,7 +857,7 @@ fn lower_statement(
 ) -> Result<Statement, SemanticError> {
     let kids: Vec<_> = node
         .children()
-        .into_iter()
+        .iter()
         .filter(|child| !child.is_token())
         .collect();
     match node.kind() {
@@ -1058,10 +1064,10 @@ fn lower_statement(
             if kids.len() < 2 {
                 return Err(unsupported(node, make_info));
             }
-            let mut target = lower_expression(&kids[0], scope_id, scopes, make_info)?;
-            let mut value = lower_expression(&kids[1], scope_id, scopes, make_info)?;
-            if let ExpressionKind::Name(name) = &target.kind {
-                if let Some(symbol) = scope_id.and_then(|id| lookup_in_chain(scopes, id, name)) {
+            let mut target = lower_expression(kids[0], scope_id, scopes, make_info)?;
+            let mut value = lower_expression(kids[1], scope_id, scopes, make_info)?;
+            if let ExpressionKind::Name(name) = &target.kind
+                && let Some(symbol) = scope_id.and_then(|id| lookup_in_chain(scopes, id, name)) {
                     if symbol.kind == crate::SymbolKind::Constant {
                         return Err(SemanticError::InvalidAssignment {
                             message: format!("cannot assign to constant `{name}`"),
@@ -1075,7 +1081,6 @@ fn lower_statement(
                         target.info.ty = Some((**return_type).clone());
                     }
                 }
-            }
             if let (Some(expected), Some(found)) = (&target.info.ty, &value.info.ty) {
                 crate::TypeChecker::new().check_assignment(
                     expected,
@@ -1097,7 +1102,7 @@ fn lower_statement(
                 .descendants()
                 .find(|child| !child.is_token() && child.kind() == SyntaxKind::CallExpression)
                 .ok_or_else(|| unsupported(node, make_info))?;
-            let expression = lower_expression(&expression, scope_id, scopes, make_info)?;
+            let expression = lower_expression(expression, scope_id, scopes, make_info)?;
             let info = make_info(node, scope_id, expression.info.ty.clone());
             Ok(Statement {
                 kind: StatementKind::Expression(expression),
@@ -1376,7 +1381,7 @@ fn lower_expression(
 ) -> Result<Expression, SemanticError> {
     let children: Vec<_> = node
         .children()
-        .into_iter()
+        .iter()
         .filter(|child| !child.is_token())
         .collect();
     let (kind, ty) = match node.kind() {
@@ -1487,15 +1492,15 @@ fn lower_expression(
             (ExpressionKind::Literal(text.to_string()), Some(ty))
         }
         SyntaxKind::ParenthesizedExpression if !children.is_empty() => {
-            let value = lower_expression(&children[0], scope_id, scopes, make_info)?;
+            let value = lower_expression(children[0], scope_id, scopes, make_info)?;
             let ty = value.info.ty.clone();
             (ExpressionKind::Parenthesized(Box::new(value)), ty)
         }
         SyntaxKind::UnaryExpression if !children.is_empty() => {
-            let operand = lower_expression(&children[0], scope_id, scopes, make_info)?;
+            let operand = lower_expression(children[0], scope_id, scopes, make_info)?;
             let operator = node
                 .children()
-                .into_iter()
+                .iter()
                 .find(|child| {
                     child.is_token()
                         && !matches!(child.kind(), SyntaxKind::Whitespace | SyntaxKind::Newline)
@@ -1526,11 +1531,11 @@ fn lower_expression(
             )
         }
         SyntaxKind::BinaryExpression if children.len() >= 2 => {
-            let mut left = lower_expression(&children[0], scope_id, scopes, make_info)?;
-            let mut right = lower_expression(&children[1], scope_id, scopes, make_info)?;
+            let mut left = lower_expression(children[0], scope_id, scopes, make_info)?;
+            let mut right = lower_expression(children[1], scope_id, scopes, make_info)?;
             let operator = node
                 .children()
-                .into_iter()
+                .iter()
                 .find(|child| {
                     child.is_token()
                         && !matches!(child.kind(), SyntaxKind::Whitespace | SyntaxKind::Newline)
@@ -2011,8 +2016,8 @@ fn lower_native_statement(
                 0x03,
                 Observed,
             );
-            if !post_test {
-                if let Some(condition) = condition {
+            if !post_test
+                && let Some(condition) = condition {
                     push_native_flow(
                         output,
                         statement,
@@ -2025,7 +2030,6 @@ fn lower_native_statement(
                         Inferred,
                     );
                 }
-            }
             for child in body {
                 lower_native_statement(child, next_label, output);
             }

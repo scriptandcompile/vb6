@@ -597,7 +597,7 @@ fn long_operator_contract(
         (crate::DispatchTable::Primary, 0xc3) => ("NotI4", 1, false),
         (crate::DispatchTable::Primary, 0xc4) => ("AndI4", 2, false),
         (crate::DispatchTable::Primary, 0xc5) => ("OrI4", 2, false),
-        (crate::DispatchTable::Lead0, 0x11 | 0x12 | 0x13) => ("XorI4", 2, false),
+        (crate::DispatchTable::Lead0, 0x11..=0x13) => ("XorI4", 2, false),
         _ => return None,
     };
     if instruction.operand != Operand::None

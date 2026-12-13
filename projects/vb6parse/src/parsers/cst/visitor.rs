@@ -589,9 +589,9 @@ mod tests {
         collector.visit_node(&root);
 
         assert_eq!(collector.names.len(), 3);
-        assert!(collector.names.contains(&"Alpha".to_string()));
-        assert!(collector.names.contains(&"Beta".to_string()));
-        assert!(collector.names.contains(&"Gamma".to_string()));
+        assert!(collector.names.iter().any(|i| i == "Alpha"));
+        assert!(collector.names.iter().any(|i| i == "Beta"));
+        assert!(collector.names.iter().any(|i| i == "Gamma"));
     }
 
     #[test]

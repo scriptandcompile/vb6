@@ -1209,8 +1209,8 @@ impl SemanticAnalyzer {
                 .descendants()
                 .filter(|node| node.kind() == SyntaxKind::DimStatement)
             {
-                let line = 1 + Self::preceding_newlines(statement, &local);
-                self.process_dim_statement(&local, line)?;
+                let line = 1 + Self::preceding_newlines(statement, local);
+                self.process_dim_statement(local, line)?;
             }
         }
         self.procedure_scopes

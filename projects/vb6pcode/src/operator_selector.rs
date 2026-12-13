@@ -96,7 +96,7 @@ pub fn select(node: TypedOperator) -> Result<SelectedInstruction, String> {
         type_index(node.result_type)?
     } else if node.kind != 0x72 && node.result_type == 3 && node.left_type == 15 {
         if node.aux_highbit { 11 } else { 10 }
-    } else if node.left_type == 13 && matches!(node.right_type, Some(10 | 11 | 12)) {
+    } else if node.left_type == 13 && matches!(node.right_type, Some(10..=12)) {
         12
     } else {
         type_index(node.left_type)? + if node.aux_highbit { 2 } else { 0 }

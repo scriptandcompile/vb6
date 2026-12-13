@@ -1217,10 +1217,7 @@ impl Parser<'_> {
                 *token == Token::Whitespace || *token == Token::Identifier || token.is_keyword();
             index += 1;
         }
-        if !has_comma && only_identifier_text {
-            return false;
-        }
-        true
+        has_comma || !only_identifier_text
     }
 
     fn parse_mx_array_literal(&mut self) {
