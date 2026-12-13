@@ -1,7 +1,7 @@
 //! Assignment: `Let`/`Set` statements, writes into variables, array
 //! elements, function return slots, and implicit declaration.
 
-use vb6core::error::{VBError, VBResult};
+use vb6core::error::{VBError, VBResult, err_number};
 use vb6parse::parsers::SyntaxKind;
 use vb6parse::parsers::cst::CstNode;
 use vb6runtime::VBVariant;
@@ -75,7 +75,36 @@ impl Interpreter {
                     Err(self.error_here(VBError::type_mismatch(), None))
                 }
             }
-            SyntaxKind::MemberAccessExpression => Err(self.unsupported(lhs, "member assignment")),
+            SyntaxKind::MemberAccessExpression => {
+                // Control property assignment (`Text1.Text = "…"`,
+                // `Label1.Caption = "…"`): receiver/member from the CST, the
+                // same shape as the member access expression eval side.
+                let significant: Vec<&CstNode> = lhs.significant_children().collect();
+                let receiver = significant
+                    .first()
+                    .filter(|c| c.kind() == SyntaxKind::Identifier);
+                let member = significant.get(2);
+                match (receiver, member) {
+                    (Some(receiver), Some(member)) => {
+                        let control = receiver.text().trim().to_string();
+                        let property = member.text().trim().to_string();
+                        if self.set_control_property(&control, &property, value) {
+                            Ok(())
+                        } else {
+                            Err(self.error_here(
+                                VBError::with_description(
+                                    err_number::OBJECT_DOESNT_SUPPORT_PROPERTY_OR_METHOD,
+                                    format!(
+                                        "'{property}' is not a writable property of '{control}'"
+                                    ),
+                                ),
+                                None,
+                            ))
+                        }
+                    }
+                    _ => Err(self.unsupported(lhs, "member assignment")),
+                }
+            }
             _ => Err(self.error_here(VBError::invalid_procedure_call(), None)),
         }
     }

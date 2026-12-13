@@ -739,6 +739,38 @@ export function set_clock(date, time) {
 }
 
 /**
+ * Sync a control property from the playground DOM into the interpreter's
+ * control snapshot (`Text1` ← textbox value). Unknown controls and
+ * non-writable properties return `false`.
+ * @param {number} state_handle
+ * @param {string} control
+ * @param {string} property
+ * @param {string} value
+ * @returns {boolean}
+ */
+export function set_control_value(state_handle, control, property, value) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(control, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(property, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(value, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.set_control_value(retptr, state_handle, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return r0 !== 0;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Set (or replace) the value of environment variable `name` in the snapshot.
  *
  * The webassembly host has no process environment, so the snapshot starts
@@ -1427,17 +1459,17 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("Event")], shim_idx: 168, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_385);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_389);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 319, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_813);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [NamedExternref("MouseEvent")], shim_idx: 320, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_823);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 194, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_387);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [], shim_idx: 195, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_391);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000004: function(arg0) {
@@ -1474,16 +1506,16 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_387(arg0, arg1) {
-    wasm.__wasm_bindgen_func_elem_387(arg0, arg1);
+function __wasm_bindgen_func_elem_391(arg0, arg1) {
+    wasm.__wasm_bindgen_func_elem_391(arg0, arg1);
 }
 
-function __wasm_bindgen_func_elem_385(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_385(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_389(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_389(arg0, arg1, addHeapObject(arg2));
 }
 
-function __wasm_bindgen_func_elem_813(arg0, arg1, arg2) {
-    wasm.__wasm_bindgen_func_elem_813(arg0, arg1, addHeapObject(arg2));
+function __wasm_bindgen_func_elem_823(arg0, arg1, arg2) {
+    wasm.__wasm_bindgen_func_elem_823(arg0, arg1, addHeapObject(arg2));
 }
 
 const WasmProjectFinalization = (typeof FinalizationRegistry === 'undefined')

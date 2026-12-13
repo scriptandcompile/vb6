@@ -11,7 +11,10 @@
 
 mod builtin_constants;
 mod config;
+mod controls;
 mod snapshots;
+
+pub(crate) use controls::ControlState;
 
 pub use snapshots::{DebugSnapshot, DebugVariable};
 
@@ -122,6 +125,10 @@ pub struct Interpreter {
     pub(crate) resource_file: Option<String>,
     /// Active loop kinds scoped to the current procedure depth.
     pub(crate) active_loops: Vec<(LoopKind, usize)>,
+    /// Form controls declared in loaded forms' `Begin … End` blocks, keyed by
+    /// lowercased control name. Initialises member access (`Text1.Text`);
+    /// populated by [`Interpreter::run_project`].
+    pub(crate) controls: HashMap<String, ControlState>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -162,6 +169,7 @@ impl Interpreter {
             initial_time: None,
             resource_file: None,
             active_loops: Vec::new(),
+            controls: HashMap::new(),
         }
     }
 
@@ -335,6 +343,7 @@ impl Interpreter {
             let mut program = crate::program::build_program(&root, &form.name);
             program.offset_procedure_lines(form.parsed.line_offset);
             self.procedures.extend(program.procedures);
+            self.register_form_controls(&form.parsed.form);
         }
 
         // Module-level statements execute in VBP file order (modules only).
@@ -537,6 +546,73 @@ impl Interpreter {
     /// executed line after completion.
     pub fn current_line(&self) -> usize {
         self.current_stmt_line + self.source_line_offset
+    }
+
+    /// Seed the control snapshots for member access (`Text1.Text`) from the
+    /// form file's parsed `Begin … End` control blocks.
+    fn register_form_controls(&mut self, root: &vb6parse::language::FormRoot) {
+        let controls = match root {
+            vb6parse::language::FormRoot::Form(form) => &form.controls,
+            vb6parse::language::FormRoot::MDIForm(form) => &form.controls,
+        };
+        for control in controls {
+            let state = controls::control_state(control);
+            self.controls.insert(control.name().to_lowercase(), state);
+        }
+    }
+
+    /// Read a control property snapshot. Returns `None` when `control` is not
+    /// a control of a loaded form or the property is unknown.
+    pub(crate) fn control_property(&self, control: &str, property: &str) -> Option<VBVariant> {
+        self.controls
+            .get(&control.to_lowercase())
+            .and_then(|state| state.props.get(&property.to_lowercase()))
+            .cloned()
+    }
+
+    /// Whether `control` is a control of a loaded form.
+    pub(crate) fn is_form_control(&self, control: &str) -> bool {
+        self.controls.contains_key(&control.to_lowercase())
+    }
+
+    /// Update a control property snapshot, coercing `value` to the current
+    /// type of the property. Returns `false` for unknown controls/properties.
+    pub(crate) fn set_control_property(
+        &mut self,
+        control: &str,
+        property: &str,
+        value: VBVariant,
+    ) -> bool {
+        let Some(state) = self.controls.get_mut(&control.to_lowercase()) else {
+            return false;
+        };
+        let key = property.to_lowercase();
+        let Some(existing) = state.props.get(&key) else {
+            return false;
+        };
+        let coerced = match existing {
+            VBVariant::Boolean(_) => VBVariant::Boolean(value.as_bool().unwrap_or(false)),
+            VBVariant::Long(_) => value
+                .as_i32()
+                .map(VBVariant::Long)
+                .unwrap_or(VBVariant::Long(0)),
+            VBVariant::String(_) => VBVariant::String(value.as_string().unwrap_or_default()),
+            _ => value,
+        };
+        state.props.insert(key, coerced);
+        true
+    }
+
+    /// Update a control property from a JavaScript-supplied (DOM) value.
+    /// Unknown controls and read-only properties return `false`.
+    pub fn set_control_value(&mut self, control: &str, property: &str, value: &str) -> bool {
+        self.set_control_property(control, property, VBVariant::String(value.to_string()))
+    }
+
+    /// Read a control property snapshot as a string, for host/debug UIs.
+    pub fn get_control_value(&self, control: &str, property: &str) -> Option<String> {
+        self.control_property(control, property)
+            .and_then(|value| value.as_string().ok())
     }
 
     /// The currently executing procedure, when inside a procedure body.

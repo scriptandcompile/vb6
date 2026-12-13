@@ -153,6 +153,27 @@ pub fn call_sub(state_handle: u32, name: &str) -> Result<JsValue, JsError> {
     }
 }
 
+/// Sync a control property from the playground DOM into the interpreter's
+/// control snapshot (`Text1` ← textbox value). Unknown controls and
+/// non-writable properties return `false`.
+#[wasm_bindgen]
+pub fn set_control_value(
+    state_handle: u32,
+    control: String,
+    property: String,
+    value: String,
+) -> Result<bool, JsError> {
+    let mut guard = RUN_STATE
+        .lock()
+        .map_err(|_| JsError::new("lock poisoned"))?;
+    let state = guard
+        .get_mut(&state_handle)
+        .ok_or_else(|| JsError::new("unknown state handle"))?;
+    Ok(state
+        .interpreter
+        .set_control_value(&control, &property, &value))
+}
+
 /// Get all captured output for a session.
 #[wasm_bindgen]
 pub fn get_output(state_handle: u32) -> Result<Vec<String>, JsError> {

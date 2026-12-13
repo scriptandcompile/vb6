@@ -80,6 +80,7 @@ class FormWindow {
             (this.formHandle !== null &&
                 document.getElementById(`vb6-chrome-${this.formHandle}`)) ||
             contentEl;
+        this._root = root;
 
         for (const binding of this.bindings) {
             const control = binding.get('control');
@@ -90,6 +91,7 @@ class FormWindow {
             const handler = () => {
                 if (el.disabled) return;
                 if (this.stateHandle === null) return;
+                this._syncControlValues();
                 try {
                     const result = formManager.dispatchEvent(
                         this.stateHandle,
@@ -125,6 +127,25 @@ class FormWindow {
 
             const eventName = this._toDomEvent(binding.event);
             el.addEventListener(eventName, handler);
+        }
+    }
+
+    _syncControlValues() {
+        // Push current DOM text values into the interpreter's control
+        // snapshot so `Text1.Text` sees what the user actually typed.
+        if (this.stateHandle === null || typeof window.set_control_value !== 'function') {
+            return;
+        }
+        const root = this._root;
+        if (!root) return;
+        const inputs = root.querySelectorAll('input[type="text"], input[type="password"], textarea');
+        for (const input of inputs) {
+            if (!input.id) continue;
+            try {
+                window.set_control_value(this.stateHandle, input.id, 'Text', input.value);
+            } catch (e) {
+                console.error('form-windows: control value sync failed:', e);
+            }
         }
     }
 

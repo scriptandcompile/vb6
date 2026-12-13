@@ -1,0 +1,103 @@
+//! Form-control member access (`Text1.Text`, `cmdOK.Caption`): the
+//! interpreter snapshots controls declared in a form's `Begin … End` block,
+//! reads properties through member access, and writes them with `Let`.
+
+use vb6interpret::Interpreter;
+use vb6interpret::project::{LoadedProject, StartupObject};
+
+/// A form with a TextBox and a CommandButton, a `Main` startup procedure that
+/// exercises control member access, and the two event procedures.
+const FORM: &str = "VERSION 5.00\n\
+Begin VB.Form Form1\n\
+   Caption         =   \"Simple Form\"\n\
+   Begin VB.TextBox Text1\n\
+      Height          =   375\n\
+      Left            =   240\n\
+      Text            =   \"init\"\n\
+   End\n\
+   Begin VB.CommandButton cmdOK\n\
+      Caption         =   \"&OK\"\n\
+   End\n\
+End\n\
+Attribute VB_Name = \"Form1\"\n\
+Private Sub cmdOK_Click()\n\
+    Text1.Text = \"typed\"\n\
+    Debug.Print \"You entered: \" & Text1.Text\n\
+End Sub\n\
+Private Sub Main()\n\
+    cmdOK_Click\n\
+    Probe\n\
+End Sub\n\
+Private Sub Probe()\n\
+    Debug.Print \"caption=\" & cmdOK.Caption\n\
+    Debug.Print \"visible=\" & Text1.Visible\n\
+End Sub\n";
+
+fn project(source: &str) -> LoadedProject {
+    let source_file = vb6parse::io::SourceFile::from_string("Form1.frm", source);
+    let form_file = vb6parse::FormFile::parse(&source_file)
+        .ok_or_errors()
+        .expect("parse form file");
+    LoadedProject {
+        project_type: vb6parse::files::project::properties::CompileTargetType::Exe,
+        project_name: String::new(),
+        forms: vec![vb6interpret::project::LoadedForm {
+            name: "Form1".into(),
+            file_name: "Form1.frm".into(),
+            parsed: form_file,
+            raw_bytes: source.as_bytes().to_vec(),
+        }],
+        modules: Vec::new(),
+        classes: Vec::new(),
+        file_entries: Vec::new(),
+        startup_object: StartupObject::SubMain {
+            module_name: String::new(),
+            sub_name: "Main".into(),
+        },
+    }
+}
+
+#[test]
+fn control_member_let_and_read_roundtrip() {
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(FORM))
+        .expect("run project (Main calls the event procedures)");
+    assert_eq!(
+        interpreter.output(),
+        &[
+            "You entered: typed".to_string(),
+            "caption=&OK".to_string(),
+            "visible=True".to_string(),
+        ]
+    );
+}
+
+#[test]
+fn control_value_sync_updates_the_snapshot() {
+    // The playground DOM sync path (`set_control_value`) feeds values into
+    // the same snapshot member access reads from.
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(FORM))
+        .expect("run project");
+    assert!(interpreter.set_control_value("Text1", "Text", "from DOM"));
+    assert_eq!(
+        interpreter.get_control_value("Text1", "Text").as_deref(),
+        Some("from DOM")
+    );
+}
+
+#[test]
+fn unknown_control_property_reports_error() {
+    let source = FORM.replace(
+        "Debug.Print \"visible=\" & Text1.Visible",
+        "    Debug.Print Text1.Frobnicate",
+    );
+    let mut interpreter = Interpreter::new();
+    let error = interpreter
+        .run_project(&project(&source))
+        .expect_err("Text1.Frobnicate must raise");
+    assert_eq!(error.error.number, 438);
+    assert!(error.error.description.contains("Frobnicate"));
+}

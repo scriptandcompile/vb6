@@ -298,6 +298,13 @@ export function run_wasm_project(form_bytes: any, module_bytes: any, class_bytes
 export function set_clock(date: string, time: string): void;
 
 /**
+ * Sync a control property from the playground DOM into the interpreter's
+ * control snapshot (`Text1` ← textbox value). Unknown controls and
+ * non-writable properties return `false`.
+ */
+export function set_control_value(state_handle: number, control: string, property: string, value: string): boolean;
+
+/**
  * Set (or replace) the value of environment variable `name` in the snapshot.
  *
  * The webassembly host has no process environment, so the snapshot starts
@@ -462,6 +469,7 @@ export interface InitOutput {
     readonly run_project: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly run_wasm_project: (a: number, b: number, c: number, d: number, e: number, f: number) => void;
     readonly set_clock: (a: number, b: number, c: number, d: number, e: number) => void;
+    readonly set_control_value: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number) => void;
     readonly set_env: (a: number, b: number, c: number, d: number) => void;
     readonly show_form: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly show_form_by_handle: (a: number, b: number) => void;
@@ -473,9 +481,9 @@ export interface InitOutput {
     readonly update_form: (a: number, b: number) => void;
     readonly update_form_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly wasmproject_new: () => number;
-    readonly __wasm_bindgen_func_elem_385: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_813: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_387: (a: number, b: number) => void;
+    readonly __wasm_bindgen_func_elem_389: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_823: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_391: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_export3: (a: number) => void;
