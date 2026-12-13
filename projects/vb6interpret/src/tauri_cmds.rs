@@ -248,6 +248,29 @@ pub fn form_event(engine_handle: EngineHandle, control: String, event: String) -
     }
 }
 
+/// Tauri command: replay the program's pending control-property writes onto
+/// the layout model of the form rendered under `form_handle`.
+///
+/// Control writes (`lblStatus.Caption = ...`) land in the interpreter's
+/// control snapshot; without this step a re-render of the layout model still
+/// shows the values baked into the `.frm`. Call after `run_project` (which
+/// runs `Form_Load`) and after every `form_event`, then re-render with
+/// [`update_form`]. The drain empties the pending set, so a second call
+/// right after the first reports no changes.
+#[command]
+pub fn flush_control_updates(engine_handle: EngineHandle, form_handle: u32) -> bool {
+    let Some(engine) = get_engine(engine_handle) else {
+        return false;
+    };
+    let mut interp = engine.interpreter.lock().unwrap();
+    let updates = interp.take_control_updates();
+    if updates.is_empty() {
+        return false;
+    }
+    crate::layout_apply::apply_control_updates(form_handle, &updates);
+    true
+}
+
 /// Tauri command: get the current output text from the engine's interpreter.
 ///
 /// Returns the concatenated `Debug.Print` / `Print` output captured so

@@ -414,6 +414,7 @@ fn launch_tauri(project: LoadedProject, startup_form_html: (String, u32)) -> ! {
             tauri_cmds::stop_engine,
             tauri_cmds::form_event,
             tauri_cmds::form_event_bindings,
+            tauri_cmds::flush_control_updates,
             tauri_cmds::get_output,
             tauri_cmds::set_variable,
             tauri_cmds::get_variable,

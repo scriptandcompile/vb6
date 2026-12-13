@@ -97,6 +97,16 @@ pub fn build_page(
                     }})
                         .then(function (result) {{
                             if (result.status !== 'Handled') console.log('Program terminated');
+                            // The handler may have written control properties
+                            // (lblStatus.Caption = ...): replay them onto the
+                            // layout model, then re-render the visible form.
+                            return invoke('flush_control_updates', {{
+                                engineHandle: engineHandle,
+                                formHandle: formHandle
+                            }});
+                        }})
+                        .then(function (changed) {{
+                            if (changed) return window.updateForm(formHandle);
                         }})
                         .catch(function (err) {{
                             console.error('Event error:', err);
@@ -156,6 +166,18 @@ pub fn build_page(
                 }})
                 .catch(function (err) {{
                     console.error('Startup error:', err);
+                }})
+                .then(function () {{
+                    // `Form_Load` may have written control properties: replay
+                    // them onto the layout model and re-render before the form
+                    // becomes interactive, so the visible form matches.
+                    return invoke('flush_control_updates', {{
+                        engineHandle: window.__vb6EngineHandle__,
+                        formHandle: window.__vb6FormHandle__
+                    }});
+                }})
+                .then(function () {{
+                    return window.updateForm(window.__vb6FormHandle__);
                 }})
                 .then(function () {{
                     return window._vb6AutoAttach();
