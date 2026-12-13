@@ -472,5 +472,13 @@ tests/visual/
       wasm.png                # Screenshot (Tier 3)
       tauri-vs-wasm.html      # HTML diff (Tier 1/2)
       tauri-vs-wasm.png       # Pixel diff (Tier 3)
+      ide.png                 # VB6 IDE screenshot (cfg(windows): VM capture)
+      ide-vs-tauri.png        # Pixel diff (Tier 3, cfg(windows))
+      ide-vs-wasm.png         # Pixel diff (Tier 3, cfg(windows))
       report.txt              # Human-readable diff report
 ```
+
+The `ide.*` captures and both `ide-vs-*` pixel diffs compile and run only
+under `cfg(windows)` — the harness must execute on the Windows VM with the
+VB6 IDE installed to drive it (see Visual Engine: VB6 IDE). They are
+optional additions to the always-present Tauri/WASM output above.
