@@ -1,50 +1,50 @@
 # VB6R — MX-SYNTAX
 
-**Stato:** `DESIGN-APPROVED / IMPLEMENTATION IN PROGRESS`
-**Tipo:** specifica di progettazione per estensioni future del linguaggio
-**Versione documento:** 0.1 — 13 ottobre 2026
-**Ambito:** sintassi VB6R, frontend, analisi semantica, IR, runtime e integrazione VM
-**Fuori ambito:** nuovi opcode Microsoft e ridefinizione delle milestone M1–M6
+**Status:** `DESIGN-APPROVED / IMPLEMENTATION IN PROGRESS`
+**Type:** design specification for future language extensions
+**Document version:** 0.1 — 13 October 2026
+**Scope:** VB6R syntax, frontend, semantic analysis, IR, runtime and VM integration
+**Out of scope:** new Microsoft opcodes and redefinition of milestones M1–M6
 
-> **Decisione owner:** le sedici estensioni sono approvate come *direzioni progettuali*, non come grammatica o semantica già congelata. Alcune slice sono in implementazione; gli stati sono riportati nelle matrici. Gli esempi contrassegnati **PROPOSTA** non attestano funzionalità implementate.
+> **Owner decision:** the sixteen extensions are approved as *design directions*, not as already frozen grammar or semantics. Some slices are in implementation; the states are reported in the matrices. Examples marked **PROPOSAL** do not attest to implemented functionality.
 
-## 1. Obiettivo e vincoli non negoziabili
+## 1. Goal and non-negotiable constraints
 
-VB6R deve preservare il comportamento dei programmi Visual Basic 6 originali e offrire, in modalità esplicita, estensioni moderne che conservino la leggibilità e lo stile del linguaggio. Non si intende trasformare VB6R in VB.NET.
+VB6R must preserve the behavior of the original Visual Basic 6 programs and offer, in explicit mode, modern extensions that preserve the readability and style of the language. The intent is not to transform VB6R into VB.NET.
 
-1. **Compatibilità storica.** In modalità legacy, codice VB6 valido conserva parsing e semantica originali: `Variant` implicito, `On Error`, `GoSub/Return`, `And`/`Or`, `Null`, `Empty`, `Nothing`, `ByRef`, regole numeriche e stringhe.
-2. **Opt-in esplicito.** Sintassi proposta per l'abilitazione: `Option VB6RExtensions On` a livello di modulo/progetto. Nome, posizione e default vanno ratificati nella progettazione del parser. In sua assenza, le nuove produzioni grammaticali non devono reinterpretare codice VB6 esistente.
-3. **Livelli distinti.** Le estensioni si abbassano a **IR/bytecode interno VB6R versionato** e primitive runtime. Le sei tabelle P-Code Microsoft e i loro opcode **non si modificano**.
-4. **Compatibilità cross-platform.** Evitare che la grammatica imponga Windows, COM o un toolkit GUI. Le API esterne e i servizi di piattaforma sono adattatori separati.
-5. **Diagnostica.** Funzionalità non ancora supportate devono dare un errore esplicito di compilazione; mai essere interpretate come altro codice valido o abbassate a `Nop`.
-6. **Modello asincrono MX già fissato.** `VBTask.Then` e `.Catch` registrano callback; alla loro invocazione la VM crea **un nuovo frame di procedura**. **Niente `Async/Await`, `AwaitTask`, frame sospesi o scheduler implicito di continuazioni**.
+1. **Historical compatibility.** In legacy mode, valid VB6 code keeps the original parsing and semantics: implicit `Variant`, `On Error`, `GoSub/Return`, `And`/`Or`, `Null`, `Empty`, `Nothing`, `ByRef`, numeric rules and strings.
+2. **Explicit opt-in.** Proposed syntax for enabling: `Option VB6RExtensions On` at module/project level. Name, position and default are to be ratified in the parser design. Without it, the new grammar productions must not reinterpret existing VB6 code.
+3. **Distinct layers.** Extensions lower to **versioned VB6R internal IR/bytecode** and runtime primitives. The six Microsoft P-Code tables and their opcodes **are not modified**.
+4. **Cross-platform compatibility.** Avoid the grammar imposing Windows, COM or a GUI toolkit. External APIs and platform services are separate adapters.
+5. **Diagnostics.** Not-yet-supported features must give an explicit compile error; never be interpreted as other valid code or lowered to `Nop`.
+6. **MX async model already fixed.** `VBTask.Then` and `.Catch` register callbacks; upon their invocation the VM creates **a new procedure frame**. **No `Async/Await`, `AwaitTask`, suspended frames or implicit continuation scheduler**.
 
-## 2. Repertorio concordato — 16 estensioni
+## 2. Agreed inventory — 16 extensions
 
-| ID | Funzionalità | Priorità proposta | Responsabilità prevalente | Stato |
+| ID | Feature | Proposed priority | Predominant responsibility | Status |
 |---|---|---|---|---|
-| MX-S01 | `Return <expr>` nelle `Function` | P0 | Parser → semantica → IR | PARTIAL |
+| MX-S01 | `Return <expr>` in `Function` | P0 | Parser → semantics → IR | PARTIAL |
 | MX-S02 | `Continue For`, `Continue Do` | P0 | Control-flow lowering | PARTIAL |
-| MX-S03 | `AndAlso`, `OrElse` | P0 | Short-circuit e controllo di flusso | PARTIAL |
-| MX-S04 | Inferenza esplicita: `As Auto` | P1 | Type inference locale | PARTIAL |
-| MX-S05 | Interpolazione stringhe `$"..."` | P1 | Parser e conversione stringhe VB6 | PARTIAL |
-| MX-S06 | `Try` / `Catch` / `Finally` | P1 | Error handling sincrono e cleanup | BLOCKED |
-| MX-S07 | `Using` | P1 | Protocollo di rilascio risorse | BLOCKED |
-| MX-S08 | `Option Strict On` | P1 | Diagnostica e conversioni implicite | PARTIAL |
-| MX-S09 | Accesso opzionale `?.` | P1 | Nullability e accesso a membri | PARTIAL |
-| MX-S10 | Coalescenza `??` | P1 | Nullability e lazy fallback | PARTIAL |
-| MX-S11 | Spread `...` | P1/P2 | Parametri, array e call lowering | PARTIAL |
-| MX-S12 | Letterali di array/collezione `[ ... ]` | P1/P2 | Sintassi, tipi, allocazione runtime | PARTIAL |
-| MX-S13 | Destructuring | P2 | Binding e assegnazione multipla | BLOCKED |
-| MX-S14 | Lambda e closure | P1, dopo i tipi procedura | Tipi funzione, capture, lifetime | BLOCKED |
-| MX-S15 | Generics `List(Of Long)` | P2 | Type system e specializzazione | BLOCKED |
-| MX-S16 | Pattern matching `Match` | P2 | Pattern typing e control-flow lowering | BLOCKED |
+| MX-S03 | `AndAlso`, `OrElse` | P0 | Short-circuit and flow control | PARTIAL |
+| MX-S04 | Explicit inference: `As Auto` | P1 | Local type inference | PARTIAL |
+| MX-S05 | String interpolation `$"..."` | P1 | Parser and VB6 string conversion | PARTIAL |
+| MX-S06 | `Try` / `Catch` / `Finally` | P1 | Synchronous error handling and cleanup | BLOCKED |
+| MX-S07 | `Using` | P1 | Resource-release protocol | BLOCKED |
+| MX-S08 | `Option Strict On` | P1 | Diagnostics and implicit conversions | PARTIAL |
+| MX-S09 | Optional access `?.` | P1 | Nullability and member access | PARTIAL |
+| MX-S10 | Coalescing `??` | P1 | Nullability and lazy fallback | PARTIAL |
+| MX-S11 | Spread `...` | P1/P2 | Parameters, array and call lowering | PARTIAL |
+| MX-S12 | Array/collection literals `[ ... ]` | P1/P2 | Syntax, types, runtime allocation | PARTIAL |
+| MX-S13 | Destructuring | P2 | Binding and multiple assignment | BLOCKED |
+| MX-S14 | Lambdas and closures | P1, after procedure types | Function types, capture, lifetime | BLOCKED |
+| MX-S15 | Generics `List(Of Long)` | P2 | Type system and specialization | BLOCKED |
+| MX-S16 | Pattern matching `Match` | P2 | Pattern typing and control-flow lowering | BLOCKED |
 
-Le priorità indicano *ordine di ingegneria suggerito*, non milestone già pianificate né obbligo di rilasciare tutte le funzioni contemporaneamente.
+The priorities indicate a *suggested engineering order*, not already-planned milestones nor an obligation to release all features at once.
 
-## 3. Sintassi proposta ed esiti attesi
+## 3. Proposed syntax and expected outcomes
 
-Tutti gli esempi di questo capitolo sono **PROPOSTE DI SINTASSI FUTURA**, non codice già accettato dal compilatore attuale.
+All examples in this chapter are **PROPOSALS OF FUTURE SYNTAX**, not code already accepted by the current compiler.
 
 ### MX-S01 — `Return <expr>`
 
@@ -55,10 +55,10 @@ Public Function Somma(ByVal a As Long, ByVal b As Long) As Long
 End Function
 ```
 
-- Valuta l'espressione una sola volta, applica le conversioni di ritorno valide e termina la `Function`.
-- Deve rispettare `Finally`/cleanup se presenti.
-- **Conflitto VB6:** `Return` senza espressione appartiene a `GoSub/Return`. In modalità legacy resta invariato. In modalità estesa, `Return <expr>` è la nuova produzione; il significato di `Return` nudo **non viene modificato automaticamente**. La grammatica e la diagnostica devono gestire esplicitamente l'ambiguità.
-- Nelle `Sub`, continuare a supportare `Exit Sub`; un eventuale `Return` senza valore come uscita da `Sub` è **non deciso**.
+- Evaluates the expression exactly once, applies the valid return conversions and terminates the `Function`.
+- Must honor `Finally`/cleanup where present.
+- **VB6 conflict:** `Return` without an expression belongs to `GoSub/Return`. In legacy mode it stays unchanged. In extended mode, `Return <expr>` is the new production; the meaning of bare `Return` **is not automatically changed**. The grammar and diagnostics must explicitly manage the ambiguity.
+- In `Sub`, keep supporting `Exit Sub`; a possible value-less `Return` as an exit from `Sub` is **undecided**.
 
 ### MX-S02 — `Continue For` / `Continue Do`
 
@@ -69,9 +69,9 @@ For i = 1 To 10
 Next
 ```
 
-- Trasferisce il controllo al punto di incremento/condizione corretto del ciclo attivo.
-- `Continue Do` salta alla verifica di condizione prevista dalla specifica forma `Do/Loop`.
-- Non deve saltare `Finally`/cleanup obbligatorio e non deve cambiare il significato di `Exit For`/`Exit Do`.
+- Transfers control to the increment/condition point of the active loop.
+- `Continue Do` jumps to the condition check prescribed by the specified `Do/Loop` form.
+- Must not skip `Finally`/mandatory cleanup and must not change the meaning of `Exit For`/`Exit Do`.
 
 ### MX-S03 — `AndAlso` / `OrElse`
 
@@ -81,9 +81,9 @@ If obj Is Not Nothing AndAlso obj.IsReady Then
 End If
 ```
 
-- Il secondo operando viene valutato **soltanto se necessario**.
-- `And` e `Or` VB6 restano **immutati**, compresi gli usi bitwise e i comportamenti con `Null`/`Variant`.
-- La conversione a Boolean e il trattamento di `Null` nell'operatore nuovo richiedono una regola esplicita prima dell'implementazione.
+- The second operand is evaluated **only if necessary**.
+- VB6 `And` and `Or` remain **unchanged**, including bitwise uses and `Null`/`Variant` behaviors.
+- Conversion to Boolean and handling of `Null` in the new operator require an explicit rule before implementation.
 
 ### MX-S04 — `As Auto`
 
@@ -92,20 +92,20 @@ Dim totale As Auto = 100
 Dim messaggio As Auto = "Ciao"
 ```
 
-- Il compilatore deduce il tipo statico dall'inizializzatore; l'inferenza non sostituisce le conversioni VB6.
-- `Dim x` **continua a significare `Variant`** in VB6 compatibile.
-- Requisito: inizializzatore obbligatorio, regole deterministiche per numerici/literal `Nothing` e diagnostica su tipo ambiguo.
+- The compiler deduces the static type from the initializer; inference does not replace VB6 conversions.
+- `Dim x` **continues to mean `Variant`** in VB6-compatible code.
+- Requirement: mandatory initializer, deterministic rules for numeric/`Nothing` literals and diagnostics on ambiguous types.
 
-### MX-S05 — Interpolazione stringhe
+### MX-S05 — String interpolation
 
 ```vb
 Dim messaggio As String
 messaggio = $"Ciao {nome}, totale: {totale}!"
 ```
 
-- Le espressioni interpolate vengono valutate una volta, nell'ordine previsto dal linguaggio.
-- Conversione in stringa, escaping di `{`/`}` e virgolette, locale/cultura, `Null`, `Empty`, `Date` e `Currency` devono avere un contratto VB6R esplicito.
-- Preferire il lowering verso concatenazione/runtime stringhe anziché nuove istruzioni Microsoft.
+- Interpolated expressions are evaluated once, in the order prescribed by the language.
+- Conversion to string, escaping of `{`/`}` and quotes, locale/culture, `Null`, `Empty`, `Date` and `Currency` must have an explicit VB6R contract.
+- Prefer lowering toward string concatenation/runtime over new Microsoft instructions.
 
 ### MX-S06 — `Try` / `Catch` / `Finally`
 
@@ -119,9 +119,9 @@ Finally
 End Try
 ```
 
-- Gestisce **errori sincroni**, inclusi quelli provenienti dalle procedure VM; non è `VBTask.Catch`.
-- Richiede gerarchia/tipo dell'errore, propagazione, unwinding, `Finally` su `Return`/`Exit`/errori e integrazione con `Err` e `On Error`.
-- La precedenza tra `Try` e `On Error` in uno stesso frame è **questione aperta**, da specificare prima del rilascio.
+- Handles **synchronous errors**, including those from VM procedures; it is not `VBTask.Catch`.
+- Requires error hierarchy/type, propagation, unwinding, `Finally` on `Return`/`Exit`/errors and integration with `Err` and `On Error`.
+- The precedence between `Try` and `On Error` in the same frame is an **open issue**, to be specified before release.
 
 ### MX-S07 — `Using`
 
@@ -131,9 +131,9 @@ Using file = OpenTextFile("report.txt")
 End Using
 ```
 
-- Garantisce il rilascio della risorsa all'uscita dall'ambito, anche su errore.
-- Definire un protocollo esplicito (`Dispose`, `Close` o interfaccia VB6R dedicata); non presupporre che qualunque oggetto COM esponga un metodo equivalente.
-- Il rilascio non deve sovrascrivere senza regole l'errore primario dell'ambito.
+- Guarantees resource release on scope exit, even on error.
+- Define an explicit protocol (`Dispose`, `Close` or a dedicated VB6R interface); do not assume that any COM object exposes an equivalent method.
+- The release must not blindly overwrite the primary error of the scope.
 
 ### MX-S08 — `Option Strict On`
 
@@ -141,40 +141,40 @@ End Using
 Option VB6RExtensions On
 Option Strict On
 Dim totale As Long
-totale = "123"    ' Errore di compilazione: conversione implicita non ammessa
+totale = "123"    ' Compile error: implicit conversion not allowed
 ```
 
-- Impone controlli più restrittivi su narrowing, late binding e conversioni non sicure in modalità estesa.
-- **Non cambia retroattivamente la semantica di un progetto VB6 legacy** né disabilita di nascosto operazioni storiche.
-- Serve una matrice di conversioni consentite/vietate, inclusi `Variant`/`Null` e `ByRef`.
+- Enforces stricter checks on narrowing, late binding and unsafe conversions in extended mode.
+- **Does not retroactively change the semantics of a legacy VB6 project** nor silently disable historic operations.
+- A matrix of allowed/forbidden conversions is needed, including `Variant`/`Null` and `ByRef`.
 
-### MX-S09 — Accesso opzionale `?.`
+### MX-S09 — Optional access `?.`
 
 ```vb
 citta = cliente?.Indirizzo?.Citta
 ```
 
-- Se il ricevente è assente, non deve valutare l'accesso successivo.
-- **Da definire:** quali stati attivano la propagazione opzionale (`Nothing`, `Null`, eventualmente `Empty`) e quale tipo/valore rappresenta l'assenza. Non sono sinonimi in VB6.
-- Mai nascondere indiscriminatamente errori COM o accessi illegittimi dietro un valore predefinito.
+- If the receiver is absent, it must not evaluate the next access.
+- **To define:** which states trigger optional propagation (`Nothing`, `Null`, possibly `Empty`) and which type/value represents absence. They are not synonyms in VB6.
+- Never blanket-hide COM errors or illegitimate accesses behind a default value.
 
-### MX-S10 — Coalescenza `??`
+### MX-S10 — Coalescing `??`
 
 ```vb
 citta = cliente?.Indirizzo?.Citta ?? "Non disponibile"
 ```
 
-- Il secondo operando è valutato solo quando il primo è `Nothing`.
-- `Null`, `Empty`, `0` e `""` non attivano il fallback e non sono sinonimi di `Nothing`.
-- Precedenza e associatività sono definite dal parser; il tipo statico segue la
-  regola sotto riportata.
-- Implementazione corrente: la semantica definisce assenza come `Nothing` soltanto.
-  HIR valuta staticamente entrambi gli operandi ma conserva un nodo lazy distinto.
-  Il tipo risultante è il fallback per `Nothing`, rimane `Null`/`Empty` per quei
-  sentinels, resta `Variant` per un operando sinistro `Variant`, e per oggetti
-  sceglie un tipo comune widening-compatible (altrimenti `Variant`). Gli altri
-  tipi statici conservano il tipo sinistro perché non possono essere `Nothing`.
-  La valutazione runtime HIR non è ancora collegata all'interprete.
+- The second operand is evaluated only when the first is `Nothing`.
+- `Null`, `Empty`, `0` and `""` do not trigger the fallback and are not synonyms of `Nothing`.
+- Precedence and associativity are defined by the parser; the static type follows
+  the rule reported below.
+- Current implementation: the semantics define absence as `Nothing` only.
+  HIR statically evaluates both operands but keeps a distinct lazy node.
+  The resulting type is the fallback for `Nothing`, stays `Null`/`Empty` for those
+  sentinels, stays `Variant` for a `Variant` left operand, and for objects it
+  chooses a common widening-compatible type (otherwise `Variant`). The other
+  static types keep the left type because they cannot be `Nothing`.
+  HIR runtime evaluation is not yet wired to the interpreter.
 
 ### MX-S11 — Spread `...`
 
@@ -183,18 +183,18 @@ numeri = [10, 20, 30]
 risultato = Somma(...numeri)
 ```
 
-- Espansione degli argomenti in una chiamata; per una funzione ad arità fissa il compilatore deve dimostrare o controllare che numero e tipi coincidano.
-- Per arità dinamica, definire l'interazione con `ParamArray`, ordine di valutazione, temporanei, conversioni, `ByRef`, aliasing e ownership.
-- Possibili usi futuri in letterali/collezioni **non sono automaticamente inclusi** nella prima implementazione.
+- Argument expansion in a call; for a fixed-arity function the compiler must prove or check that number and types match.
+- For dynamic arity, define the interaction with `ParamArray`, evaluation order, temporaries, conversions, `ByRef`, aliasing and ownership.
+- Possible future uses in literals/collections are **not automatically included** in the first implementation.
 
-### MX-S12 — Letterali di array/collezione
+### MX-S12 — Array/collection literals
 
 ```vb
 numeri = [10, 20, 30]
 ```
 
-- Definire inferenza del tipo degli elementi, mutabilità, bounds, `Option Base`, empty literal e scelta tra array VB6 e collection VB6R.
-- **Conflitto lessicale:** VB6 usa già `[Identificatore con spazi]` per nomi delimitati. La nuova grammatica deve essere non ambigua in modalità estesa e non reinterpretare sorgenti legacy.
+- Define element-type inference, mutability, bounds, `Option Base`, empty literal and the choice between VB6 array and VB6R collection.
+- **Lexical conflict:** VB6 already uses `[Identifier with spaces]` for delimited names. The new grammar must be unambiguous in extended mode and must not reinterpret legacy sources.
 
 ### MX-S13 — Destructuring
 
@@ -202,10 +202,10 @@ numeri = [10, 20, 30]
 Dim (x, y) = GetPoint()
 ```
 
-- Introdurre contratti di prodotto (tuple/record/UDT) e compatibilità dei tipi.
-- Valutazione della sorgente una sola volta; stabilire atomicità o comportamento delle assegnazioni parziali, inclusi casi `ByRef`.
+- Introduce product contracts (tuple/record/UDT) and type compatibility.
+- Source evaluated once; establish atomicity or the behavior of partial assignments, including `ByRef` cases.
 
-### MX-S14 — Lambda e closure
+### MX-S14 — Lambdas and closures
 
 ```vb
 Dim doppi As Auto = numeri.Map(Function(x) x * 2)
@@ -214,10 +214,10 @@ Button1.OnClick(Function()
 End Function)
 ```
 
-- Definire tipi procedura/delegate, catture per valore o riferimento, lifetime, ricorsione, reentrancy e accesso ai controlli GUI.
-- La VM invoca il corpo di una lambda tramite una nuova chiamata di procedura, non tramite frame sospesi.
-- Le callback UI devono rispettare il thread GUI; evitare riferimenti pendenti a variabili locali catturate.
-- Esempi di API `.Map`/`.OnClick` **illustrativi**, non un impegno ad aggiungerle implicitamente al runtime.
+- Define procedure/delegate types, captures by value or reference, lifetime, recursion, reentrancy and GUI control access.
+- The VM invokes the body of a lambda through a new procedure call, not through suspended frames.
+- UI callbacks must honor the GUI thread; avoid dangling references to captured locals.
+- `.Map`/`.OnClick` API examples are **illustrative**, not a commitment to implicitly add them to the runtime.
 
 ### MX-S15 — Generics
 
@@ -225,8 +225,8 @@ End Function)
 Dim valori As List(Of Long)
 ```
 
-- Definire parametri di tipo, vincoli, specializzazione/erasure, compatibilità con classi VB6, `Variant` e COM.
-- Le collezioni standard sono una libreria distinta; il costrutto sintattico non implica che `List` sia già implementata.
+- Define type parameters, constraints, specialization/erasure, compatibility with VB6 classes, `Variant` and COM.
+- Standard collections are a separate library; the syntactic construct does not imply that `List` is already implemented.
 
 ### MX-S16 — Pattern matching
 
@@ -241,10 +241,10 @@ Match valore
 End Match
 ```
 
-- Scegliere definitivamente sintassi e nomi delle produzioni, senza entrare in collisione con `Select Case` VB6.
-- Definire verifica di esaustività, ordine dei pattern, binding, guardie e trattamento di `Variant`, `Null` e stringhe.
+- Definitively choose syntax and production names, without colliding with VB6 `Select Case`.
+- Define exhaustiveness checking, pattern order, bindings, guards and handling of `Variant`, `Null` and strings.
 
-## 4. MX già deciso: `VBTask.Then` e `.Catch`
+## 4. MX already decided: `VBTask.Then` and `.Catch`
 
 ```vb
 Option VB6RExtensions On
@@ -253,201 +253,200 @@ task.Then AddressOf OnCompleted
 task.Catch AddressOf OnFailed
 ```
 
-**Decisioni già fissate:**
+**Already fixed decisions:**
 
-- `Then` e `Catch` sono **metodi del runtime `VBTask`**, non parole chiave obbligatorie né opcode Microsoft nuovi.
-- La registrazione della callback è distinta dalla sua esecuzione.
-- Al completamento/fallimento viene invocata una **nuova procedura VM, con frame nuovo**.
-- Nessun `Async`, `Await`, `AwaitTask`, stack frame sospeso o scheduler di ripresa.
-- Le lambda, se implementate, potranno essere accettate come callback attraverso il normale modello dei valori funzione/closure.
+- `Then` and `Catch` are **methods of the runtime `VBTask`**, not mandatory keywords nor new Microsoft opcodes.
+- The registration of the callback is distinct from its execution.
+- On completion/failure a **new VM procedure is invoked, with a new frame**.
+- No `Async`, `Await`, `AwaitTask`, suspended stack frames or resumption scheduler.
+- Lambdas, if implemented, may be accepted as callbacks through the normal function/closure value model.
 
-**Da specificare nella milestone MX:** politica di consegna sul thread GUI, reentrancy, ordine delle callback, errore lanciato da una callback, cancellazione, durata dei task e ownership dei valori catturati. Non inferire questi aspetti dall'esempio.
+**To specify in the MX milestone:** delivery policy on the GUI thread, reentrancy, callback order, error thrown by a callback, cancellation, task duration and ownership of captured values. Do not infer these aspects from the example.
 
-## 5. Architettura di compilazione
-
-```text
-Sorgente VB6R con estensioni (opt-in)
-          |
-     Lexer / Parser
-          |
-       AST esteso
-          |
- Binding / Type Checking / Flow Analysis
-          |
- Lowering a IR VB6R tipizzato e versionato
-          |
-     VM + runtime M3/MX
-          |
-  Esecuzione / app M6 / packaging
-```
-
-Percorso indipendente e invariato:
+## 5. Compilation architecture
 
 ```text
-EXE originale Microsoft VB6
-  -> Loader M2 -> decoder P-Code Microsoft -> handler VM -> runtime VB6R
+VB6R source with extensions (opt-in)
+          |
+      Lexer / Parser
+          |
+       Extended AST
+          |
+  Binding / Type Checking / Flow Analysis
+          |
+  Lowering to typed and versioned VB6R IR
+          |
+      VM + runtime M3/MX
+          |
+   Execution / M6 apps / packaging
 ```
 
-Il compilatore può abbassare una nuova funzionalità a primitive/istruzioni IR esistenti. **Nuovi opcode interni VB6R** sono ammessi soltanto quando motivati, versionati e testati; **non** devono occupare o ridefinire slot delle tabelle Microsoft. Un futuro backend verso P-Code Microsoft può usare solo combinazioni di opcode Microsoft esistenti più chiamate runtime compatibili, nei limiti tecnicamente possibili.
+Independent and unchanged path:
 
-## 6. Politica di compatibilità e di design
+```text
+Original Microsoft VB6 EXE
+  -> M2 loader -> Microsoft P-Code decoder -> VM handler -> VB6R runtime
+```
 
-- **Legacy invariato:** `Dim x` mantiene il tipo `Variant`; `And`/`Or` non diventano short-circuit; `GoSub/Return` non viene reinterpretato; `On Error` continua a esistere.
-- **Valori VB6 distinti:** `Empty`, `Null`, `Nothing`, `Missing` (dove applicabile), stringa vuota e zero richiedono semantiche e test separati.
-- **Tipizzazione:** `Integer` (16 bit), `Long` (32 bit), `Currency`, `Date`, `Boolean` VB6 (`True=-1`), BSTR, `Variant` e `ByRef` seguono il contratto M3 finché una specifica MX approvata lo estende esplicitamente.
-- **Regole di valutazione:** effetti collaterali, eccezioni, ordine di valutazione e cleanup devono essere dichiarati e testati.
-- **Progetto interoperabile:** non imporre nuove dipendenze permanenti da repository upstream. Eventuale codice open source adottato deve essere integrato nei sorgenti VB6R rispettando licenze/NOTICE e decisioni architetturali vigenti.
-- **Feature gating:** usare test di parsing/compilazione sia con estensioni abilitate sia disabilitate; gli errori devono menzionare la feature richiesta e l'opzione corrispondente.
+The compiler can lower a new feature to existing IR primitives/instructions. **New VB6R internal opcodes** are allowed only when motivated, versioned and tested; they must **not** occupy or redefine slots of the Microsoft tables. A future backend toward Microsoft P-Code may use only existing Microsoft opcode combinations plus compatible runtime calls, within technically possible limits.
 
-## 7. Sequenza di sviluppo futura, non autorizzata ora
+## 6. Compatibility and design policy
 
-| Fase futura | Candidati | Gate d'ingresso |
+- **Unchanged legacy:** `Dim x` keeps the `Variant` type; `And`/`Or` do not become short-circuit; `GoSub/Return` is not reinterpreted; `On Error` continues to exist.
+- **Distinct VB6 values:** `Empty`, `Null`, `Nothing`, `Missing` (where applicable), empty string and zero require separate semantics and tests.
+- **Typing:** VB6 `Integer` (16 bit), `Long` (32 bit), `Currency`, `Date`, VB6 `Boolean` (`True=-1`), BSTR, `Variant` and `ByRef` follow the M3 contract until an approved MX specification explicitly extends it.
+- **Evaluation rules:** side effects, exceptions, evaluation order and cleanup must be declared and tested.
+- **Interoperable project:** do not impose new permanent dependencies on upstream repositories. Any adopted open-source code must be integrated into the VB6R sources respecting the current licenses/NOTICE and architectural decisions.
+- **Feature gating:** use parsing/compilation tests with extensions both enabled and disabled; the errors must mention the required feature and the corresponding option.
+
+## 7. Future development sequence, not authorized now
+
+| Future phase | Candidates | Entry gate |
 |---|---|---|
-| MX-P0 — Low-risk language ergonomics | S01 Return, S02 Continue, S03 AndAlso/OrElse | Parser/AST/IR e control flow VB6R stabili |
-| MX-P1 — Tipi e stringhe | S04 As Auto, S05 interpolation, S08 Option Strict | Binding, type checking e conversioni M3 verificati |
-| MX-P2 — Sicurezza/errori/risorse | S06 Try/Catch/Finally, S07 Using, S09 ?., S10 ?? | Unwinding, Err, nullability, ownership e cleanup definiti |
-| MX-P3 — Collezioni e chiamate | S11 spread, S12 literals, S13 destructuring | Array/ParamArray/ByRef e tuple/UDT adeguati |
-| MX-P4 — Funzioni e tipi evoluti | S14 lambda/closure, S15 generics, S16 pattern matching | Call ABI, capture/lifetime, tipi procedura, semantic analyzer generalizzato |
-| MX-Task — Runtime callback | `VBTask.Then` / `.Catch` | Nuovi frame VM, callback e lifetime definiti; nessun Await |
+| MX-P0 — Low-risk language ergonomics | S01 Return, S02 Continue, S03 AndAlso/OrElse | Stable VB6R parser/AST/IR and control flow |
+| MX-P1 — Types and strings | S04 As Auto, S05 interpolation, S08 Option Strict | Verified M3 binding, type checking and conversions |
+| MX-P2 — Safety/errors/resources | S06 Try/Catch/Finally, S07 Using, S09 ?., S10 ?? | Defined unwinding, Err, nullability, ownership and cleanup |
+| MX-P3 — Collections and calls | S11 spread, S12 literals, S13 destructuring | Adequate array/ParamArray/ByRef and tuple/UDT |
+| MX-P4 — Evolved functions and types | S14 lambda/closure, S15 generics, S16 pattern matching | Call ABI, capture/lifetime, procedure types, generalized semantic analyzer |
+| MX-Task — Runtime callbacks | `VBTask.Then` / `.Catch` | New VM frames, callbacks and lifetime defined; no Await |
 
-L'ordine è adattabile in base alle dipendenze tecniche, mantenendo tutte le estensioni nell'ambito progettuale concordato.
+The order is adaptable based on technical dependencies, keeping all extensions within the agreed design scope.
 
-## 8. Accettazione futura delle funzionalità MX
+## 8. Future acceptance of MX features
 
-Per ciascuna feature, prima di dichiararla `IMPLEMENTED`, richiedere:
+For each feature, before declaring it `IMPLEMENTED`, require:
 
-1. Specifica grammaticale senza ambiguità con VB6 legacy.
-2. Nodo AST e diagnostica, inclusi casi negativi.
-3. Contratto semantico e type checking, con eventuali decisioni aperte risolte.
-4. Lowering automatico a IR VB6R versionato, **senza IR scritto a mano per sostituire la pipeline**.
-5. Esecuzione reale in VM/runtime, o errore compile-time esplicito quando la feature non è supportata.
-6. Test con modalità estesa attiva e test di regressione con modalità legacy.
-7. Test su valutazione una sola volta, ordine degli effetti, errori e cleanup quando applicabile.
-8. Esempio end-to-end compilato, eseguito e documentato.
-9. Nessuna falsa dichiarazione di supporto del P-Code Microsoft o di compatibilità differenziale.
+1. Grammar specification without ambiguity with legacy VB6.
+2. AST node and diagnostics, including negative cases.
+3. Semantic contract and type checking, with any open decisions resolved.
+4. Automatic lowering to versioned VB6R IR, **without hand-written IR replacing the pipeline**.
+5. Real execution in VM/runtime, or an explicit compile-time error when the feature is not supported.
+6. Test with extended mode active and regression test with legacy mode.
+7. Test on single evaluation, order of effects, errors and cleanup where applicable.
+8. Compiled, executed and documented end-to-end example.
+9. No false declaration of Microsoft P-Code support or differential compatibility.
 
-La milestone MX non potrà essere dichiarata conclusa sulla base del solo parsing della nuova sintassi.
+The MX milestone cannot be declared concluded on the basis of parsing the new syntax alone.
 
-## 9. Decisioni fissate e questioni aperte
+## 9. Fixed decisions and open issues
 
-### Fissate dall'owner
+### Fixed by the owner
 
-- Tutte le sedici estensioni della sezione 2 sono approvate **come obiettivi futuri**.
-- La compatibilità VB6 legacy è un vincolo primario.
-- `VBTask.Then/Catch` impiegano nuove invocazioni VM; niente Async/Await o frame sospesi.
-- Le estensioni MX non alterano gli opcode Microsoft.
-- **Non iniziare l'implementazione MX sulla base di questo documento.**
+- All sixteen extensions in section 2 are approved **as future goals**.
+- Legacy VB6 compatibility is a primary constraint.
+- `VBTask.Then/Catch` employ new VM invocations; no Async/Await or suspended frames.
+- MX extensions do not alter the Microsoft opcodes.
+- **Do not start the MX implementation based on this document.**
 
-### Da definire quando MX verrà avviato
+### To define when MX is started
 
-- Sintassi definitiva e ambito di `Option VB6RExtensions On` (modulo/progetto/file) e interazione con `Option Explicit` / `Option Strict`.
-- Risoluzione grammaticale di `Return`, array literal `[ ... ]` e identificatori VB6 delimitati.
-- Semantica precisa di `?.`, `??`, `AndAlso`, `OrElse` in presenza di `Null`, `Nothing`, `Empty` e `Variant`.
-- Protocollo e garanzie di `Using`/`Finally`, inclusi errori durante la pulizia.
-- Trattamento di `Try/Catch` insieme a `On Error` e `Err`.
-- Tipi per array literals, destructuring, lambda/closure, generics e pattern matching.
-- Modello di callback `VBTask` con GUI e thread; reentrancy e lifetime.
-- Priorità effettive, compatibilità dei target e versione dell'IR che introdurrà ogni feature.
+- Definitive syntax and scope of `Option VB6RExtensions On` (module/project/file) and interaction with `Option Explicit` / `Option Strict`.
+- Grammar resolution of `Return`, array literals `[ ... ]` and delimited VB6 identifiers.
+- Precise semantics of `?.`, `??`, `AndAlso`, `OrElse` in the presence of `Null`, `Nothing`, `Empty` and `Variant`.
+- `Using`/`Finally` protocol and guarantees, including errors during cleanup.
+- Treatment of `Try/Catch` alongside `On Error` and `Err`.
+- Types for array literals, destructuring, lambda/closure, generics and pattern matching.
+- `VBTask` callback model with GUI and threads; reentrancy and lifetime.
+- Actual priorities, target compatibility and the IR version that will introduce each feature.
 
-## 10. Conservazione e riapertura della specifica
+## 10. Preservation and reopening of the specification
 
-**Collocazione consigliata:** `docs/MX-SYNTAX.md` (oppure nella sezione `docs` già dedicata a MX).
-**Azione attuale:** conservare il documento per progettazione futura, **senza cambiare codice, gate M5/M6, catalogo opcode o milestone in corso**.
-**Azione alla riapertura:** ratificare le questioni aperte, definire le acceptance fixture e autorizzare esplicitamente l'implementazione per fasi.
+**Recommended location:** `docs/MX-SYNTAX.md` (or in the `docs` section already dedicated to MX).
+**Current action:** preserve the document for future design, **without changing code, M5/M6 gates, opcode catalog or ongoing milestone**.
+**Action on reopening:** ratify the open issues, define the acceptance fixtures and explicitly authorize the staged implementation.
 
-## 11. Decisioni di porting adottate nel fork
+## 11. Porting decisions adopted in the fork
 
-Queste decisioni risolvono le questioni aperte necessarie per implementare e
-testare le estensioni nel fork. Non modificano il comportamento legacy e non
-implicano supporto finché la matrice seguente non mostra tutti i livelli
-necessari come `IMPLEMENTED`.
+These decisions resolve the open issues needed to implement and
+test the extensions in the fork. They do not change legacy behavior and do
+not imply support until the following matrix shows all necessary levels as
+`IMPLEMENTED`.
 
-- `Option VB6RExtensions On` è un'opzione a livello di modulo, ammessa nel
-  prologo assieme agli altri `Option`, prima della prima dichiarazione o
-  istruzione eseguibile. È disattivata per default. Le parole nuove che
-  possono essere identificatori VB6 restano token contestuali; il parser non
-  le promuove a keyword in un modulo legacy.
-- `Return <expr>` è valido solo in una `Function`; `Return` senza espressione
-  mantiene sempre il significato legacy GoSub. In una `Sub`, l'espressione di
-  Return è un errore semantico. Valore e conversione di ritorno sono valutati
-  una volta sola; conversioni incompatibili e overflow propagano l'errore VB6
-  invece di restituire il valore senza conversione.
-- `Continue For` e `Continue Do` si applicano al ciclo attivo più vicino del
-  tipo indicato. Attraversano cicli annidati di altro tipo e non possono
-  essere intercettati da un loop non corrispondente.
-- `AndAlso` ha precedenza e associatività di `And`; `OrElse` quelle di `Or`.
-  Entrambi valutano da sinistra a destra e cortocircuitano. Gli operandi
-  valutati usano la conversione Boolean VB6 esistente: `Null` conserva
-  l'errore 94 e `Empty` conserva la semantica di `CBool`; `And`/`Or` non
-  cambiano.
-- `?.` propaga soltanto `Nothing` e produce `Nothing` senza valutare il membro
-  destro. `Null` non viene trattato come `Nothing` e mantiene errore 94;
-  `Empty` e gli altri valori non-object mantengono l'errore di tipo/runtime.
-  `??` valuta il lato destro soltanto per `Nothing`; `Null`, `Empty`, zero e
-  stringa vuota non attivano il fallback.
-- Interpolazione: `{{` e `}}` producono parentesi graffe letterali;
-  `{expr}` interpola una sola espressione senza specificatore di formato.
-  Le espressioni sono valutate una volta, da sinistra a destra, e convertite
-  con la conversione stringa runtime. Le conversioni che falliscono
-  propagano l'errore VB6 originale.
-- `Option Strict` è locale al modulo e non ha effetto senza opt-in MX.
-  Quando attivo vieta narrowing impliciti e late binding; consente assegnazioni
-  che il type checker dichiara widening-safe. Conversioni esplicite e
-  assegnazioni a `Variant` restano permesse.
-- `Try` cattura gli errori sincroni `VBError` generati nel suo corpo;
-  `Catch` opzionale è singolo e `Finally` opzionale è singolo. `Finally` viene
-  eseguito per ogni uscita. Se il corpo ha già un errore, questo resta
-  primario anche se `Finally` ne genera un altro; se non c'era errore,
-  l'errore di `Finally` viene propagato. `On Error` legacy mantiene la propria
-  semantica e non viene tradotto in `Try`.
-- `Using` richiede una risorsa che implementi il protocollo runtime MX
-  `Dispose`; non invoca per convenzione `Close` su oggetti arbitrari. Il
-  rilascio usa le stesse regole di errore primario di `Finally`.
-- Un array literal ha rank 1, lower bound 0 e tipo inferito dal tipo comune
-  widening degli elementi. L'array vuoto richiede un contesto tipizzato.
-  `[Identificatore con spazi]` conserva la semantica VB6 di identificatore
-  delimitato; la forma literal è riconosciuta solo con opt-in MX.
-- La prima tranche di spread è limitata agli argomenti di chiamata: l'array
-  sorgente è valutato una volta e gli elementi vengono espansi nell'ordine
-  degli indici, per copia. Gli argomenti espansi non creano alias `ByRef`;
-  una firma che richiede `ByRef` deve rifiutare quei valori. `ParamArray` e
-  spread dentro literal/collection restano fuori dalla tranche finché il
-  binder non ne definisce conteggio, conversioni e aliasing.
-- Destructuring è limitato ai valori prodotto esplicitamente supportati
-  (tuple MX e UDT dichiarati); la sorgente viene valutata una volta, tutti i
-  valori sono validati prima di qualsiasi assegnazione e l'assegnazione è
-  atomica.
-- Le lambda catturano le variabili locali per riferimento; le catture
-  sopravvivono al frame chiamante tramite celle runtime stabili. L'invocazione
-  di lambda/callback crea un nuovo frame ordinario.
-- I generics sono verificati staticamente e specializzati per argomenti di
-  tipo; non introducono type erasure runtime né cambiano identità degli oggetti
-  COM. Un tipo generico non risolto è errore, non `Variant` implicito.
-- `Match` è una statement con clausole ordinate `Case` e `Case Else`, senza
-  fall-through. È ammesso non esaustivo; nessuna clausola corrispondente
-  lascia lo statement senza effetto. Binding di pattern sono locali alla
-  clausola e non possono essere scritti.
-- `VBTask.Then/Catch` registra callback una tantum in ordine. Quando il task
-  viene completato o fallisce, la callback è invocata sul thread del
-  completamento in un nuovo frame; non viene sospeso né ripreso alcun frame.
-  Gli errori della callback propagano al chiamante che completa il task.
-  Cancellazione e scheduler GUI restano fuori dall'API iniziale.
+- `Option VB6RExtensions On` is a module-level option, allowed in the
+  prologue together with the other `Option`, before the first declaration or
+  executable statement. It is disabled by default. The new words that
+  can be VB6 identifiers remain contextual tokens; the parser does
+  not promote them to keywords in a legacy module.
+- `Return <expr>` is valid only in a `Function`; `Return` without an expression
+  always keeps the legacy GoSub meaning. In a `Sub`, a Return expression is a
+  semantic error. Return value and conversion are evaluated exactly
+  once; incompatible conversions and overflow propagate the VB6 error
+  instead of returning the unconverted value.
+- `Continue For` and `Continue Do` apply to the nearest loop of the
+  indicated type. They cross nested loops of other types and cannot
+  be intercepted by a non-corresponding loop.
+- `AndAlso` has the precedence and associativity of `And`; `OrElse` those of `Or`.
+  Both evaluate left to right and short-circuit. The operands
+  evaluated use the existing VB6 Boolean conversion: `Null` keeps
+  error 94 and `Empty` keeps the semantics of `CBool`; `And`/`Or` do
+  not change.
+- `?.` propagates only `Nothing` and produces `Nothing` without evaluating the
+  right member. `Null` is not treated as `Nothing` and keeps error 94;
+  `Empty` and non-object values keep the type/runtime error.
+  `??` evaluates the right side only for `Nothing`; `Null`, `Empty`, zero and
+  empty string do not trigger the fallback.
+- Interpolation: `{{` and `}}` produce literal braces;
+  `{expr}` interpolates a single expression without format specifier.
+  The expressions are evaluated once, left to right, and converted
+  with the runtime string conversion. Conversions that fail
+  propagate the original VB6 error.
+- `Option Strict` is local to the module and has no effect without MX opt-in.
+  When active it forbids implicit narrowing and late binding; allows assignments
+  that the type checker declares widening-safe. Explicit conversions and
+  assignments to `Variant` remain allowed.
+- `Try` catches the synchronous `VBError` errors raised in its body;
+  the optional `Catch` is single and the optional `Finally` is single. `Finally` runs
+  for every exit. If the body already has an error, that remains
+  primary even if `Finally` raises another; if there was no error,
+  the `Finally` error is propagated. Legacy `On Error` keeps its own
+  semantics and is not translated into `Try`.
+- `Using` requires a resource implementing the runtime MX `Dispose`
+  protocol; it does not conventionally invoke `Close` on arbitrary objects. The
+  release uses the same primary-error rules as `Finally`.
+- An array literal has rank 1, lower bound 0 and a type inferred from the
+  widening common type of the elements. The empty array requires a typed
+  context. `[Identifier with spaces]` keeps the VB6 delimited-identifier
+  semantics; the literal form is recognized only with MX opt-in.
+- The first spread tranche is limited to call arguments: the source
+  array is evaluated once and the elements are expanded in index
+  order, by copy. Expanded arguments do not create `ByRef` aliases;
+  a signature requiring `ByRef` must reject those values. `ParamArray` and
+  spread inside literals/collections remain outside the tranche until the
+  binder defines count, conversions and aliasing.
+- Destructuring is limited to explicitly supported product values
+  (MX tuples and declared UDT); the source is evaluated once, all values
+  are validated before any assignment and the assignment is atomic.
+- Lambdas capture local variables by reference; the captures
+  outlive the caller frame through stable runtime cells. The invocation
+  of lambda/callback creates a new ordinary frame.
+- Generics are statically checked and specialized for type
+  arguments; they introduce no runtime type erasure nor change the identity of
+  COM objects. An unresolved generic type is an error, not implicit `Variant`.
+- `Match` is a statement with ordered `Case` and `Case Else` clauses, without
+  fall-through. Non-exhaustive is allowed; no matching clause
+  leaves the statement without effect. Pattern bindings are local to the
+  clause and cannot be written to.
+- `VBTask.Then/Catch` registers one-time callbacks in order. When the task
+  is completed or failed, the callback is invoked on the thread of the
+  completion in a new frame; no frame is suspended or resumed.
+  Callback errors propagate to the caller that completes the task.
+  Cancellation and GUI scheduler remain outside the initial API.
 
-## 12. Matrice di completamento end-to-end
+## 12. End-to-end completion matrix
 
-`IMPLEMENTED` richiede codice funzionante e test in tutti i livelli applicabili.
-`PARTIAL` indica che il livello esiste ma non soddisfa l'intero contratto;
-`BLOCKED` indica che manca una struttura necessaria o una verifica accettabile.
-La matrice va aggiornata insieme ai changelog dei crate, non sulla sola base
-della presenza di nodi grammaticali.
+`IMPLEMENTED` requires working code and tests at all applicable levels.
+`PARTIAL` indicates that the level exists but does not satisfy the whole contract;
+`BLOCKED` indicates that a required structure or an acceptable verification is missing.
+The matrix must be updated together with the crate changelogs, not solely on the
+presence of grammar nodes.
 
-| Estensione | Parser | Semantica | Runtime | Interprete | Test end-to-end |
+| Extension | Parser | Semantics | Runtime | Interpreter | End-to-end tests |
 |---|---|---|---|---|---|
 | Return expression | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
 | Continue For/Do | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
 | AndAlso/OrElse | PARTIAL | PARTIAL | PARTIAL | PARTIAL | PARTIAL |
 | As Auto | PARTIAL | PARTIAL | BLOCKED | BLOCKED | PARTIAL |
-| Interpolazione `$"..."` | PARTIAL | BLOCKED | PARTIAL | PARTIAL | PARTIAL |
+| Interpolation `$"..."` | PARTIAL | BLOCKED | PARTIAL | PARTIAL | PARTIAL |
 | Try/Catch/Finally | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 | Using | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 | Option Strict | PARTIAL | PARTIAL | BLOCKED | BLOCKED | PARTIAL |
@@ -461,119 +460,118 @@ della presenza di nodi grammaticali.
 | Pattern matching | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 | `VBTask.Then/Catch` | BLOCKED | BLOCKED | BLOCKED | BLOCKED | BLOCKED |
 
-### Evidenza corrente
+### Current evidence
 
-- Parser: l'opt-in di modulo riconosce `Option VB6RExtensions On`; sono state
-  aggiunte produzioni per `Return <expr>`, `Continue For/Do` in statement list
-  e `AndAlso`/`OrElse` contestuali. `Continue` in `If` inline è coperto da test
-  d'esecuzione dedicati.
-- Interprete: `Return <expr>` termina una Function e converte il risultato al
-  tipo dichiarato con conversioni checked (mismatch e overflow propagano
-  l'errore VB6); i continue attraversano
-  loop non corrispondenti e arrivano al loop più vicino del tipo corretto;
-  anche `Continue For/Do` inline in `If ... Then` propagano il flusso al loop;
-  gli operatori short-circuit non valutano l'operando destro quando evitabile.
-- Semantica: con opt-in, `As Auto` inferisce literal numerici, stringa,
-  Boolean e `Nothing` in dichiarazioni; `Option Strict On` verifica
-  assegnazioni widening-safe a tipi noti nei corpi delle procedure. Narrowing e
-  conversioni implicite da `Variant` verso un tipo statico sono rifiutati;
-  assegnazioni a `Variant` sono ammesse. Parameter inference, tipi ignoti,
-  array, chiamate o membri non verificabili restano diagnostici espliciti. Le regole complete di
-  inferenza e conversione non sono implementate. `AndAlso`/`OrElse` hanno nodi
-  HIR distinti, risultato Boolean e conversioni Boolean esplicite; `Null` ed
-  `Empty` mantengono il proprio tipo sorgente, mentre gli oggetti generano un
-  errore statico.
-- HIR: `Return <expr>` è tipizzato contro il tipo dichiarato della Function;
-  conversioni assegnabili sono esplicitate e tipi incompatibili o Return in una
-  Sub producono diagnostiche. Questa analisi non è collegata a un esecutore HIR.
-- HIR: `??` è rappresentato da un nodo lazy distinto; il tipo statico conserva
-  `Null`, `Empty` e `Variant` e inferisce il tipo dal fallback per `Nothing`.
-  Per riferimenti a oggetti applica un tipo comune widening-compatible, con
-  `Variant` come fallback statico quando non ne trova uno. Il parser ora tratta
-  `Nothing` come literal expression (anziché identifier) anche nel codice VB6
-  legacy. Il lowerer HIR non è un esecutore: la valutazione runtime del nodo
-  coalescing resta non collegata.
-- HIR: `Continue For/Do` è rappresentato con il tipo di loop richiesto e la
-  validazione verifica l'esistenza di un loop attivo corrispondente, anche
-  attraverso `If`, `Select` e loop annidati. La distinzione `Do`/`While` è
-  conservata: `Continue Do` non può puntare a un `While`, ma può attraversarlo
-  per raggiungere un `Do` esterno. L'analisi HIR non è un esecutore.
-- Test sintetici interpreter superati: `mx_return_and_short_circuit_are_opt_in_and_executable`,
+- Parser: the module opt-in recognizes `Option VB6RExtensions On`; productions
+  were added for `Return <expr>`, `Continue For/Do` in statement list and
+  contextual `AndAlso`/`OrElse`. `Continue` in inline `If` is covered by
+  dedicated execution tests.
+- Interpreter: `Return <expr>` terminates a Function and converts the result to
+  the declared type with checked conversions (mismatch and overflow propagate
+  the VB6 error); the continues cross
+  non-corresponding loops and reach the nearest loop of the correct type;
+  inline `Continue For/Do` in `If ... Then` also propagate the flow to the loop;
+  the short-circuit operators do not evaluate the right operand when avoidable.
+- Semantics: with opt-in, `As Auto` infers numeric, string,
+  Boolean and `Nothing` literals in declarations; `Option Strict On` checks
+  widening-safe assignments to known types in procedure bodies. Narrowing and
+  implicit conversions from `Variant` toward a static type are refused;
+  assignments to `Variant` are allowed. Parameter inference, unknown types,
+  arrays, unverifiable calls or members remain explicit diagnostics. The complete rules of
+  inference and conversion are not implemented. `AndAlso`/`OrElse` have distinct
+  HIR nodes, Boolean result and explicit Boolean conversions; `Null` and
+  `Empty` keep their source type, while objects generate a static
+  error.
+- HIR: `Return <expr>` is typed against the declared type of the Function;
+  assignable conversions are made explicit and incompatible types or Return in a
+  Sub produce diagnostics. This analysis is not wired to an HIR executor.
+- HIR: `??` is represented by a distinct lazy node; the static type keeps
+  `Null`, `Empty` and `Variant` and infers the type from the fallback for `Nothing`.
+  For object references it applies a common widening-compatible type, with
+  `Variant` as static fallback when it finds none. The parser now treats
+  `Nothing` as a literal expression (rather than an identifier) even in legacy
+  VB6 code. The HIR lowerer is not an executor: runtime evaluation of the
+  coalescing node remains unwired.
+- HIR: `Continue For/Do` is represented with the required loop type and the
+  validation checks the existence of a corresponding active loop, even
+  through `If`, `Select` and nested loops. The `Do`/`While` distinction is
+  kept: `Continue Do` cannot point at a `While`, but can cross it to
+  reach an outer `Do`. The HIR analysis is not an executor.
+- Passed synthetic interpreter tests: `mx_return_and_short_circuit_are_opt_in_and_executable`,
   `mx_continue_targets_the_nearest_matching_loop`,
   `mx_continue_without_an_enclosing_matching_loop_is_an_error`,
   `mx_continue_for_is_executable_in_single_line_if`,
   `mx_continue_do_is_executable_in_single_line_if`,
   `inline_continue_remains_a_legacy_procedure_call_without_opt_in`,
   `mx_keywords_remain_identifiers_without_the_module_opt_in`,
-  `mx_interpolated_strings_evaluate_expressions_and_escape_braces` e
-  `mx_interpolated_strings_require_the_module_opt_in` e
+  `mx_interpolated_strings_evaluate_expressions_and_escape_braces`,
+  `mx_interpolated_strings_require_the_module_opt_in` and
   `mx_null_coalescing_only_falls_back_for_nothing_and_is_opt_in` in
-  `projects/vb6interpret/tests/run.rs`; test separati coprono inoltre i
-  literal di array in `projects/vb6interpret/tests/mx_array_literal.rs`.
-- `projects/vb6interpret/tests/mx_return_conversion.rs` verifica conversione a
-  String, errore di mismatch e overflow su Byte.
-- Il controllo statico del tipo di `Return` nell'HIR non è ancora collegato
-  all'interprete. Nessuna compatibilità con Microsoft viene inferita da questi
-  test sintetici.
-- Interpolazione: lexer e parser riconoscono `$"..."` solo con opt-in;
-  l'interprete valuta le espressioni embedded nel frame/scoping corrente,
-  applica escaping `{{`/`}}` e propagazione degli errori di conversione. La
-  valutazione delle espressioni usa un CST temporaneo costruito dal parser.
-  Copertura sintetica positiva e opt-in negativo passano; semantica statica
-  ancora assente.
-- `??`: il parser lo abilita soltanto con l'opt-in, con associatività a destra
-  e precedenza inferiore a tutti gli operatori logici. L'interprete valuta il
-  lato destro solo quando il sinistro è `Nothing`; `Null` ed `Empty` vengono
-  restituiti invariati. Il test sintetico verifica fallback, sentinels e
-  comportamento senza opt-in; manca il type checking semantico end-to-end.
-- `?.` è `PARTIAL`: con opt-in, `Nothing?.Membro` e le catene opzionali
-  propagano `Nothing`; `Null` mantiene errore 94. Per receiver non `Nothing`
-  o `Null` l'interprete fallisce esplicitamente perché manca la risoluzione
-  dei membri. Servono un modello oggetti e accessi verificati per completarla.
-  Quattro test dedicati verificano questi casi e il rifiuto senza opt-in.
-- Array literals: i literal non vuoti `[ ... ]` sono accettati solo con
-  l'opt-in, producono array rank-1 con lower bound zero e inferenza limitata
-  al tipo comune supportato; gli identificatori delimitati tra parentesi
-  quadre restano tali con opt-in attivo o spento. `[]` genera un errore VB
-  esplicito: manca il passaggio di contesto tipizzato all'interprete per
-  inferirne il tipo elemento. Non è quindi una feature completa.
-- Spread: `...array` è disponibile solo negli argomenti di chiamata MX;
-  espande array rank-1 per indice, una sola valutazione dell'espressione
-  sorgente e valori copiati. È escluso il binding `ByRef` per mantenere
-  esplicita la semantica di aliasing; `Print` non accetta spread. `ParamArray`,
-  spread in literal e verifica statica di arità/tipi non sono supportati.
-  Sei test dedicati coprono ordine, una valutazione, input non-array, opt-in,
-  rifiuto di `ByRef` anche quando l'espansione occupa più parametri e rifiuto
-  fuori dalle chiamate.
-- `As Auto` inferisce i tipi statici di literal numerici, stringa, Boolean e
-  `Nothing` solo quando sono usati come inizializzatori di dichiarazioni `Dim`
-  o `Const` con opt-in. Inizializzatori assenti/non supportati, parametri e uso senza
-  opt-in producono diagnostiche esplicite. L'inferenza da espressioni generali
-  resta `BLOCKED`.
-- `Option Strict On` controlla parzialmente le assegnazioni a variabili
-  tipizzate note nei corpi delle procedure: accetta widening VB6 e destinazioni
-  `Variant`, rifiuta narrowing e conversioni da sorgenti `Variant`; tipi ignoti,
-  array e chiamate/membri non verificabili generano diagnostiche. Espressioni,
-  chiamate, assegnazioni a livello modulo e conversioni esplicite non sono
-  ancora coperti end-to-end.
-- S06/S07 sono `BLOCKED`: mancano produzioni compound, unwinding del cleanup
-  nel flusso di controllo, e protocollo runtime `Dispose`.
-- `VBTask.Then/Catch` resta `BLOCKED`: `vb6runtime` non espone un tipo task o
-  callback MX e l'interprete chiama procedure sincrone direttamente; manca
-  un'API di registrazione/invocazione callback su nuovi frame.
-- Validazione corrente: `cargo test --offline -p vb6parse --lib` (181 test),
-  `cargo test --offline -p vb6semantic --test mx_s04_s08` (6 test),
-  `cargo test --offline -p vb6semantic --test mx_s01_return` (4 test), la suite
-  `cargo test --offline -p vb6semantic --test mx_s03_short_circuit` (3 test),
-  la suite
-  completa `cargo test --offline -p vb6semantic` e la suite completa
-  `cargo test --offline -p vb6interpret` passano.
-  `cargo clippy --offline --lib -p vb6semantic --no-deps` passa senza
+  `projects/vb6interpret/tests/run.rs`; separate tests also cover the array
+  literals in `projects/vb6interpret/tests/mx_array_literal.rs`.
+- `projects/vb6interpret/tests/mx_return_conversion.rs` checks conversion to
+  String, mismatch error and overflow on Byte.
+- The static check of the `Return` type in HIR is not yet wired to the
+  interpreter. No Microsoft compatibility is inferred from these synthetic
+  tests.
+- Interpolation: lexer and parser recognize `$"..."` only with opt-in;
+  the interpreter evaluates the embedded expressions in the current frame/scoping,
+  applies `{{`/`}}` escaping and propagation of the conversion errors. Expression
+  evaluation uses a temporary CST built by the parser. Positive synthetic
+  coverage and negative opt-in pass; static semantics still absent.
+- `??`: the parser enables it only with the opt-in, with right associativity
+  and precedence lower than all logical operators. The interpreter evaluates the
+  right side only when the left is `Nothing`; `Null` and `Empty` are
+  returned unchanged. The synthetic test checks fallback, sentinels and
+  behavior without opt-in; end-to-end semantic type checking is missing.
+- `?.` is `PARTIAL`: with opt-in, `Nothing?.Membro` and the optional chains
+  propagate `Nothing`; `Null` keeps error 94. For non-`Nothing` or
+  `Null` receivers the interpreter fails explicitly because member resolution
+  is missing. An object model and verified accesses are needed to complete it.
+  Four dedicated tests check these cases and the refusal without opt-in.
+- Array literals: non-empty `[ ... ]` literals are accepted only with
+  the opt-in, produce rank-1 arrays with lower bound zero and inference limited
+  to the supported common type; bracketed delimited identifiers remain such
+  with opt-in on or off. `[]` produces an explicit VB error: the typed-context
+  pass to the interpreter to infer its element type is missing. It is therefore
+  not a complete feature.
+- Spread: `...array` is available only in MX call arguments:
+  it expands rank-1 arrays by index, a single evaluation of the source
+  expression and copied values. `ByRef` binding is excluded to keep
+  the aliasing semantics explicit; `Print` does not accept spread. `ParamArray`,
+  spread in literals and static arity/type checking are not supported.
+  Six dedicated tests cover order, single evaluation, non-array input, opt-in,
+  `ByRef` refusal even when the expansion fills several parameters and refusal
+  outside calls.
+- `As Auto` infers the static types of numeric, string, Boolean and
+  `Nothing` literals only when used as initializers of `Dim`
+  or `Const` declarations with opt-in. Missing/unsupported initializers, parameters and use without
+  opt-in produce explicit diagnostics. Inference from general
+  expressions remains `BLOCKED`.
+- `Option Strict On` partially checks assignments to known
+  typed variables in procedure bodies: it accepts VB6 widening and `Variant`
+  destinations, refuses narrowing and conversions from `Variant` sources; unknown types,
+  arrays and unverifiable calls/members generate diagnostics. Expressions,
+  calls, module-level assignments and explicit conversions are not yet
+  covered end-to-end.
+- S06/S07 are `BLOCKED`: compound productions, unwinding of cleanup
+  in the control flow, and a runtime `Dispose` protocol are missing.
+- `VBTask.Then/Catch` remains `BLOCKED`: `vb6runtime` does not expose a task or
+  MX callback type and the interpreter calls synchronous procedures directly; a
+  callback registration/invocation API on new frames is missing.
+- Current validation: `cargo test --offline -p vb6parse --lib` (181 tests),
+  `cargo test --offline -p vb6semantic --test mx_s04_s08` (6 tests),
+  `cargo test --offline -p vb6semantic --test mx_s01_return` (4 tests), the
+  suite `cargo test --offline -p vb6semantic --test mx_s03_short_circuit` (3 tests),
+  the full `cargo test --offline -p vb6semantic` suite and the full
+  `cargo test --offline -p vb6interpret` suite pass.
+  `cargo clippy --offline --lib -p vb6semantic --no-deps` passes without
   `-D warnings`.
-  `mx_array_literal` (4 test) e `mx_inline_continue` (3 test) sono inclusi
-  nella suite completa. `rustfmt --check` e `git diff --check` passano.
-  Clippy con `-D warnings` resta bloccato da 21 lint già presenti in altri
-  punti di `vb6semantic/src/analyzer.rs` e `hir.rs`; i nuovi punti della slice
-  non aggiungono diagnostici nel controllo senza `-D warnings`.
-  La suite d'integrazione completa `vb6parse` resta bloccata da fixture
-  `test-data/` assenti.
+  `mx_array_literal` (4 tests) and `mx_inline_continue` (3 tests) are included
+  in the full suite. `rustfmt --check` and `git diff --check` pass.
+  Clippy with `-D warnings` was blocked by 21 lints already present in other
+  points of `vb6semantic/src/analyzer.rs` and `hir.rs`; those lints have since
+  been fixed and the new slice points add no diagnostics in the check without
+  `-D warnings`.
+  The full `vb6parse` integration suite remains blocked by missing
+  `test-data/` fixtures.
