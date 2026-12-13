@@ -129,6 +129,10 @@ pub struct Interpreter {
     /// lowercased control name. Initialises member access (`Text1.Text`);
     /// populated by [`Interpreter::run_project`].
     pub(crate) controls: HashMap<String, ControlState>,
+    /// Lowercased control names whose properties were written since the last
+    /// [`Interpreter::take_control_updates`]; the playground renders the
+    /// form once and then patches the DOM from those writes.
+    pub(crate) dirty_controls: std::collections::HashSet<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -170,6 +174,7 @@ impl Interpreter {
             resource_file: None,
             active_loops: Vec::new(),
             controls: HashMap::new(),
+            dirty_controls: std::collections::HashSet::new(),
         }
     }
 
@@ -566,6 +571,8 @@ impl Interpreter {
             let state = controls::control_state(control);
             self.controls.insert(control.name().to_lowercase(), state);
         }
+        // A fresh set of snapshots: don't carry dirty entries across runs.
+        self.dirty_controls.clear();
         // `Me` member access inside form procedures (`Me.Caption`) resolves
         // through the same snapshot path as control member access, so seed
         // the form's own properties under that key too.
@@ -614,7 +621,26 @@ impl Interpreter {
             _ => value,
         };
         state.props.insert(key, coerced);
+        self.dirty_controls.insert(control.to_lowercase());
         true
+    }
+
+    /// Drain the control properties written by the program. Each entry pairs a
+    /// lowercased control and property key with the stringified value, letting
+    /// a host UI (the playground) patch its rendered form after an event.
+    pub fn take_control_updates(&mut self) -> Vec<(String, String, String)> {
+        let mut updates = Vec::new();
+        for control in &self.dirty_controls {
+            if let Some(state) = self.controls.get(control) {
+                for (property, value) in &state.props {
+                    if let Ok(value) = value.as_string() {
+                        updates.push((control.clone(), property.clone(), value));
+                    }
+                }
+            }
+        }
+        self.dirty_controls.clear();
+        updates
     }
 
     /// Update a control property from a JavaScript-supplied (DOM) value.

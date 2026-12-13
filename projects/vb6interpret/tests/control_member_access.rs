@@ -89,6 +89,27 @@ fn control_value_sync_updates_the_snapshot() {
 }
 
 #[test]
+fn caption_writes_are_drained_for_the_ui() {
+    // The playground patches its rendered form from `take_control_updates`:
+    // property writes (`cmdOK.Caption = "clicked"`) made during an event
+    // procedure must surface exactly once, then the set stays drained.
+    let source = FORM.replace(
+        "Text1.Text = \"typed\"",
+        "cmdOK.Caption = \"clicked\"\n Text1.Text = \"typed\"",
+    );
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(&source))
+        .expect("run project");
+    let updates = interpreter.take_control_updates();
+    assert!(
+        updates.contains(&("cmdok".into(), "caption".into(), "clicked".into())),
+        "updates: {updates:?}"
+    );
+    assert!(interpreter.take_control_updates().is_empty());
+}
+
+#[test]
 fn unknown_control_property_reports_error() {
     let source = FORM.replace(
         "Debug.Print \"visible=\" & Text1.Visible",

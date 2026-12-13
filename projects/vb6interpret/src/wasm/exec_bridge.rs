@@ -174,6 +174,41 @@ pub fn set_control_value(
         .set_control_value(&control, &property, &value))
 }
 
+/// Drain control-property writes made by the program since the last call.
+///
+/// The playground renders a form once from the `.frm` layout; afterwards the
+/// interpreter's control snapshot is the source of truth for `Caption`, `Text`,
+/// etc. JS applies each `(control, property, value)` triple to the matching DOM
+/// element after every event dispatch, so `lblStatus.Caption = ...` in
+/// `Form_Load` or a click handler reaches the visible form.
+#[derive(serde::Serialize)]
+struct ControlUpdate {
+    control: String,
+    property: String,
+    value: String,
+}
+
+#[wasm_bindgen]
+pub fn take_control_updates(state_handle: u32) -> Result<JsValue, JsError> {
+    let mut guard = RUN_STATE
+        .lock()
+        .map_err(|_| JsError::new("lock poisoned"))?;
+    let state = guard
+        .get_mut(&state_handle)
+        .ok_or_else(|| JsError::new("unknown state handle"))?;
+    let updates: Vec<ControlUpdate> = state
+        .interpreter
+        .take_control_updates()
+        .into_iter()
+        .map(|(control, property, value)| ControlUpdate {
+            control,
+            property,
+            value,
+        })
+        .collect();
+    to_value(&updates).map_err(|e| JsError::new(&e.to_string()))
+}
+
 /// Get all captured output for a session.
 #[wasm_bindgen]
 pub fn get_output(state_handle: u32) -> Result<Vec<String>, JsError> {
