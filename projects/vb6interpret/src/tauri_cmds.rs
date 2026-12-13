@@ -218,7 +218,7 @@ pub fn form_event(engine_handle: EngineHandle, control: String, event: String) -
     if let Some(engine) = get_engine(engine_handle) {
         let proc_name = format!("{}_{}", control, event);
         let mut interp = engine.interpreter.lock().unwrap();
-        match interp.call_event_sub(&proc_name, vec![]) {
+        match interp.dispatch_form_event(&proc_name, vec![]) {
             Ok(_) => {
                 let output = interp.drain_output();
                 eprint!("{}", output);

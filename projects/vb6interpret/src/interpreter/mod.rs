@@ -853,8 +853,17 @@ impl Interpreter {
     }
 
     /// Public entry point for host UIs (playground, Tauri) to dispatch a
-    /// form event handler; see [`Self::call_event_sub`].
+    /// form event handler. Unlike a direct call, an event dispatch may omit
+    /// parameters the runtime would supply.
+    ///
+    /// A handler that is simply not defined is VB6's "nothing to run": the
+    /// dispatch is a silent no-op, since host UIs (form close buttons,
+    /// control event wiring) fire events without knowing whether a body
+    /// exists. Only a *runtime* error inside a defined handler is reported.
     pub fn dispatch_form_event(&mut self, name: &str, args: Vec<VBVariant>) -> RunResult<()> {
+        if !self.procedures.contains_key(&name.to_lowercase()) {
+            return Ok(());
+        }
         self.call_event_sub(name, args).map(|_| ())
     }
 

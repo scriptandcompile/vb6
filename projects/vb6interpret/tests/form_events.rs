@@ -51,6 +51,30 @@ fn project(source: &str) -> LoadedProject {
 }
 
 #[test]
+fn form_unload_dispatch_without_handler_is_vb_noop() {
+    // Hosts wire the form close button unconditionally and dispatch
+    // `Form_Unload` on it, but a form without that procedure closes quietly
+    // in VB6 — no `Sub or Function not defined (Error 35)` afterwards.
+    let source = FORM.replace(
+        "\
+Private Sub Form_Unload(Cancel As Integer)\n\
+",
+        "Private Sub NotUnload(Cancel As Integer)\n\
+",
+    );
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(&source))
+        .expect("run project");
+    interpreter
+        .dispatch_form_event("Form_Unload", Vec::new())
+        .expect("missing handler dispatches as VB6 no-op");
+    interpreter
+        .dispatch_form_event("Form_Unload", Vec::new())
+        .expect("still no-op");
+}
+
+#[test]
 fn form_load_runs_at_startup() {
     let mut interpreter = Interpreter::new();
     interpreter
