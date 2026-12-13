@@ -169,7 +169,7 @@ class FormWindow {
                 this.pullControlUpdates();
             };
 
-            const eventName = this._toDomEvent(binding.event);
+            const eventName = this._toDomEvent(event);
             target.addEventListener(eventName, handler);
         }
     }
