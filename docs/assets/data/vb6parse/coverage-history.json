@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-12T23:49:42Z",
+  "last_updated": "2026-12-13T00:09:01Z",
   "snapshots": [
     {
       "timestamp": "2026-09-13T20:59:31Z",
@@ -511,38 +511,72 @@
           "percent": 75.63
         }
       }
+    },
+    {
+      "timestamp": "2026-12-13T00:09:01Z",
+      "commit_sha": "31f2592e30f2109a5d6941113efe46d7078e16f2",
+      "commit_message": "Merge remote master updates (WASM assets, coverage data)",
+      "coverage": {
+        "line_coverage": 75.23,
+        "function_coverage": 66.82,
+        "region_coverage": 75.22
+      },
+      "tests": {
+        "total": 6164,
+        "lib_tests": 200,
+        "doc_tests": 123,
+        "integration_tests": 5841,
+        "fuzz_targets": 0
+      },
+      "details": {
+        "lines": {
+          "covered": 14564,
+          "total": 19360,
+          "percent": 75.23
+        },
+        "functions": {
+          "covered": 1021,
+          "total": 1528,
+          "percent": 66.82
+        },
+        "regions": {
+          "covered": 17001,
+          "total": 22602,
+          "percent": 75.22
+        }
+      }
     }
   ],
   "coverage_summary": {
     "line_coverage": {
-      "latest": 75.74,
-      "trend": "stable",
-      "change_percent": 0.05,
+      "latest": 75.23,
+      "trend": "degrading",
+      "change_percent": 0.51,
       "best": 76.84,
-      "worst": 75.74,
-      "average": 76.48
+      "worst": 75.23,
+      "average": 76.4
     },
     "function_coverage": {
-      "latest": 67.04,
-      "trend": "improving",
-      "change_percent": 0.51,
+      "latest": 66.82,
+      "trend": "degrading",
+      "change_percent": 0.22,
       "best": 67.04,
       "worst": 66.12,
-      "average": 66.36
+      "average": 66.39
     },
     "region_coverage": {
-      "latest": 75.63,
-      "trend": "stable",
-      "change_percent": 0.02,
+      "latest": 75.22,
+      "trend": "degrading",
+      "change_percent": 0.41,
       "best": 77.81,
-      "worst": 75.61,
-      "average": 77.07
+      "worst": 75.22,
+      "average": 76.96
     },
     "test_count": {
-      "latest": 6163,
-      "trend": "growing",
-      "change_count": 19,
-      "growth_rate": 0.31
+      "latest": 6164,
+      "trend": "stable",
+      "change_count": 1,
+      "growth_rate": 0.02
     }
   }
 }
