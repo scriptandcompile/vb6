@@ -67,7 +67,8 @@ enum Commands {
         #[arg(long)]
         category: Option<String>,
 
-        /// Also run against the legacy VB6 compiler (Windows or Wine).
+        /// Also run against the legacy VB6 compiler (the Windows VM with
+        /// the VB6 IDE).
         #[arg(long)]
         vb6: bool,
 

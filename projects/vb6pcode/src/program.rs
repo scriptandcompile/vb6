@@ -5,7 +5,7 @@ use std::fmt;
 
 use vb6core::types::TypeInfo;
 
-use crate::{table, DispatchTable, OpcodeInfo};
+use crate::{DispatchTable, OpcodeInfo, table};
 
 /// Version of the modern, platform-independent P-Code container.
 pub const PROGRAM_FORMAT_VERSION: u16 = 1;

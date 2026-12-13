@@ -764,9 +764,7 @@ fn lower_unit(
                 let return_type = if is_function {
                     let symbol = module_scope.and_then(|s| scopes.lookup_in_scope(s.id, &name));
                     symbol.map(|s| match &s.type_info.kind {
-                        vb6core::types::VBType::Function { return_type } => {
-                            (**return_type).clone()
-                        }
+                        vb6core::types::VBType::Function { return_type } => (**return_type).clone(),
                         _ => TypeInfo::variant(),
                     })
                 } else {
@@ -1067,20 +1065,20 @@ fn lower_statement(
             let mut target = lower_expression(kids[0], scope_id, scopes, make_info)?;
             let mut value = lower_expression(kids[1], scope_id, scopes, make_info)?;
             if let ExpressionKind::Name(name) = &target.kind
-                && let Some(symbol) = scope_id.and_then(|id| lookup_in_chain(scopes, id, name)) {
-                    if symbol.kind == crate::SymbolKind::Constant {
-                        return Err(SemanticError::InvalidAssignment {
-                            message: format!("cannot assign to constant `{name}`"),
-                            location: target.info.location.clone(),
-                        });
-                    }
-                    if symbol.kind == crate::SymbolKind::Function
-                        && let vb6core::types::VBType::Function { return_type } =
-                            &symbol.type_info.kind
-                    {
-                        target.info.ty = Some((**return_type).clone());
-                    }
+                && let Some(symbol) = scope_id.and_then(|id| lookup_in_chain(scopes, id, name))
+            {
+                if symbol.kind == crate::SymbolKind::Constant {
+                    return Err(SemanticError::InvalidAssignment {
+                        message: format!("cannot assign to constant `{name}`"),
+                        location: target.info.location.clone(),
+                    });
                 }
+                if symbol.kind == crate::SymbolKind::Function
+                    && let vb6core::types::VBType::Function { return_type } = &symbol.type_info.kind
+                {
+                    target.info.ty = Some((**return_type).clone());
+                }
+            }
             if let (Some(expected), Some(found)) = (&target.info.ty, &value.info.ty) {
                 crate::TypeChecker::new().check_assignment(
                     expected,
@@ -2016,20 +2014,19 @@ fn lower_native_statement(
                 0x03,
                 Observed,
             );
-            if !post_test
-                && let Some(condition) = condition {
-                    push_native_flow(
-                        output,
-                        statement,
-                        NativeFlowKind::Branch {
-                            condition: condition.clone(),
-                            target: end,
-                            when_true: *until,
-                        },
-                        0x0c,
-                        Inferred,
-                    );
-                }
+            if !post_test && let Some(condition) = condition {
+                push_native_flow(
+                    output,
+                    statement,
+                    NativeFlowKind::Branch {
+                        condition: condition.clone(),
+                        target: end,
+                        when_true: *until,
+                    },
+                    0x0c,
+                    Inferred,
+                );
+            }
             for child in body {
                 lower_native_statement(child, next_label, output);
             }

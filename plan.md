@@ -4,7 +4,7 @@
 
 This plan defines a visual testing system for vb6harness that captures and compares the rendered UI output of three VB6 implementations:
 
-1. **VB6 IDE** — The legacy VB6.exe runtime (via Wine on Linux), the ground truth
+1. **VB6 IDE** — The legacy VB6.exe runtime on the Windows VM, the ground truth
 2. **Tauri** — Desktop app using a webview that renders HTML from `TauriRenderer`
 3. **WASM/Webview** — Browser-based app using `WebSysRenderer` for DOM rendering
 
@@ -54,7 +54,7 @@ The system produces **exact visual matching** across all three, with diagnostic 
                                    │
                           ┌────────▼────────┐
                           │   Screenshot    │
-                          │   (Wine VB6)    │
+                          │   (VB6 IDE VM)  │
                           └─────────────────┘
 
                     ┌─────────────────────────────┐
@@ -120,7 +120,8 @@ Render each form in a real browser environment and capture a screenshot. Compare
 - Use Playwright (Chromium) for headless screenshot capture
 - Tauri: inject HTML into a Playwright page, screenshot
 - WASM: inject DOM into a Playwright page, screenshot
-- VB6 IDE: screenshot the Wine window (lower fidelity, see caveats below)
+- VB6 IDE: screenshot the VB6 form window on the Windows VM (see the engine
+  section for its `cfg(windows)` gating)
 - Compare using `diff-img` (Rust) or pixel diff in JavaScript
 - Output: diff image with color-coded differences
 
@@ -186,7 +187,7 @@ Uses the WASM renderer through Playwright with a WebAssembly runtime.
 ### Visual Engine: VB6 IDE (Windows VM + Screenshot)
 
 Captures screenshots of the legacy VB6.exe running on a Windows VM with the
-VB6 IDE installed (native Windows, no Wine). The harness code that drives
+VB6 IDE installed (native Windows). The harness code that drives
 this is gated at compile time with `cfg(windows)`, mirroring how the text
 `Vb6Engine` already compiles/links its native path only on Windows.
 
@@ -198,9 +199,9 @@ this is gated at compile time with `cfg(windows)`, mirroring how the text
 3. Screenshot the VB6 form window (Win32 GDI capture)
 4. **Practical alternative:** Use pre-recorded VB6 screenshots as golden references for each test form (see Test Design below)
 
-**Fallback (non-Windows hosts):** Wine-based capture remains possible but is
-not the primary path — Wine rendering is not pixel-identical to native
-Windows VB6, and font rendering differs between Wine/FreeType and GDI.
+**No fallback for other hosts:** the ground-truth capture is done only by
+the real VB6 IDE on the Windows VM — emulated runtimes have known
+irregularities that must not creep into the goldens.
 
 **Recommendation:** Capture goldens once on the Windows VM (native GDI);
 compare against them from any host. The HTML-level comparison between Tauri
@@ -279,7 +280,7 @@ End
 **Per-platform capture:**
 - Tauri: Load rendered HTML + CSS into Playwright page → screenshot
 - WASM: Execute WASM module → render DOM → screenshot
-- VB6: Screenshot Wine window (if implementing live capture) or use pre-recorded goldens
+- VB6: Screenshot on the Windows VM (live capture) or use goldens pre-recorded there
 
 ### Diff Generation
 
@@ -340,7 +341,7 @@ After running all visual tests:
 ```
 
 - Tier 1 and Tier 2 failures **always** fail CI (structural/correctness issues)
-- Tier 3 pixel failures are **permissive** — font rendering and Wine variance are expected
+- Tier 3 pixel failures are **permissive** — font rendering variance is expected
 
 ## Implementation Phases
 
@@ -406,18 +407,18 @@ src/visual/
 
 ### Phase 4 — VB6 IDE Screenshot (Nice-to-Have)
 
-**Scope:** Screenshot capture for VB6.exe under Wine.
+**Scope:** Screenshot capture for VB6.exe on the Windows VM (`cfg(windows)`).
 
 **Deliverables:**
-- Native Windows VB6 capture (`cfg(windows)`-gated): VB6 IDE on a VM with
-  Win32 GDI window screenshots; Wine capture as a fallback only
+- Native Windows VB6 capture (`cfg(windows)`-gated): VB6 IDE on the VM with
+  Win32 GDI window screenshots
 - VB6 form creation via COM automation OR pre-recorded golden screenshots
   (captured once on the VM, compared from any host)
 - VB6 screenshot comparison against the native goldens
 
-**Known limitations:** Native VM screenshots are the reference; the Wine
-fallback path still has rendering variance. Acceptable difference threshold
-for Wine captures: ~3-5% pixel variance.
+**Known limitations:** The native VM screenshots are the reference. There is
+no emulated fallback: emulated runtimes have known rendering irregularities
+that must not creep into the goldens.
 
 **Decision:** Defer to Phase 4 only if there is demand. The HTML-level comparison between Tauri and WASM is the critical signal. VB6 IDE serves as the spec reference — if Tauri and WASM match each other, they match the spec.
 

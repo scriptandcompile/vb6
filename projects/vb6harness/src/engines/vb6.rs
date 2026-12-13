@@ -9,22 +9,33 @@
 //!
 //! The committed test files are never modified.
 //!
-//! Requires a Windows host (e.g. a VM with the VB6 IDE installed, gated at
-//! compile time with `cfg(windows)`) or, elsewhere, a Wine prefix running
-//! VB6.
+//! Requires the Windows host running the VB6 IDE (gated at compile time
+//! with `cfg(windows)`). The IDE is the golden reference; there is no
+//! fallback for other hosts — emulated runtimes have irregularities the
+//! goldens must not pick up.
 
-use super::{Engine, EngineId, EngineOutput, EngineRun, run_with_timeout};
-use anyhow::{Context, Result, anyhow};
+use super::{Engine, EngineId, EngineRun};
+#[cfg(windows)]
+use super::{EngineOutput, run_with_timeout};
+use anyhow::Result;
+#[cfg(windows)]
+use anyhow::{Context, anyhow};
+#[cfg(windows)]
 use std::fs;
 use std::path::{Path, PathBuf};
+#[cfg(windows)]
 use std::process::Command;
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(windows)]
+use std::time::Instant;
 
 /// The name of the output file the generated startup module writes to.
+#[cfg(windows)]
 const OUTPUT_FILE: &str = "out.txt";
 
 /// The generated module that wraps the (renamed) test entry point with file
 /// open/close.
+#[cfg(windows)]
 const STARTUP_MODULE: &str = "\
 Attribute VB_Name = \"HarnessStartup\"
 Option Explicit
@@ -48,6 +59,7 @@ impl Vb6Engine {
     }
 
     /// Rewrite a committed test module into a VB6-buildable copy.
+    #[cfg(windows)]
     fn rewrite_source(&self, source: &str) -> String {
         source
             .lines()
@@ -63,12 +75,37 @@ impl Engine for Vb6Engine {
     }
 
     fn run(&self, module_path: &Path, timeout: Duration) -> Result<EngineRun> {
-        let started = Instant::now();
         let Some(vb6_path) = &self.vb6_path else {
             return Ok(EngineRun::Skipped(
                 "VB6 not configured (pass --vb6-path or set VB6_PATH)".to_string(),
             ));
         };
+        // The VB6 IDE on the Windows VM is the golden reference: VB6.exe
+        // runs only natively on Windows hosts, and this engine only works
+        // there. No emulation fallback (see the module docs).
+        #[cfg(not(windows))]
+        {
+            let _ = (vb6_path, &self.work_dir, module_path, timeout);
+            Ok(EngineRun::Skipped(
+                "VB6 engine runs only on Windows hosts (the VM with the VB6 IDE); capture goldens there"
+                    .to_string(),
+            ))
+        }
+        #[cfg(windows)]
+        self.run_native(module_path, timeout, vb6_path)
+    }
+}
+
+impl Vb6Engine {
+    /// Build, run and collect one corpus module through the native IDE.
+    #[cfg(windows)]
+    fn run_native(
+        &self,
+        module_path: &Path,
+        timeout: Duration,
+        vb6_path: &Path,
+    ) -> Result<EngineRun> {
+        let started = Instant::now();
 
         let stem = module_path
             .file_stem()
@@ -84,9 +121,9 @@ impl Engine for Vb6Engine {
         fs::write(dir.join("startup.bas"), STARTUP_MODULE)?;
         fs::write(dir.join("test.vbp"), project_file())?;
 
-        // Compile the temporary project. Native VB6 on Windows (e.g. a VM
-        // with the IDE installed), Wine elsewhere.
-        let mut make = compile_command(vb6_path, &dir.join("test.vbp"));
+        // Compile the temporary project with the installed VB6 IDE.
+        let mut make = Command::new(vb6_path);
+        make.arg("/make").arg(dir.join("test.vbp"));
         let status = run_with_timeout(&mut make, timeout)?;
         if status != Some(0) {
             return Ok(EngineRun::Skipped(format!(
@@ -95,11 +132,11 @@ impl Engine for Vb6Engine {
             )));
         }
 
-        // Run the produced executable from the build directory. On non-Windows
-        // hosts the PE binary must be executed through a Wine prefix.
+        // Run the produced executable from the build directory.
         let exe = dir.join("test.exe");
         let run_duration = timeout.max(Duration::from_secs(30));
-        let mut run = run_command(&exe, &dir);
+        let mut run = Command::new(&exe);
+        run.current_dir(&dir);
         let exit = run_with_timeout(&mut run, run_duration)?;
         if exit != Some(0) {
             return Err(anyhow!(
@@ -122,6 +159,7 @@ impl Engine for Vb6Engine {
 
 /// Rename the entry point (`Sub Main` -> `Sub TestMain`) so a generated
 /// startup module can wrap it. Everything else is left verbatim.
+#[cfg(windows)]
 fn rewrite_line(line: &str) -> String {
     let upper = line.trim_start().to_ascii_uppercase();
 
@@ -136,41 +174,10 @@ fn rewrite_line(line: &str) -> String {
     line.to_string()
 }
 
-/// Compile the temporary project.
-///
-/// Windows hosts (e.g. a VM with the VB6 IDE installed) invoke `VB6.exe`
-/// natively; everywhere else the same path runs under Wine.
+/// Minimal `.vbp` for a standard EXE with a `Sub Main` startup. The IDE
+/// compile and run commands are built natively in `run_native`, the only
+/// place this engine runs.
 #[cfg(windows)]
-fn compile_command(vb6_path: &Path, project: &Path) -> Command {
-    let mut command = Command::new(vb6_path);
-    command.arg("/make").arg(project);
-    command
-}
-
-#[cfg(not(windows))]
-fn compile_command(vb6_path: &Path, project: &Path) -> Command {
-    let mut command = Command::new("wine");
-    command.arg(vb6_path).arg("/make").arg(project);
-    command
-}
-
-/// Run the produced `test.exe`. On non-Windows hosts the PE binary is
-/// executed through the Wine prefix.
-#[cfg(windows)]
-fn run_command(exe: &Path, dir: &Path) -> Command {
-    let mut command = Command::new(exe);
-    command.current_dir(dir);
-    command
-}
-
-#[cfg(not(windows))]
-fn run_command(exe: &Path, dir: &Path) -> Command {
-    let mut command = Command::new("wine");
-    command.arg(exe).current_dir(dir);
-    command
-}
-
-/// Minimal `.vbp` for a standard EXE with a `Sub Main` startup.
 fn project_file() -> &'static str {
     "\
 Type=Exe

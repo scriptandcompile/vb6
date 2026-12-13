@@ -6,8 +6,11 @@ pub mod interpreter;
 pub mod vb6;
 
 use std::path::Path;
+#[cfg(windows)]
 use std::process::{Child, Command};
-use std::time::{Duration, Instant};
+use std::time::Duration;
+#[cfg(windows)]
+use std::time::Instant;
 
 /// Identifies an engine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,6 +60,7 @@ pub trait Engine {
 
 /// Spawn `command` and wait for it to finish, killing it after `timeout`.
 /// Returns the exit code, or `None` if it timed out.
+#[cfg(windows)]
 pub fn run_with_timeout(command: &mut Command, timeout: Duration) -> anyhow::Result<Option<i32>> {
     let started = Instant::now();
     let mut child: Child = command.spawn()?;

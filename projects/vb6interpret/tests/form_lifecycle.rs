@@ -56,12 +56,17 @@ fn hide_marks_the_form_invisible_through_the_updates() {
         .run_project(&project(FORM))
         .expect("run project");
 
-    assert!(interpreter.hide_form("Form1"), "the loaded form addresses by name");
+    assert!(
+        interpreter.hide_form("Form1"),
+        "the loaded form addresses by name"
+    );
     let updates = interpreter.take_control_updates();
     assert!(
-        updates.iter().any(
-            |(control, property, value)| control == "me" && property == "visible" && value == "False"
-        ),
+        updates
+            .iter()
+            .any(|(control, property, value)| control == "me"
+                && property == "visible"
+                && value == "False"),
         "the host hides the form itself: {updates:?}"
     );
 
@@ -87,9 +92,11 @@ fn unload_runs_the_handler_then_retires_the_form() {
 
     let updates = interpreter.take_control_updates();
     assert!(
-        updates.iter().any(
-            |(control, property, value)| control == "me" && property == "visible" && value == "False"
-        ),
+        updates
+            .iter()
+            .any(|(control, property, value)| control == "me"
+                && property == "visible"
+                && value == "False"),
         "the unloaded form is hidden: {updates:?}"
     );
 
@@ -115,9 +122,11 @@ fn unload_without_handler_is_a_vb_noop_and_still_hides() {
     assert!(!interpreter.output_text().contains("unloading"));
     let updates = interpreter.take_control_updates();
     assert!(
-        updates.iter().any(
-            |(control, property, value)| control == "me" && property == "visible" && value == "False"
-        ),
+        updates
+            .iter()
+            .any(|(control, property, value)| control == "me"
+                && property == "visible"
+                && value == "False"),
         "the missing handler still hides the form: {updates:?}"
     );
 }
