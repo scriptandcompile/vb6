@@ -191,6 +191,26 @@ class FormWindow {
                 console.error('form-windows: control value sync failed:', e);
             }
         }
+        // Captioned CheckBox/OptionButton: <label id="…"> wraps the toggle
+        // input, whose state is what `chkX.Value` reads in event handlers.
+        const toggles = root.querySelectorAll(
+            'label[id] input[type="checkbox"], label[id] input[type="radio"]'
+        );
+        for (const toggle of toggles) {
+            const label = toggle.closest('label');
+            if (!label || !label.id) continue;
+            // CheckBox.Value is 0/1/2 (vbUnchecked/vbChecked/vbGrayed);
+            // OptionButton.Value is a Boolean.
+            let value = toggle.checked ? 'True' : 'False';
+            if (toggle.type === 'checkbox') {
+                value = toggle.indeterminate ? '2' : toggle.checked ? '1' : '0';
+            }
+            try {
+                window.set_control_value(this.stateHandle, label.id, 'Value', value);
+            } catch (e) {
+                console.error('form-windows: control value sync failed:', e);
+            }
+        }
     }
 
     pullControlUpdates() {
@@ -235,7 +255,17 @@ class FormWindow {
                 break;
             case 'text':
             case 'value':
-                if ('value' in el) {
+                // A CheckBox/OptionButton snapshot `Value` (0/1/2 numerics or
+                // booleans) lands on the label: reflect it onto the inner
+                // toggle input instead of overwriting the caption text.
+                if (el.tagName === 'LABEL') {
+                    const toggle = el.querySelector('input[type="checkbox"], input[type="radio"]');
+                    if (toggle) {
+                        const grayed = value === '2' || value === 'Grayed';
+                        toggle.indeterminate = grayed;
+                        toggle.checked = value === '1' || value === 'True';
+                    }
+                } else if ('value' in el) {
                     el.value = value;
                 } else {
                     el.textContent = value;
