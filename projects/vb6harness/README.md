@@ -163,6 +163,36 @@ host wraps the form in a `<div class="vb6-form">` the WASM host omits). Like
 the text goldens, a `visual_golden_matches_forms` test fails the build when
 committed visual goldens drift.
 
+### Tier 3: screenshots
+
+Tier 3 renders the same fragments again, serves each one to headless Chromium
+through Playwright (with `vb6_css::bare_css()` and the form's own client size
+as the viewport), captures a screenshot of each host renderer, and pixel-diffs
+them: each capture against its committed golden screenshot, plus Tauri against
+WASM. It is opt-in and slow, and it lives behind a cargo feature so the default
+`cargo test --workspace` gate never downloads the Playwright driver:
+
+```
+cargo run -p vb6harness --features screenshot -- visual run --screenshot
+cargo run -p vb6harness --features screenshot -- visual update --screenshot  # goldens
+```
+
+A Chromium build is resolved from `--chromium <path>`, then
+`$VB6_PLAYWRIGHT_CHROMIUM`, then the Playwright browser cache — the driver's
+pinned browser revision and the local cache drift apart, so pointing at one
+build is usually needed. Captures and the `tauri-vs-wasm.png` diff image land
+under `tests/visual/results/<form>/` (gitignored); the golden screenshots are
+`tests/visual/golden/<form>/{tauri,wasm}.png`. Tier 3 mismatches are advisory
+because font rendering varies between engines and hosts: `--strict` is what
+turns a >1%-of-piles difference into a failing build.
+
+In the capture page the form surface is drawn once, and the rendered
+`.vb6-form` wrapper is unwrapped into the shell: nesting it twice offsets every
+control by that wrapper's border, and the pixel comparison measures the wrapper
+rather than the form. What is *not* captured is the real WASM host: the WASM
+capture is `HeadlessRenderer` HTML rather than the compiled WASM module driving
+a browser DOM, which stays a stretch goal.
+
 ## Writing corpus tests
 
 Test modules are plain, VB6-native `.bas` files. Output goes to a file with

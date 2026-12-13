@@ -233,9 +233,9 @@ parsing, twip and color conversions are exercised by every visual test.
 #   │   │   ├── vb6.png               # Ground truth (Phase 4)
 #   │   │   ├── tauri.png             # Phase 3
 #   │   │   ├── wasm.png
-#   │   │   └── diff-tauri-vs-vb6.png  # Tier 3 pixel diff
+#   │   │   └── tauri-vs-wasm.png     # Tier 3 pixel diff (results/ on a run)
 #   │   └── ...
-#   └── results/                       # Latest actuals for diagnosis
+#   └── results/                       # Latest actuals for diagnosis (gitignored)
 ```
 
 Example `.frm` form (standard VB6 format, canonical `&H00BBGGRR&` colors):
@@ -273,9 +273,15 @@ End
 ### Screenshot Capture
 
 **Playwright setup:**
-- Launch headless Chromium via `@playwright/test` or the Playwright Rust crate (`playwright-core`)
+- Launch headless Chromium through the Rust client `playwright-rs`
+  (the crate once published as `playwright-core` is deprecated and unmaintained;
+  `playwright-rs` is the maintained successor and vendors its own Node driver).
 - Configure viewport: 96 DPI, form-specific dimensions (twip-to-pixel conversion at 96 DPI)
 - Use a consistent font stack matching the VB6 default (MS Sans Serif / Tahoma)
+
+The driver's bundled browser revision and the local browser cache can drift
+ apart, so the browser binary is resolved in this order: `--chromium <path>`,
+ then `$VB6_PLAYWRIGHT_CHROMIUM`, then the Playwright browser cache.
 
 **Per-platform capture:**
 - Tauri: Load rendered HTML + CSS into Playwright page → screenshot
@@ -290,11 +296,13 @@ End
 - Save as `.diff.html` — a side-by-side HTML view highlighting differences
 
 **Pixel diff (Tier 3):**
-- Use `diff-img` Rust crate or Playwright's built-in screenshot comparison
+- Computed with the `image` crate (the `diff-img` crate is not published on
+  crates.io); Playwright returns raw PNG bytes, and the pixel comparison is
+  written ourselves so it also produces the diff image.
 - Produce three outputs per comparison:
-  - `actual.png` — the captured screenshot
-  - `expected.png` — the golden screenshot
-  - `diff.png` — color-coded difference image (red = new, blue = missing, yellow = intensity change)
+  - `tauri.png` / `wasm.png` — the captured screenshots
+  - `tauri-vs-wasm.png` — difference image: changed pixels are painted red,
+    unchanged pixels keep the capture at a quarter intensity
 - Threshold: mark differences as pixels-only if < 1% of total pixels differ
 
 ## Reporting
@@ -385,25 +393,39 @@ projects/vb6harness/src/visual/
   css_diff.rs           # CSS property parsing and comparison
 ```
 
-### Phase 3 — Screenshot Capture (Tauri + WASM)
+### Phase 3 — Screenshot Capture (Tauri + WASM) — implemented
 
 **Scope:** Tier 3 comparison between Tauri and WASM using Playwright.
 
-**Deliverables:**
-- Playwright integration (headless Chromium)
-- Screenshot capture for Tauri-rendered HTML (served via Playwright page)
-- Screenshot capture for WASM-rendered DOM (WASM loaded in Playwright page)
-- Pixel diff image generation using `diff-img`
-- Golden screenshot storage and comparison
-- `--screenshot` flag to enable Tier 3 (opt-in, slower)
+**Delivered:**
+- Playwright integration (headless Chromium) behind the optional `screenshot`
+  cargo feature: the default `cargo test --workspace` gate never downloads the
+  Node driver nor needs a browser.
+- Screenshot capture of the Tauri-rendered HTML fragment and of the
+  WASM-rendered fragment (the host renderers' HTML, served into a page with
+  `vb6_css::bare_css()`), each at the form's own client size.
+- WASM *in-browser* capture (the compiled WASM module driving a real DOM) is a
+  stretch goal: the WASM fragment here is the `HeadlessRenderer` output, so the
+  cross-renderer pixel check compares two host-side renderings.
+- Pixel diff image generated with the `image` crate (`diff-img` is not on
+  crates.io); changed pixels are painted red over a dimmed capture.
+- Golden screenshot storage and comparison:
+  `tests/visual/golden/<stem>/{tauri,wasm}.png`.
+- `--screenshot` flag to enable Tier 3 (opt-in and slow); `--strict` is what
+  turns a Tier 3 mismatch into a failure.
 
 **Key files:**
 ```
 projects/vb6harness/
-  Cargo.toml            # Add playwright-core dependency
+  Cargo.toml            # optional `playwright-rs` + `tokio`, `screenshot` feature
 src/visual/
   screenshot.rs         # Playwright integration, capture + diff
 ```
+
+The capture page re-draws the form surface the Tauri renderer paints, taken
+from that renderer's own wrapper style, and the rendered wrapper is unwrapped
+so the surface is drawn once: otherwise both captures inherit a nested border
+and the pixel comparison measures the wrapper instead of the form.
 
 ### Phase 4 — VB6 IDE Screenshot (Nice-to-Have)
 
@@ -428,8 +450,9 @@ that must not creep into the goldens.
 # Run all visual tests with HTML comparison only (fast)
 cargo run -p vb6harness -- visual run
 
-# Run with screenshot comparison (slow, requires Playwright browsers)
-cargo run -p vb6harness -- visual run --screenshot
+# Run with screenshot comparison (slow; needs the `screenshot` cargo feature
+# and a Chromium build — see `visual --help` for the discovery order)
+cargo run -p vb6harness --features screenshot -- visual run --screenshot
 
 # Update golden files for a specific test
 cargo run -p vb6harness -- visual update basic_label

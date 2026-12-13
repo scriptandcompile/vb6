@@ -15,6 +15,16 @@ vb6parse.workspace = true
 anyhow.workspace = true
 clap = { workspace = true, features = ["env"] }
 walkdir.workspace = true
+# Tier 3 pixel diffing (always built: the diff itself is unit-testable).
+image.workspace = true
+# Tier 3 screenshot capture: opt-in because the Playwright Node driver is a
+# ~90 MB build-time download and the captures are slow. See `visual --help`.
+playwright-rs = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+
+[features]
+# Tier 3 (`visual run --screenshot`): headless Chromium via Playwright.
+screenshot = ["dep:playwright-rs", "dep:tokio"]
 
 [lints]
 workspace = true

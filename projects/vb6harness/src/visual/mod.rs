@@ -13,6 +13,7 @@ pub mod compare;
 pub mod css_diff;
 pub mod golden;
 pub mod headless;
+pub mod screenshot;
 
 use crate::visual::compare::Diff;
 use crate::visual::css_diff::CssChange;
@@ -50,6 +51,12 @@ impl VisualEngineId {
 pub struct VisualSnapshot {
     /// The rendered HTML fragment.
     pub html: String,
+    /// The form's client width in layout pixels (96 DPI).
+    #[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
+    pub width_px: f32,
+    /// The form's client height in layout pixels (96 DPI).
+    #[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
+    pub height_px: f32,
 }
 
 /// The captured result of a visual engine run.

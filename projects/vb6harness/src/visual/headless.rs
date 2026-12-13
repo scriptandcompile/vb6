@@ -42,8 +42,21 @@ impl VisualEngine for HeadlessEngine {
             VisualEngineId::Tauri => layout::render(handle, &TauriRenderer),
             VisualEngineId::Wasm => layout::render(handle, &HeadlessRenderer),
         };
+        // The form's client size, in layout pixels: Tier 3 sizes its capture
+        // viewport from this.
+        let (width_px, height_px) =
+            layout::get_form(handle, |form| (form.size.width, form.size.height))
+                .unwrap_or((0.0, 0.0));
         Ok(VisualRun {
-            forms: [(name, VisualSnapshot { html })].into(),
+            forms: [(
+                name,
+                VisualSnapshot {
+                    html,
+                    width_px,
+                    height_px,
+                },
+            )]
+            .into(),
         })
     }
 }

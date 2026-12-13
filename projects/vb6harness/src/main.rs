@@ -135,6 +135,17 @@ enum VisualCommand {
         #[arg(long)]
         strict: bool,
 
+        /// Capture screenshots and pixel-diff them (Tier 3). Opt-in: it needs
+        /// `--features screenshot` and is slow. Tier 3 mismatches are advisory
+        /// unless `--strict`.
+        #[arg(long)]
+        screenshot: bool,
+
+        /// Chromium binary for `--screenshot` (else `$VB6_PLAYWRIGHT_CHROMIUM`,
+        /// else the Playwright browser cache).
+        #[arg(long)]
+        chromium: Option<PathBuf>,
+
         /// Print every test result, not just failures.
         #[arg(long)]
         verbose: bool,
@@ -156,6 +167,16 @@ enum VisualCommand {
         /// Visual golden file directory (absolute, or relative to the workspace root).
         #[arg(long)]
         golden_dir: Option<PathBuf>,
+
+        /// Also regenerate the golden screenshots (needs `--features
+        /// screenshot`; Tier 3 goldens stay out of the default gate).
+        #[arg(long)]
+        screenshot: bool,
+
+        /// Chromium binary for `--screenshot` (else `$VB6_PLAYWRIGHT_CHROMIUM`,
+        /// else the Playwright browser cache).
+        #[arg(long)]
+        chromium: Option<PathBuf>,
     },
 
     /// List the available visual tests.
@@ -273,6 +294,8 @@ fn main() -> Result<()> {
                 golden_dir,
                 test,
                 strict,
+                screenshot,
+                chromium,
                 verbose,
             } => {
                 let workspace = workspace_root();
@@ -306,9 +329,60 @@ fn main() -> Result<()> {
                     failures.len(),
                     started.elapsed()
                 );
-                if !failures.is_empty() {
+                let mut exit_code = if failures.is_empty() {
+                    0
+                } else {
                     eprintln!("{}", visual::render_failures(&failures));
-                    std::process::exit(1);
+                    1
+                };
+
+                // Tier 3 is opt-in and permissive by design: pixel noise is
+                // reported, and only `--strict` promotes it to a failure.
+                if screenshot {
+                    let started = Instant::now();
+                    let tier3 = visual::screenshot::run_tier3(
+                        &tests,
+                        &golden_dir,
+                        &results_dir,
+                        chromium.as_deref(),
+                    )?;
+                    let offenders: Vec<_> = tier3
+                        .iter()
+                        .filter(|outcome| !outcome.within_tolerance())
+                        .collect();
+                    for outcome in &tier3 {
+                        println!("{}", visual::screenshot::render_tier3(outcome));
+                    }
+                    println!(
+                        "Tier 3 screenshots: {} test(s), {} above {:.0}% of pixels ({:?})",
+                        tier3.len(),
+                        offenders.len(),
+                        visual::screenshot::PIXEL_MISMATCH_TOLERANCE * 100.0,
+                        started.elapsed()
+                    );
+                    if !offenders.is_empty() {
+                        let names: Vec<_> = offenders
+                            .iter()
+                            .map(|outcome| outcome.name.as_str())
+                            .collect();
+                        if strict {
+                            eprintln!(
+                                "Tier 3 pixel mismatch(es): {}; diff images under {}",
+                                names.join(", "),
+                                results_dir.display()
+                            );
+                            exit_code = 1;
+                        } else {
+                            eprintln!(
+                                "Tier 3 pixel mismatch(es), advisory without --strict: {}",
+                                names.join(", ")
+                            );
+                        }
+                    }
+                }
+
+                if exit_code != 0 {
+                    std::process::exit(exit_code);
                 }
             }
             VisualCommand::Update {
@@ -316,6 +390,8 @@ fn main() -> Result<()> {
                 all,
                 forms_dir,
                 golden_dir,
+                screenshot,
+                chromium,
             } => {
                 let workspace = workspace_root();
                 let forms_dir = resolve(forms_dir.as_deref(), &workspace, DEFAULT_VISUAL_FORMS_DIR);
@@ -339,6 +415,9 @@ fn main() -> Result<()> {
                 }
                 for test in &selected {
                     visual::update_visual(test, &golden_dir)?;
+                }
+                if screenshot {
+                    visual::screenshot::update_tier3(&selected, &golden_dir, chromium.as_deref())?;
                 }
                 println!(
                     "Updated {} visual golden file set(s) in {}",
