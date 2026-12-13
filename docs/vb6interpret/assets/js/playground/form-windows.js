@@ -41,8 +41,7 @@ class FormWindowManager {
 
         const bindings = await window.get_form_procedures(handle);
 
-        const win = new FormWindow(container, bindings, stateHandle, containerId);
-        win.formHandle = handle;
+        const win = new FormWindow(container, bindings, stateHandle, containerId, handle);
         this.windows.set(handle, win);
 
         return { handle, bindings, containerId };
@@ -63,20 +62,29 @@ class FormWindowManager {
 }
 
 class FormWindow {
-    constructor(contentEl, bindings = [], stateHandle = null, containerId = 'vb6-container') {
+    constructor(contentEl, bindings = [], stateHandle = null, containerId = 'vb6-container', formHandle = null) {
         this.bindings = bindings;
         this.stateHandle = stateHandle;
         this.containerId = containerId;
-        this.formHandle = null;
+        this.formHandle = formHandle;
 
         this._attachBindings(contentEl);
     }
 
     _attachBindings(contentEl) {
+        // show_form_with_chrome moves the rendered form DOM into the chrome
+        // wrapper (id `vb6-chrome-{formHandle}`) on document.body, leaving the
+        // playground container empty. Query the wrapper so the control ids are
+        // found; fall back to the container when there is no chrome wrapper.
+        const root =
+            (this.formHandle !== null &&
+                document.getElementById(`vb6-chrome-${this.formHandle}`)) ||
+            contentEl;
+
         for (const binding of this.bindings) {
             const control = binding.get('control');
             const event = binding.get('event');
-            const el = contentEl.querySelector('[id="' + control + '"]');
+            const el = root.querySelector('[id="' + control + '"]');
             if (!el) continue;
 
             const handler = () => {
