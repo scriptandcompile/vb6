@@ -116,6 +116,18 @@ class FormWindow {
             const el = root.querySelector('[id="' + control + '"]');
             if (!el) continue;
 
+            // A captioned CheckBox/OptionButton renders as
+            // <label id="…"><input type="checkbox">…</label>. A click on the
+            // caption produces both the bubbling click and a click the browser
+            // forwards to the inner input: a listener on the label fires twice
+            // per user click. Bind the input instead — every click path lands
+            // on it exactly once.
+            const toggle =
+                el.tagName === 'LABEL'
+                    ? el.querySelector('input[type="checkbox"], input[type="radio"]')
+                    : null;
+            const target = toggle || el;
+
             const handler = () => {
                 if (el.disabled) return;
                 if (this.stateHandle === null) return;
@@ -158,7 +170,7 @@ class FormWindow {
             };
 
             const eventName = this._toDomEvent(binding.event);
-            el.addEventListener(eventName, handler);
+            target.addEventListener(eventName, handler);
         }
     }
 
