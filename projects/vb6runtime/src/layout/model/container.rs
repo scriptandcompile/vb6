@@ -955,6 +955,54 @@ impl LayoutLeaf {
         }
     }
 
+    /// Sets the visibility flag of the leaf, whatever its kind.
+    pub fn set_visible(&mut self, visible: bool) {
+        match self {
+            Self::Label(l) => l.visible = visible,
+            Self::TextBox(l) => l.visible = visible,
+            Self::CommandButton(l) => l.visible = visible,
+            Self::CheckBox(l) => l.visible = visible,
+            Self::OptionButton(l) => l.visible = visible,
+            Self::ComboBox(l) => l.visible = visible,
+            Self::ListBox(l) => l.visible = visible,
+            Self::HScrollBar(l) => l.visible = visible,
+            Self::VScrollBar(l) => l.visible = visible,
+            Self::Image(l) => l.visible = visible,
+            Self::Line(l) => l.visible = visible,
+            Self::Shape(l) => l.visible = visible,
+            Self::Timer(l) => l.visible = visible,
+            Self::Data(l) => l.visible = visible,
+            Self::DriveListBox(l) => l.visible = visible,
+            Self::DirListBox(l) => l.visible = visible,
+            Self::FileListBox(l) => l.visible = visible,
+            Self::Custom(l) => l.visible = visible,
+        }
+    }
+
+    /// Sets the enabled flag of the leaf, whatever its kind.
+    pub fn set_enabled(&mut self, enabled: bool) {
+        match self {
+            Self::Label(l) => l.enabled = enabled,
+            Self::TextBox(l) => l.enabled = enabled,
+            Self::CommandButton(l) => l.enabled = enabled,
+            Self::CheckBox(l) => l.enabled = enabled,
+            Self::OptionButton(l) => l.enabled = enabled,
+            Self::ComboBox(l) => l.enabled = enabled,
+            Self::ListBox(l) => l.enabled = enabled,
+            Self::HScrollBar(l) => l.enabled = enabled,
+            Self::VScrollBar(l) => l.enabled = enabled,
+            Self::Image(l) => l.enabled = enabled,
+            Self::Line(l) => l.enabled = enabled,
+            Self::Shape(l) => l.enabled = enabled,
+            Self::Timer(l) => l.enabled = enabled,
+            Self::Data(l) => l.enabled = enabled,
+            Self::DriveListBox(l) => l.enabled = enabled,
+            Self::DirListBox(l) => l.enabled = enabled,
+            Self::FileListBox(l) => l.enabled = enabled,
+            Self::Custom(l) => l.enabled = enabled,
+        }
+    }
+
     /// Returns the position of this leaf.
     #[must_use]
     pub fn position(&self) -> LayoutPosition {
