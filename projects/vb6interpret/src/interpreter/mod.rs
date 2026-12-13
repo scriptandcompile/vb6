@@ -568,8 +568,7 @@ impl Interpreter {
             vb6parse::language::FormRoot::MDIForm(form) => &form.controls,
         };
         for control in controls {
-            let state = controls::control_state(control);
-            self.controls.insert(control.name().to_lowercase(), state);
+            self.register_control_snapshots(control);
         }
         // A fresh set of snapshots: don't carry dirty entries across runs.
         self.dirty_controls.clear();
@@ -579,6 +578,19 @@ impl Interpreter {
         if let vb6parse::language::FormRoot::Form(form) = root {
             let state = controls::form_state(form);
             self.controls.insert("me".to_string(), state);
+        }
+    }
+
+    /// Seed one control's snapshot, plus those of any controls nested
+    /// inside it: a `Frame`/`PictureBox` holds its children, and code
+    /// addresses them by bare name like any other control.
+    fn register_control_snapshots(&mut self, control: &vb6parse::language::Control) {
+        let state = controls::control_state(control);
+        self.controls.insert(control.name().to_lowercase(), state);
+        if let Some(children) = control.children() {
+            for child in children {
+                self.register_control_snapshots(child);
+            }
         }
     }
 

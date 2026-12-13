@@ -115,6 +115,34 @@ End Sub\n";
 }
 
 #[test]
+fn nested_frame_controls_are_seeded() {
+    // A control inside `Begin VB.Frame` is addressed by its bare name in
+    // code: seeding must recurse into container controls. Missing from the
+    // snapshot, its member access fell through to bare-identifier eval as
+    // "Unsupported expression node: Identifier" (error 5).
+    let source = "VERSION 5.00\n\
+Begin VB.Form Form1\n\
+   Caption         =   \"Frame Nesting\"\n\
+   Begin VB.Frame Frame1\n\
+      Caption         =   \"Options\"\n\
+      Begin VB.CheckBox chkOption1\n\
+         Caption         =   \"Enable Option 1\"\n\
+      End\n\
+   End\n\
+End\n\
+Attribute VB_Name = \"Form1\"\n\
+Private Sub Main()\n\
+    chkOption1.Caption = \"Renamed\"\n\
+    Debug.Print \"caption=\" & chkOption1.Caption\n\
+End Sub\n";
+    let mut interpreter = Interpreter::new();
+    interpreter
+        .run_project(&project(source))
+        .expect("run project");
+    assert_eq!(interpreter.output(), ["caption=Renamed".to_string()]);
+}
+
+#[test]
 fn control_member_let_and_read_roundtrip() {
     let mut interpreter = Interpreter::new();
     interpreter
