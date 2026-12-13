@@ -483,7 +483,7 @@ export interface InitOutput {
     readonly update_form_with_container: (a: number, b: number, c: number, d: number) => void;
     readonly wasmproject_new: () => number;
     readonly __wasm_bindgen_func_elem_389: (a: number, b: number, c: number) => void;
-    readonly __wasm_bindgen_func_elem_825: (a: number, b: number, c: number) => void;
+    readonly __wasm_bindgen_func_elem_826: (a: number, b: number, c: number) => void;
     readonly __wasm_bindgen_func_elem_391: (a: number, b: number) => void;
     readonly __wbindgen_export: (a: number, b: number) => number;
     readonly __wbindgen_export2: (a: number, b: number, c: number, d: number) => number;
