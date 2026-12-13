@@ -9,7 +9,9 @@
 //!
 //! The committed test files are never modified.
 //!
-//! Requires Windows (`VB6.exe /make`) or a Wine prefix running VB6.
+//! Requires a Windows host (e.g. a VM with the VB6 IDE installed, gated at
+//! compile time with `cfg(windows)`) or, elsewhere, a Wine prefix running
+//! VB6.
 
 use super::{Engine, EngineId, EngineOutput, EngineRun, run_with_timeout};
 use anyhow::{Context, Result, anyhow};
@@ -82,16 +84,9 @@ impl Engine for Vb6Engine {
         fs::write(dir.join("startup.bas"), STARTUP_MODULE)?;
         fs::write(dir.join("test.vbp"), project_file())?;
 
-        // Compile the temporary project.
-        let mut make = if cfg!(windows) {
-            let mut command = Command::new(vb6_path);
-            command.arg("/make").arg(dir.join("test.vbp"));
-            command
-        } else {
-            let mut command = Command::new("wine");
-            command.arg(vb6_path).arg("/make").arg(dir.join("test.vbp"));
-            command
-        };
+        // Compile the temporary project. Native VB6 on Windows (e.g. a VM
+        // with the IDE installed), Wine elsewhere.
+        let mut make = compile_command(vb6_path, &dir.join("test.vbp"));
         let status = run_with_timeout(&mut make, timeout)?;
         if status != Some(0) {
             return Ok(EngineRun::Skipped(format!(
@@ -104,15 +99,7 @@ impl Engine for Vb6Engine {
         // hosts the PE binary must be executed through a Wine prefix.
         let exe = dir.join("test.exe");
         let run_duration = timeout.max(Duration::from_secs(30));
-        let mut run = if cfg!(windows) {
-            let mut command = Command::new(&exe);
-            command.current_dir(&dir);
-            command
-        } else {
-            let mut command = Command::new("wine");
-            command.arg(&exe).current_dir(&dir);
-            command
-        };
+        let mut run = run_command(&exe, &dir);
         let exit = run_with_timeout(&mut run, run_duration)?;
         if exit != Some(0) {
             return Err(anyhow!(
@@ -147,6 +134,40 @@ fn rewrite_line(line: &str) -> String {
     }
 
     line.to_string()
+}
+
+/// Compile the temporary project.
+///
+/// Windows hosts (e.g. a VM with the VB6 IDE installed) invoke `VB6.exe`
+/// natively; everywhere else the same path runs under Wine.
+#[cfg(windows)]
+fn compile_command(vb6_path: &Path, project: &Path) -> Command {
+    let mut command = Command::new(vb6_path);
+    command.arg("/make").arg(project);
+    command
+}
+
+#[cfg(not(windows))]
+fn compile_command(vb6_path: &Path, project: &Path) -> Command {
+    let mut command = Command::new("wine");
+    command.arg(vb6_path).arg("/make").arg(project);
+    command
+}
+
+/// Run the produced `test.exe`. On non-Windows hosts the PE binary is
+/// executed through the Wine prefix.
+#[cfg(windows)]
+fn run_command(exe: &Path, dir: &Path) -> Command {
+    let mut command = Command::new(exe);
+    command.current_dir(dir);
+    command
+}
+
+#[cfg(not(windows))]
+fn run_command(exe: &Path, dir: &Path) -> Command {
+    let mut command = Command::new("wine");
+    command.arg(exe).current_dir(dir);
+    command
 }
 
 /// Minimal `.vbp` for a standard EXE with a `Sub Main` startup.
