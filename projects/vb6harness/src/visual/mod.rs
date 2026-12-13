@@ -51,7 +51,8 @@ impl VisualEngineId {
 pub struct VisualSnapshot {
     /// The rendered HTML fragment.
     pub html: String,
-    /// The form's client width in layout pixels (96 DPI).
+    /// The form's client width in layout pixels (96 DPI). Read by the opt-in
+    /// Tier 3 capture, which sizes its viewport from it.
     #[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
     pub width_px: f32,
     /// The form's client height in layout pixels (96 DPI).

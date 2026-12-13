@@ -207,6 +207,11 @@ irregularities that must not creep into the goldens.
 compare against them from any host. The HTML-level comparison between Tauri
 and WASM stays the host-independent signal.
 
+The comparison half of that split is implemented (see Phase 4): `ide.png` is
+compared against the host captures by `visual run`, and imported by
+`visual update --ide-from`. The capture half is *not* code in this repo: the
+`cfg(windows)` GDI path below is the design, not a shipped module.
+
 ## Test Design
 
 ### Form-Level Tests
@@ -333,7 +338,8 @@ After running all visual tests:
 - Pass/fail counts per tier and per platform pair
 - Per-test breakdown of Tier 3 difference percentages
 - Link to diff images for each failure
-- JUnit XML output for CI integration (existing vb6harness feature)
+- JUnit XML output for CI integration (planned; `visual run` exits non-zero for
+  CI today, and the corpus gate has no XML reporter)
 
 ### CI Integration
 
@@ -427,22 +433,43 @@ from that renderer's own wrapper style, and the rendered wrapper is unwrapped
 so the surface is drawn once: otherwise both captures inherit a nested border
 and the pixel comparison measures the wrapper instead of the form.
 
-### Phase 4 — VB6 IDE Screenshot (Nice-to-Have)
+### Phase 4 — VB6 IDE Screenshot (partly implemented)
 
-**Scope:** Screenshot capture for VB6.exe on the Windows VM (`cfg(windows)`).
+**Scope:** Ground truth from VB6.exe on the Windows VM. The capture stays on the
+VM; the comparison is host-independent and implemented.
 
-**Deliverables:**
-- Native Windows VB6 capture (`cfg(windows)`-gated): VB6 IDE on the VM with
-  Win32 GDI window screenshots
-- VB6 form creation via COM automation OR pre-recorded golden screenshots
-  (captured once on the VM, compared from any host)
-- VB6 screenshot comparison against the native goldens
+**Delivered:**
+- `golden/<test>/ide.png` comparison: `visual run` pixel-diffs the committed IDE
+  screenshot against the `tauri.png` / `wasm.png` goldens and writes
+  `results/<test>/ide-vs-{tauri,wasm}.png`. No VM, no browser, no cargo feature.
+- `visual update --ide-from <dir>` imports a directory of VM screenshots as the
+  `ide.png` goldens, re-encoding each PNG so capture-tool metadata (timestamp,
+  path, machine name) never enters the repo.
+- The budget is deliberately loose (`IDE_MISMATCH_TOLERANCE`, 20% of pixels):
+  GDI rasterizes fonts differently from Chromium. A ground-truth mismatch is
+  advisory without `--strict`.
+
+**Not delivered:** the capture itself. The plan's `cfg(windows)` GDI capture code
+is not written: it only ever runs on the VM, and the harness that would drive it
+(VB6 IDE opened on a given form) is a VM-side project, not a repo-side one.
+Capture by hand for now:
+
+1. On the VM, open the form in the VB6 IDE at 96 DPI with nothing scaling the
+   display, and screenshot the form's *client area* (the size must match the
+   host capture, or the diff reports a size mismatch).
+2. Save it as `<dir>/<test>.png` named after the corpus test, and copy the
+   directory to the machine running the harness. Keep that directory out of git:
+   `tests/visual/vm-capture/` is already gitignored, and no VM path, host name,
+   or SSH detail belongs in the repo — only the imported `ide.png` goldens do.
+3. `cargo run -p vb6harness -- visual update --ide-from tests/visual/vm-capture`
 
 **Known limitations:** The native VM screenshots are the reference. There is
 no emulated fallback: emulated runtimes have known rendering irregularities
 that must not creep into the goldens.
 
-**Decision:** Defer to Phase 4 only if there is demand. The HTML-level comparison between Tauri and WASM is the critical signal. VB6 IDE serves as the spec reference — if Tauri and WASM match each other, they match the spec.
+**Decision:** Defer the VM capture until there is demand. The HTML-level and
+Tier 3 comparison between Tauri and WASM is the critical signal; the IDE
+comparison is the one that says whether either renderer matches the spec.
 
 ## Running the Tests
 
@@ -460,14 +487,14 @@ cargo run -p vb6harness -- visual update basic_label
 # Update all golden files
 cargo run -p vb6harness -- visual update --all
 
-# Run with verbose diff output
-cargo run -p vb6harness -- visual run --diff
+# Run every tier, failing on any Tier 3 or IDE ground-truth mismatch
+cargo run -p vb6harness -- visual run --strict --verbose
 
 # List available visual tests
 cargo run -p vb6harness -- visual list
 
-# JUnit XML output for CI
-cargo run -p vb6harness -- visual run --junit results.xml
+# Import the IDE screenshots captured on the Windows VM
+cargo run -p vb6harness -- visual update --ide-from tests/visual/vm-capture
 ```
 
 ## Diagnostic Output for IDE vs Runtime Differences
@@ -488,21 +515,22 @@ Each visual test run produces:
 
 ```
 tests/visual/
+  golden/
+    <test>/
+      ide.png                 # VB6 IDE screenshot, imported from the VM capture
+      tauri.png / wasm.png    # Tier 3 screenshot goldens
   results/
     <test>/
       tauri.html              # Rendered HTML (Tier 1)
       wasm.html               # Rendered HTML (Tier 1)
       tauri.png               # Screenshot (Tier 3)
       wasm.png                # Screenshot (Tier 3)
-      tauri-vs-wasm.html      # HTML diff (Tier 1/2)
       tauri-vs-wasm.png       # Pixel diff (Tier 3)
-      ide.png                 # VB6 IDE screenshot (cfg(windows): VM capture)
-      ide-vs-tauri.png        # Pixel diff (Tier 3, cfg(windows))
-      ide-vs-wasm.png         # Pixel diff (Tier 3, cfg(windows))
-      report.txt              # Human-readable diff report
+      ide-vs-tauri.png        # IDE ground-truth pixel diff
+      ide-vs-wasm.png
 ```
 
-The `ide.*` captures and both `ide-vs-*` pixel diffs compile and run only
-under `cfg(windows)` — the harness must execute on the Windows VM with the
-VB6 IDE installed to drive it (see Visual Engine: VB6 IDE). They are
-optional additions to the always-present Tauri/WASM output above.
+The `ide.png` golden is the only VM artifact; both `ide-vs-*` pixel diffs are
+produced on any host by `visual run`, which compares the committed goldens.
+The capture step is the VM-only half (see Visual Engine: VB6 IDE), so an absent
+`ide.png` simply means the form has no ground truth yet.

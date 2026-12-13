@@ -14,12 +14,13 @@
 //! Chromium build: pass `--chromium <path>`, set `VB6_PLAYWRIGHT_CHROMIUM`, or
 //! let the Playwright browser cache be discovered automatically.
 //!
-//! The VB6 IDE ground truth (Phase 4) is deliberately absent: it needs the
-//! Windows VM, so its `ide.png` / `ide-vs-*.png` artifacts land here once that
-//! capture path exists.
+//! The VB6 IDE ground truth (Phase 4) is compared here but not captured here:
+//! the `ide.png` golden is a Windows VM artifact, and the comparison against
+//! it needs neither a VM nor a browser.
 
 use crate::visual::{FormTest, VisualEngineId};
-use anyhow::{Result, anyhow};
+use anyhow::{Context, Result, anyhow};
+use std::io::Cursor;
 use std::path::Path;
 
 /// Pixel differences at or below this share of the capture pass; above it the
@@ -72,13 +73,24 @@ impl PixelStatus {
     /// Whether this comparison passes (identical, inside the tolerance, or a
     /// golden the test is asking for rather than a mismatch).
     pub fn matches(&self) -> bool {
+        self.matches_within(PIXEL_MISMATCH_TOLERANCE)
+    }
+
+    /// Whether this comparison passes against `tolerance` (share of pixels).
+    pub fn matches_within(&self, tolerance: f64) -> bool {
         match self {
             PixelStatus::Identical | PixelStatus::MissingGolden => true,
             PixelStatus::Differs {
                 mismatched, total, ..
-            } => *total == 0 || difference_ratio(*mismatched, *total) <= PIXEL_MISMATCH_TOLERANCE,
+            } => *total == 0 || difference_ratio(*mismatched, *total) <= tolerance,
             PixelStatus::SizeMismatch { .. } => false,
         }
+    }
+
+    /// Whether this IDE ground-truth comparison passes: the budget is looser
+    /// than Tier 3's because GDI and Chromium rasterize fonts differently.
+    pub fn matches_ide(&self) -> bool {
+        self.matches_within(IDE_MISMATCH_TOLERANCE)
     }
 
     /// Share of pixels that differ.
@@ -256,7 +268,6 @@ fn page_html(fragment: &str, surface: &str) -> String {
 /// The diff image keeps unchanged pixels from `actual` at a quarter intensity
 /// so the form still reads, and paints differing pixels red — the conventional
 /// "what changed" overlay.
-#[cfg(any(feature = "screenshot", test))]
 fn diff_captures(expected: &[u8], actual: &[u8]) -> Result<PixelStatus> {
     use anyhow::Context as _;
     let expected = image::load_from_memory(expected).context("failed to decode the golden png")?;
@@ -579,9 +590,146 @@ pub fn update_tier3(
     ))
 }
 
+/// Ground-truth comparison with the VB6 IDE, the plan's Phase 4 signal.
+///
+/// The IDE screenshot is captured **once** on the Windows VM and committed as
+/// `golden/<stem>/ide.png`; the comparison itself needs no VM (and no browser):
+/// it pixel-diffs the committed host-renderer goldens against it, which is how
+/// the ground truth reaches any host running the harness.
+///
+/// `ide.png` must be cropped to the form's *client area* — same size as the
+/// host captures — or the comparison reports a size mismatch rather than
+/// comparing the wrong regions.
+pub struct IdeGroundTruth {
+    pub stem: String,
+    pub tauri: PixelStatus,
+    pub wasm: PixelStatus,
+}
+
+/// GDI rasterizes fonts differently from Chromium, and the IDE's own control
+/// metrics differ in places, so this budget is deliberately loose: the diff
+/// image is the useful artifact, and the ratio only says "worth a look".
+pub const IDE_MISMATCH_TOLERANCE: f64 = 0.2;
+
+/// Compare the golden IDE screenshot against the host renderers' goldens.
+///
+/// Returns `None` when the test has no `ide.png` golden yet — capture is the
+/// VM step, so an absent golden just means no ground truth for this form.
+pub fn compare_ide_golden(
+    stem: &str,
+    golden_dir: &Path,
+    results_dir: &Path,
+) -> Result<Option<IdeGroundTruth>> {
+    use crate::visual::golden;
+    // Without `ide.png` there is no ground truth for this form, which is not a
+    // mismatch. A missing host capture golden, on the other hand, is worth
+    // reporting against the ground truth that does exist.
+    let Some(ide) = golden::load_png(golden_dir, stem, "ide")? else {
+        return Ok(None);
+    };
+    let host = |engine: &str| -> Result<PixelStatus> {
+        Ok(match golden::load_png(golden_dir, stem, engine)? {
+            Some(capture) => diff_captures(&ide, &capture)?,
+            None => PixelStatus::MissingGolden,
+        })
+    };
+    let tauri_status = host("tauri")?;
+    let wasm_status = host("wasm")?;
+    for (name, status) in [
+        ("ide-vs-tauri", &tauri_status),
+        ("ide-vs-wasm", &wasm_status),
+    ] {
+        if let PixelStatus::Differs { diff_png, .. } = status {
+            golden::save_result(results_dir, stem, &format!("{name}.png"), diff_png)?;
+        }
+    }
+    Ok(Some(IdeGroundTruth {
+        stem: stem.to_string(),
+        tauri: tauri_status,
+        wasm: wasm_status,
+    }))
+}
+
+/// The visual tests with no `ide.png` golden: capture on the VM, then import
+/// with [`import_ide_goldens`].
+pub fn missing_ide_goldens(tests: &[FormTest], golden_dir: &Path) -> Vec<String> {
+    use crate::visual::golden;
+    tests
+        .iter()
+        .filter(|test| !golden::png_path(golden_dir, &test.stem, "ide").exists())
+        .map(|test| test.stem.clone())
+        .collect()
+}
+
+/// Import a directory of screenshots captured on the VM into the golden IDE
+/// files: every `<stem>.png` under `captured` becomes `golden/<stem>/ide.png`.
+///
+/// The PNG is re-encoded rather than copied: a capture tool can leave tEXt
+/// chunks behind (capture timestamps, the path it came from, the machine's
+/// name), and those must not be committed. Re-encoding keeps the goldens to
+/// pixels only.
+///
+/// Returns the stems imported.
+pub fn import_ide_goldens(captured: &Path, golden_dir: &Path) -> Result<Vec<String>> {
+    use crate::visual::golden;
+    let mut imported = Vec::new();
+    if !captured.is_dir() {
+        return Err(anyhow!(
+            "no screenshot directory at {}; capture the IDE windows on the VM first",
+            captured.display()
+        ));
+    }
+    for entry in std::fs::read_dir(captured)? {
+        let path = entry?.path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("png") {
+            continue;
+        }
+        let Some(stem) = path
+            .file_stem()
+            .map(|stem| stem.to_string_lossy().into_owned())
+        else {
+            continue;
+        };
+        let bytes = strip_png_metadata(&std::fs::read(&path)?)?;
+        golden::save_png(golden_dir, &stem, "ide", &bytes)?;
+        imported.push(stem);
+    }
+    imported.sort();
+    Ok(imported)
+}
+
+/// Re-encode a PNG, dropping every chunk but the pixels.
+fn strip_png_metadata(png: &[u8]) -> Result<Vec<u8>> {
+    let image = image::load_from_memory(png).context("Failed to read an imported PNG")?;
+    let mut encoded = Vec::new();
+    image
+        .write_to(&mut Cursor::new(&mut encoded), image::ImageFormat::Png)
+        .context("Failed to re-encode an imported PNG")?;
+    Ok(encoded)
+}
+
+/// Human-readable IDE ground-truth block (the VM capture is external, so this
+/// is the harness-side half of Phase 4).
+pub fn render_ide(outcome: &IdeGroundTruth) -> String {
+    let mut out = format!("IDE ground truth: {}\n", outcome.stem);
+    for (label, status) in [("tauri", &outcome.tauri), ("wasm", &outcome.wasm)] {
+        out.push_str(&format!(
+            "  ide vs {label}: {} [{}]\n",
+            if status.matches_ide() {
+                "ok"
+            } else {
+                "MISMATCH"
+            },
+            status.label()
+        ));
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::visual::golden;
 
     /// Encode an RGBA image as PNG bytes.
     fn encode(image: &image::RgbaImage) -> Vec<u8> {
@@ -660,6 +808,161 @@ mod tests {
         };
         assert!(!large.matches());
         assert!(PixelStatus::MissingGolden.matches());
+    }
+
+    #[test]
+    fn the_ide_budget_is_looser_than_tier_3s() {
+        // 15% of pixels differ: too much for Tier 3, inside ground-truth budget.
+        let status = PixelStatus::Differs {
+            mismatched: 150,
+            total: 1000,
+            diff_png: Vec::new(),
+        };
+        assert!(!status.matches());
+        assert!(status.matches_ide());
+    }
+
+    /// The ground-truth comparison needs no VM and no browser: it compares
+    /// committed goldens, and the VM produces those once per form.
+    #[test]
+    fn ide_goldens_compare_against_the_host_captures() {
+        let dir = tempfile::tempdir().unwrap();
+        let golden = dir.path().join("golden");
+        let results = dir.path().join("results");
+
+        // Three forms: one identical triple, one within the ground-truth
+        // budget, one with no IDE capture at all.
+        let png = |color| encode(&image::RgbaImage::from_pixel(4, 4, color));
+        for stem in ["same", "shifted"] {
+            golden::save_png(&golden, stem, "tauri", &png(image::Rgba([0, 0, 0, 255]))).unwrap();
+            golden::save_png(&golden, stem, "wasm", &png(image::Rgba([0, 0, 0, 255]))).unwrap();
+        }
+        golden::save_png(&golden, "same", "ide", &png(image::Rgba([0, 0, 0, 255]))).unwrap();
+        // 6 of 16 pixels differ (37%): outside the 20% ground-truth budget.
+        let mut shifted = image::RgbaImage::from_pixel(4, 4, image::Rgba([0, 0, 0, 255]));
+        for x in 0..2 {
+            for y in 0..3 {
+                shifted.put_pixel(x, y, image::Rgba([255, 255, 255, 255]));
+            }
+        }
+        golden::save_png(&golden, "shifted", "ide", &encode(&shifted)).unwrap();
+
+        let tests = [
+            FormTest {
+                stem: "same".to_string(),
+                path: std::path::PathBuf::new(),
+            },
+            FormTest {
+                stem: "shifted".to_string(),
+                path: std::path::PathBuf::new(),
+            },
+            FormTest {
+                stem: "absent".to_string(),
+                path: std::path::PathBuf::new(),
+            },
+        ];
+        assert_eq!(missing_ide_goldens(&tests, &golden), ["absent".to_string()]);
+
+        let same = compare_ide_golden("same", &golden, &results)
+            .unwrap()
+            .unwrap();
+        assert!(same.tauri.matches_ide() && same.wasm.matches_ide());
+
+        let shifted = compare_ide_golden("shifted", &golden, &results)
+            .unwrap()
+            .unwrap();
+        assert!(!shifted.tauri.matches_ide());
+        assert!(!shifted.wasm.matches_ide());
+        // The diff image lands where diagnosis expects it.
+        assert!(results.join("shifted/ide-vs-tauri.png").is_file());
+        assert!(results.join("shifted/ide-vs-wasm.png").is_file());
+
+        // An IDE capture imported without the Tier 3 goldens is reported
+        // rather than silently skipped, and it is not a mismatch.
+        golden::save_png(
+            &golden,
+            "host_missing",
+            "ide",
+            &png(image::Rgba([0, 0, 0, 255])),
+        )
+        .unwrap();
+        let uncomparable = compare_ide_golden("host_missing", &golden, &results)
+            .unwrap()
+            .unwrap();
+        assert!(uncomparable.tauri.matches_ide());
+        assert_eq!(uncomparable.tauri.label(), "no golden screenshot");
+    }
+
+    #[test]
+    fn ide_screenshots_import_from_the_vm_capture_directory() {
+        let dir = tempfile::tempdir().unwrap();
+        let captured = dir.path().join("vm");
+        let golden = dir.path().join("golden");
+        std::fs::create_dir_all(&captured).unwrap();
+        std::fs::write(
+            captured.join("basic_label.png"),
+            encode(&image::RgbaImage::from_pixel(
+                2,
+                2,
+                image::Rgba([9, 9, 9, 255]),
+            )),
+        )
+        .unwrap();
+        std::fs::write(captured.join("notes.txt"), "not a screenshot").unwrap();
+        // A capture tool left a tEXt chunk behind: the import must not carry
+        // it into the committed goldens.
+        std::fs::write(
+            captured.join("with_comment.png"),
+            with_text_chunk(&encode(&image::RgbaImage::from_pixel(
+                2,
+                2,
+                image::Rgba([1, 2, 3, 255]),
+            ))),
+        )
+        .unwrap();
+
+        let imported = import_ide_goldens(&captured, &golden).unwrap();
+        assert_eq!(imported, ["basic_label", "with_comment"]);
+        assert!(golden.join("basic_label/ide.png").is_file());
+        let stripped = std::fs::read(golden.join("with_comment/ide.png")).unwrap();
+        let needle = b"hidden-machine";
+        assert!(
+            !stripped
+                .windows(needle.len())
+                .any(|window| window == needle)
+        );
+
+        // A missing VM export is an instruction, not a crash.
+        let error = import_ide_goldens(&dir.path().join("nowhere"), &golden).unwrap_err();
+        assert!(error.to_string().contains("capture the IDE windows"));
+    }
+
+    /// Insert a `tEXt` chunk ahead of a PNG's IEND, as a capture tool might.
+    fn with_text_chunk(png: &[u8]) -> Vec<u8> {
+        let text = b"Comment\0captured on hidden-machine";
+        let body = [b"tEXt".as_slice(), text].concat();
+        let mut out = png.to_vec();
+        let iend = out.windows(4).position(|w| w == b"IEND").unwrap() - 4;
+        let mut chunk = (body.len() as u32).to_be_bytes().to_vec();
+        chunk.extend_from_slice(&body);
+        chunk.extend_from_slice(&crc32(&body).to_be_bytes());
+        out.splice(iend..iend, chunk);
+        out
+    }
+
+    fn crc32(data: &[u8]) -> u32 {
+        let mut crc = !0u32;
+        for byte in data {
+            crc ^= *byte as u32;
+            for _ in 0..8 {
+                crc = if crc & 1 == 1 {
+                    (crc >> 1) ^ 0xEDB8_8320
+                } else {
+                    crc >> 1
+                };
+            }
+        }
+        !crc
     }
 
     #[test]

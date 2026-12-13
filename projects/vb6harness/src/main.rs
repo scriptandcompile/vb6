@@ -177,6 +177,11 @@ enum VisualCommand {
         /// else the Playwright browser cache).
         #[arg(long)]
         chromium: Option<PathBuf>,
+
+        /// Import IDE screenshots captured on the Windows VM: every
+        /// `<dir>/<test>.png` becomes a golden `ide.png`.
+        #[arg(long)]
+        ide_from: Option<PathBuf>,
     },
 
     /// List the available visual tests.
@@ -336,6 +341,34 @@ fn main() -> Result<()> {
                     1
                 };
 
+                // The IDE ground truth needs no VM here: it compares committed
+                // goldens, and the VM captures them once per form.
+                let mut ide_comparisons = Vec::new();
+                for test in &tests {
+                    if let Some(outcome) = visual::screenshot::compare_ide_golden(
+                        &test.stem,
+                        &golden_dir,
+                        &results_dir,
+                    )? {
+                        ide_comparisons.push(outcome);
+                    }
+                }
+                for outcome in &ide_comparisons {
+                    print!("{}", visual::screenshot::render_ide(outcome));
+                }
+                let missing_ide = visual::screenshot::missing_ide_goldens(&tests, &golden_dir);
+                if !missing_ide.is_empty() {
+                    println!(
+                        "No golden IDE screenshot for {}; capture it on the Windows VM, then run \
+                         `visual update --ide-from <dir>`",
+                        missing_ide.join(", ")
+                    );
+                }
+                let ide_offenders: Vec<_> = ide_comparisons
+                    .iter()
+                    .filter(|outcome| !outcome.tauri.matches_ide() || !outcome.wasm.matches_ide())
+                    .collect();
+
                 // Tier 3 is opt-in and permissive by design: pixel noise is
                 // reported, and only `--strict` promotes it to a failure.
                 if screenshot {
@@ -381,6 +414,31 @@ fn main() -> Result<()> {
                     }
                 }
 
+                // A ground-truth mismatch is a real signal, unlike Tier 3 noise:
+                // the IDE comparison is deliberately loose, so exceeding the
+                // budget with `--strict` set is worth failing on.
+                if !ide_offenders.is_empty() {
+                    let names: Vec<_> = ide_offenders
+                        .iter()
+                        .map(|outcome| outcome.stem.as_str())
+                        .collect();
+                    if strict {
+                        eprintln!(
+                            "IDE ground truth differs beyond {:.0}% of pixels for: {}; diff \
+                             images under {}",
+                            visual::screenshot::IDE_MISMATCH_TOLERANCE * 100.0,
+                            names.join(", "),
+                            results_dir.display()
+                        );
+                        exit_code = 1;
+                    } else {
+                        eprintln!(
+                            "IDE ground truth differs (advisory without --strict): {}",
+                            names.join(", ")
+                        );
+                    }
+                }
+
                 if exit_code != 0 {
                     std::process::exit(exit_code);
                 }
@@ -392,6 +450,7 @@ fn main() -> Result<()> {
                 golden_dir,
                 screenshot,
                 chromium,
+                ide_from,
             } => {
                 let workspace = workspace_root();
                 let forms_dir = resolve(forms_dir.as_deref(), &workspace, DEFAULT_VISUAL_FORMS_DIR);
@@ -418,6 +477,15 @@ fn main() -> Result<()> {
                 }
                 if screenshot {
                     visual::screenshot::update_tier3(&selected, &golden_dir, chromium.as_deref())?;
+                }
+                if let Some(captured) = &ide_from {
+                    let imported = visual::screenshot::import_ide_goldens(captured, &golden_dir)?;
+                    println!(
+                        "Imported {} IDE screenshot(s) from {} into {}",
+                        imported.len(),
+                        captured.display(),
+                        golden_dir.display()
+                    );
                 }
                 println!(
                     "Updated {} visual golden file set(s) in {}",

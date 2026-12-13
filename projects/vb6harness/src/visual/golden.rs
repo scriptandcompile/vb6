@@ -32,13 +32,11 @@ pub fn save(golden_dir: &Path, stem: &str, engine_label: &str, html: &str) -> Re
 }
 
 /// The golden screenshot path for one engine of a visual test.
-#[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
 pub fn png_path(golden_dir: &Path, stem: &str, engine_label: &str) -> PathBuf {
     golden_dir.join(stem).join(format!("{engine_label}.png"))
 }
 
 /// Load a golden screenshot, or `None` when it does not exist.
-#[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
 pub fn load_png(golden_dir: &Path, stem: &str, engine_label: &str) -> Result<Option<Vec<u8>>> {
     let path = png_path(golden_dir, stem, engine_label);
     if !path.exists() {
@@ -49,7 +47,6 @@ pub fn load_png(golden_dir: &Path, stem: &str, engine_label: &str) -> Result<Opt
 }
 
 /// Write (or overwrite) a golden screenshot file.
-#[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
 pub fn save_png(golden_dir: &Path, stem: &str, engine_label: &str, png: &[u8]) -> Result<()> {
     let path = png_path(golden_dir, stem, engine_label);
     if let Some(parent) = path.parent() {
@@ -60,7 +57,6 @@ pub fn save_png(golden_dir: &Path, stem: &str, engine_label: &str, png: &[u8]) -
 }
 
 /// Write a capture or diff image under `results_dir/<stem>/<name>`.
-#[cfg_attr(not(feature = "screenshot"), allow(dead_code))]
 pub fn save_result(results_dir: &Path, stem: &str, name: &str, bytes: &[u8]) -> Result<PathBuf> {
     let dir = results_dir.join(stem);
     fs::create_dir_all(&dir).with_context(|| format!("Failed to create {}", dir.display()))?;

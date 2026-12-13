@@ -26,5 +26,8 @@ tokio = { workspace = true, optional = true }
 # Tier 3 (`visual run --screenshot`): headless Chromium via Playwright.
 screenshot = ["dep:playwright-rs", "dep:tokio"]
 
+[dev-dependencies]
+tempfile.workspace = true
+
 [lints]
 workspace = true

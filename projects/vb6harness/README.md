@@ -16,14 +16,16 @@ top-level `Cargo.toml`).
 projects/
   vb6harness/         this crate
     src/engines/      vb6interpret / vb6compile / VB6.exe backends
-    src/visual/       Tier 1 visual harness (HTML structural comparison)
+    src/visual/       Tier 1/2 HTML comparison, Tier 3 screenshots
 tests/
   suite/              the test corpus (.bas modules)
     basic/
   golden/             committed expected output, one .txt per test module
   visual/
     forms/            the visual form corpus (.frm files)
-    golden/           committed rendered HTML, per form and engine
+    golden/           committed rendered HTML, plus PNG screenshots and the
+                      IDE ground truth, per form and engine
+    results/          latest actuals for diagnosis (gitignored)
 ```
 
 ## Quick start (no VB6 needed)
@@ -184,7 +186,7 @@ build is usually needed. Captures and the `tauri-vs-wasm.png` diff image land
 under `tests/visual/results/<form>/` (gitignored); the golden screenshots are
 `tests/visual/golden/<form>/{tauri,wasm}.png`. Tier 3 mismatches are advisory
 because font rendering varies between engines and hosts: `--strict` is what
-turns a >1%-of-piles difference into a failing build.
+turns a >1% difference into a failing build.
 
 In the capture page the form surface is drawn once, and the rendered
 `.vb6-form` wrapper is unwrapped into the shell: nesting it twice offsets every
@@ -192,6 +194,32 @@ control by that wrapper's border, and the pixel comparison measures the wrapper
 rather than the form. What is *not* captured is the real WASM host: the WASM
 capture is `HeadlessRenderer` HTML rather than the compiled WASM module driving
 a browser DOM, which stays a stretch goal.
+
+### VB6 IDE ground truth
+
+The VB6 IDE is the spec the renderers are supposed to match. Its screenshot is
+the ground truth, and it is compared against the two host captures by
+`visual run` — no VM, no browser, no cargo feature:
+
+```
+cargo run -p vb6harness -- visual run                      # compares ide.png
+cargo run -p vb6harness -- visual update --ide-from <dir>  # import VM captures
+```
+
+Getting `golden/<test>/ide.png` is the VM-only step: open the form in the VB6
+IDE on the Windows VM at 96 DPI, screenshot the form's *client area* (same size
+as the host capture, or the diff reports a size mismatch), and save it as
+`<dir>/<test>.png` named after the corpus test. `--ide-from` re-encodes each
+PNG into the golden, which drops the capture tool's metadata (timestamp, path,
+machine name) so none of it lands in git. Keep the capture directory itself out
+of the repo — `tests/visual/vm-capture/` is gitignored — and with it any VM
+host name, path, or SSH detail: the only thing that enters git is the pixels.
+
+GDI rasterizes fonts differently from Chromium, so the ground-truth budget is
+loose (`IDE_MISMATCH_TOLERANCE`, 20% of pixels) and a mismatch is advisory
+without `--strict`. The `ide-vs-tauri.png` / `ide-vs-wasm.png` diff images
+under `tests/visual/results/<test>/` are the useful artifact: they show whether
+a shift is a twip-conversion bug or acceptable rendering variance.
 
 ## Writing corpus tests
 
