@@ -295,14 +295,52 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
             &img.tooltip,
             img.tabindex,
         ),
-        LayoutLeaf::Shape(shape) => shape::render(
-            &shape.name,
-            style,
-            shape.is_default,
-            shape.is_cancel,
-            &shape.tooltip,
-            shape.tabindex,
-        ),
+        LayoutLeaf::Shape(shape) => {
+            // VB6 `Circle` is aspect-locked: a true circle of diameter
+            // `min(w, h)` centered in the bounding box (the IDE ground truth
+            // proves it), while `Oval` stretches an ellipse to fill the box.
+            // `border-radius: 50%` alone cannot express the circle on a
+            // stretched div, so the renderer narrows the CSS box to the
+            // centered square — same as the Line viewport clamp, the layout
+            // geometry stays the .frm bounding box.
+            let style = if shape.style.border_radius == Some(f32::NEG_INFINITY) {
+                let (w, h) = (shape.size.width, shape.size.height);
+                let d = w.min(h);
+                // CSS boxes are content-box: `width` names the content, so the
+                // 2px border grows the border-box to d+4 and the ring hangs
+                // out of the bbox (GDI draws the ring inside it). Shrink the
+                // content by 2×border-width so the border-box is exactly d.
+                let content = (d - 2.0 * shape.style.border_width.unwrap_or(0.0)).max(0.0);
+                let (dx, dy) = ((w - d) / 2.0, (h - d) / 2.0);
+                style
+                    .replace(
+                        &format!("; left: {:.1}px", shape.style.left.unwrap_or(0.0)),
+                        &format!("; left: {:.1}px", shape.style.left.unwrap_or(0.0) + dx),
+                    )
+                    .replace(
+                        &format!("; top: {:.1}px", shape.style.top.unwrap_or(0.0)),
+                        &format!("; top: {:.1}px", shape.style.top.unwrap_or(0.0) + dy),
+                    )
+                    .replace(
+                        &format!("; width: {:.1}px", w),
+                        &format!("; width: {:.1}px", content),
+                    )
+                    .replace(
+                        &format!("; height: {:.1}px", h),
+                        &format!("; height: {:.1}px", content),
+                    )
+            } else {
+                style.to_string()
+            };
+            shape::render(
+                &shape.name,
+                &style,
+                shape.is_default,
+                shape.is_cancel,
+                &shape.tooltip,
+                shape.tabindex,
+            )
+        }
         LayoutLeaf::Timer(_) | LayoutLeaf::Data(_) => {
             // Timer and Data have no visual output
             String::new()

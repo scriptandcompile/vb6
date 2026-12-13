@@ -31,7 +31,12 @@ pub fn build_shape_style(props: &ShapeProperties, _config: &LayoutConfig) -> Lay
         },
         border_radius: match props.shape {
             Shape::RoundedRectangle | Shape::RoundSquare => Some(props.border_width as f32),
-            Shape::Oval | Shape::Circle => Some(f32::INFINITY),
+            // Oval stretches an ellipse to the box: `border-radius: 50%` is exact.
+            // Circle is aspect-locked to a true circle, diameter `min(w, h)`
+            // centered in the box; NEG_INFINITY marks that sentinel and the
+            // renderer narrows the CSS box to the centered square.
+            Shape::Oval => Some(f32::INFINITY),
+            Shape::Circle => Some(f32::NEG_INFINITY),
             _ => None,
         },
         ..LayoutStyle::default()
@@ -135,7 +140,7 @@ mod tests {
     }
 
     #[test]
-    fn circle_has_infinite_border_radius() {
+    fn circle_has_aspect_locked_sentinel_radius() {
         let props = ShapeProperties {
             shape: Shape::Circle,
             border_width: 3,
@@ -143,19 +148,21 @@ mod tests {
         };
         let config = test_config();
         let style = build_shape_style(&props, &config);
-        assert_eq!(style.border_radius, Some(f32::INFINITY));
+        // Circle is a true circle of diameter min(w,h), centered — a
+        // NEG_INFINITY sentinel tells the renderer to narrow the CSS box.
+        assert_eq!(style.border_radius, Some(f32::NEG_INFINITY));
         assert_eq!(style.border.as_deref(), Some("3px solid ButtonText"));
     }
 
     #[test]
-    fn circle_default_width_has_infinite_border_radius() {
+    fn circle_default_width_has_aspect_locked_sentinel_radius() {
         let props = ShapeProperties {
             shape: Shape::Circle,
             ..Default::default()
         };
         let config = test_config();
         let style = build_shape_style(&props, &config);
-        assert_eq!(style.border_radius, Some(f32::INFINITY));
+        assert_eq!(style.border_radius, Some(f32::NEG_INFINITY));
     }
 
     #[test]

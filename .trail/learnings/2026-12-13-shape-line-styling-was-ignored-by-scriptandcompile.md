@@ -44,11 +44,15 @@ move in the layout output; the user insisted on that correction). The clamp
 edits only the svg's emitted width/height CSS declarations, whose format
 ({:.1}px from css.rs) the renderer reproduces.
 
-Also learned: Shape Oval/Circle uses border_radius = f32::INFINITY as the
-"full ellipse" sentinel; css.rs must serialize it as `border-radius: 50%`
-(otherwise it prints `inf`). Line color/width/coords are SVG geometry for
-the renderer — they must NOT leak into style_to_css as `line-*` declarations
-(invalid CSS dead weight, and they hid the real bug from golden HTML).
+Also learned: border_radius sentinels (css.rs serializes non-finite as
+`border-radius: 50%`, never `inf`): INFINITY = Oval (ellipse stretched to
+the box, exact at 50%); NEG_INFINITY = Circle — VB6's Circle is
+aspect-locked (true circle, diameter min(w,h), centered in the box, GDI
+ground-truth from ide.png), so the renderer narrows the CSS box to the
+centered square AND subtracts 2×border-width for the content-box border.
+Line color/width/coords are SVG geometry for the renderer — they must NOT
+leak into style_to_css as `line-*` declarations (invalid CSS dead weight,
+and they hid the real bug from golden HTML).
 
 Tier-3 goldens: regenerate PNGs with `cargo run --features screenshot -p
 vb6harness -- visual update shape_line --screenshot`; the `visual run` IDE

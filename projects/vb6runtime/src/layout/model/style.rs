@@ -203,12 +203,17 @@ const THREE_D_BOX_SHADOW: &str =
     "inset -1px -1px 0 rgb(128, 128, 128), inset 1px 1px 0 rgb(255, 255, 255)";
 
 /// Helper: compute the default border radius for a Shape based on its type.
+///
+/// `INFINITY` = Oval (stretch an ellipse to the box; CSS `50%` on the box);
+/// `NEG_INFINITY` = Circle (aspect-locked true circle the renderer must fit
+/// as a centered square).
 fn shape_border_radius(props: &vb6parse::language::ShapeProperties) -> Option<f32> {
     match props.shape {
         vb6parse::language::Shape::RoundedRectangle | vb6parse::language::Shape::RoundSquare => {
             Some(props.border_width as f32)
         }
-        vb6parse::language::Shape::Oval | vb6parse::language::Shape::Circle => Some(f32::INFINITY),
+        vb6parse::language::Shape::Oval => Some(f32::INFINITY),
+        vb6parse::language::Shape::Circle => Some(f32::NEG_INFINITY),
         _ => None,
     }
 }
