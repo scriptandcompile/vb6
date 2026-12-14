@@ -39,6 +39,9 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
             (false, true) => "line-through".to_string(),
             (false, false) => "none".to_string(),
         }),
+        // A VB6 RTL label anchors its caption at the control's left edge:
+        // RightToLeft flips the reading order, not the paragraph alignment.
+        // CSS `direction: rtl` also flips the (start) alignment, so pin it left.
         text_align: alignment_css(props.alignment),
         white_space: match props.word_wrap {
             WordWrap::NonWrapping => Some("normal".to_string()),
@@ -69,6 +72,13 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
     // Diff against VB6 defaults — set matching fields to None
     let defaults = LayoutStyle::default_label(config);
     style.diff_against(&defaults);
+
+    // The default diff removes the (redundant) `text-align: left` — but an RTL
+    // label must keep it: CSS `direction: rtl` moves the start side to the
+    // right, while VB6 keeps pinning the caption at the control's left edge.
+    if matches!(props.right_to_left, TextDirection::RightToLeft) && style.text_align.is_none() {
+        style.text_align = Some("left".to_string());
+    }
 
     style
 }
@@ -344,5 +354,27 @@ mod tests {
         let config = test_config();
         let style = build_label_style(&props, &config);
         assert_eq!(style.border, Some("none".to_string()));
+    }
+
+    #[test]
+    fn rtl_label_stays_left_anchored() {
+        let props = LabelProperties {
+            right_to_left: TextDirection::RightToLeft,
+            ..Default::default()
+        };
+        let style = build_label_style(&props, &test_config());
+        assert_eq!(style.direction, Some("rtl".to_string()));
+        assert_eq!(style.text_align, Some("left".to_string()));
+    }
+
+    #[test]
+    fn rtl_label_keeps_explicit_alignment() {
+        let props = LabelProperties {
+            right_to_left: TextDirection::RightToLeft,
+            alignment: Alignment::RightJustify,
+            ..Default::default()
+        };
+        let style = build_label_style(&props, &test_config());
+        assert_eq!(style.text_align, Some("right".to_string()));
     }
 }
