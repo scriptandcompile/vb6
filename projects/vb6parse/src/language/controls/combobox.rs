@@ -387,6 +387,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[allow(clippy::match_wildcard_for_single_variants)]
     fn list_reference_parsed_from_frx_pointer() {
         let mut props = Properties::new();
         props.insert("List", "\"comboboxes.frx\":00D4");

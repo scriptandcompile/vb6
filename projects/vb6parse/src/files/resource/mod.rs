@@ -929,6 +929,7 @@ mod tests {
     /// string-list record (`[u16 count][u16 0x0007]` then per item
     /// `[u16 len][ANSI bytes]`), then resolves it back by offset.
     #[test]
+    #[allow(clippy::cast_possible_truncation)]
     fn list_items_record_round_trips_by_offset() {
         let mut buffer = Vec::new();
         buffer.extend_from_slice(&[0x08, 0, 0, 0, b'l', b't', 0, 0, 0, 0, 0, 0]);
