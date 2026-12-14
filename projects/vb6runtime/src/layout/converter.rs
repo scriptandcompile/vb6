@@ -896,6 +896,12 @@ fn convert_control(
                         JustifyAlignment::LeftJustify => Some("left".to_string()),
                         JustifyAlignment::RightJustify => Some("right".to_string()),
                     },
+                    graphical: matches!(properties.style, vb6parse::language::Style::Graphical),
+                    flat: matches!(properties.appearance, vb6parse::language::Appearance::Flat),
+                    right_to_left: matches!(
+                        properties.right_to_left,
+                        vb6parse::language::TextDirection::RightToLeft
+                    ),
                 },
             ))))
         }

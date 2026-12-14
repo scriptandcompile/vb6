@@ -7,7 +7,7 @@ $log = Join-Path $out 'capture.log'
 Remove-Item (Join-Path $out 'done.flag') -ErrorAction SilentlyContinue
 Remove-Item $log -ErrorAction SilentlyContinue
 
-foreach ($stem in 'basic_label', 'command_button', 'control_states', 'labels', 'nested_containers', 'shape_line') {
+foreach ($stem in 'basic_label', 'checkboxes', 'command_button', 'control_states', 'labels', 'nested_containers', 'shape_line') {
     $exe = Join-Path $dir "$stem.exe"
     $png = Join-Path $out "$stem.png"
     if (-not (Test-Path $exe)) {

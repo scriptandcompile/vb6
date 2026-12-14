@@ -237,10 +237,13 @@ impl WebSysRenderer {
             style_parts.push("visibility: hidden");
         }
 
-        // Update opacity for enabled state. Labels express the disabled state
-        // as a gray text color instead (VB6), so never dim them.
+        // Update opacity for enabled state. Labels and checkboxes express the
+        // disabled state as a gray text color instead (VB6), so never dim them.
         style_parts.retain(|s| !s.trim().starts_with("opacity"));
-        if !enabled && !el.class_name().contains("vb6-label") {
+        if !enabled
+            && !el.class_name().contains("vb6-label")
+            && !el.class_name().contains("vb6-checkbox")
+        {
             style_parts.push("opacity: 0.5");
         }
 

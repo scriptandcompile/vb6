@@ -160,6 +160,14 @@ pub struct CheckBoxLayout {
     pub caption: Option<String>,
     /// "left" or "right" — whether the checkbox appears on the left or right.
     pub alignment: Option<String>,
+    /// `Style = Graphical`: the checkbox draws a classic button face with its
+    /// caption instead of a check square.
+    pub graphical: bool,
+    /// `Appearance = Flat`: the check square keeps its frame but VB6 drops
+    /// the 3D bevels — a plain dark border carries the check.
+    pub flat: bool,
+    /// `RightToLeft`: the caption's reading order flips; the box stays left.
+    pub right_to_left: bool,
 }
 
 impl Default for CheckBoxLayout {
@@ -177,6 +185,9 @@ impl Default for CheckBoxLayout {
             tabindex: None,
             caption: None,
             alignment: None,
+            graphical: false,
+            flat: false,
+            right_to_left: false,
         }
     }
 }
@@ -836,11 +847,11 @@ impl LayoutLeaf {
 
     /// The enabled flag fed to the generic `opacity: 0.5` style override.
     ///
-    /// Labels express their disabled state as a gray-text text color instead,
-    /// matching VB6, so they keep full opacity.
+    /// Labels and checkboxes express their disabled state as a gray-text
+    /// caption instead, matching VB6, so they keep full opacity.
     #[must_use]
     pub fn style_enabled(&self) -> bool {
-        self.enabled() || matches!(self, Self::Label(_))
+        self.enabled() || matches!(self, Self::Label(_) | Self::CheckBox(_))
     }
 
     /// Returns whether this leaf is enabled.

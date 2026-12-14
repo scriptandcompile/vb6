@@ -211,6 +211,18 @@ label.vb6-checkbox {
   font-size: var(--vb6-font-size);
 }
 
+/* VB6 keeps a gutter around the caption — measured from VM ground truth:
+   the caption pen sits ~5px right of the box's right edge, while an
+   `Alignment = Right` checkbox starts its caption 2px inside the control's
+   left edge (the check square moves to the right edge of the face). */
+label.vb6-checkbox input[type=checkbox] + span {
+  margin-left: 5px;
+}
+
+label.vb6-checkbox:not(.vb6-checkbox-graphical) > span:first-child {
+  margin-left: 2px;
+}
+
 label.vb6-optionbutton {
   display: flex;
   align-items: center;
@@ -223,15 +235,38 @@ label.vb6-optionbutton {
 label.vb6-checkbox input[type=checkbox] {
   vertical-align: middle;
   margin: 0;
-  box-shadow: inset -1px -1px 0 var(--vb6-button-border), inset 1px 1px 0 white;
+  /* Sunken frame — VM ground truth: outer top/left (160,160,160) with an
+     inner (105,105,105) line, inner bottom/right (227,227,227) fading to
+     the white bottom/right outer edge. */
+  box-sizing: border-box;
+  box-shadow: inset 1px 1px 0 rgb(105, 105, 105), inset -1px -1px 0 rgb(227, 227, 227);
   appearance: none;
   -webkit-appearance: none;
   width: 13px;
   height: 13px;
   background-color: white;
-  border: 1px solid var(--vb6-button-border);
+  border-style: solid;
+  border-width: 1px;
+  border-color: rgb(160, 160, 160) rgb(255, 255, 255) rgb(255, 255, 255)
+    rgb(160, 160, 160);
   cursor: pointer;
   position: relative;
+}
+
+/* Appearance = Flat: the check square keeps its frame but VB6 drops the
+   3D bevels — a plain 2px (100,100,100) border carries the checkmark. */
+label.vb6-checkbox input.vb6-checkbox-flat,
+input.vb6-checkbox.vb6-checkbox-flat {
+  border: 2px solid rgb(100, 100, 100);
+  box-shadow: none;
+  background-color: white;
+}
+
+/* VB6 hangs the check square from 3px inside the control's top edge,
+   rather than centering it in the (taller) caption line box. */
+label.vb6-checkbox input[type=checkbox] {
+  align-self: flex-start;
+  margin-top: 3px;
 }
 
 label.vb6-checkbox input[type=checkbox]:checked {
@@ -247,6 +282,41 @@ label.vb6-checkbox input[type=checkbox]:checked::before {
   color: black;
   font-size: 12px;
   line-height: 1;
+}
+
+/* A Value=Grayed checkbox paints its checkmark as a 1px dither of gray
+   and white (VM ground truth), not a solid glyph. */
+label.vb6-checkbox input.vb6-checkbox-state-grayed:checked::before,
+input.vb6-checkbox.vb6-checkbox-state-grayed:checked::before {
+  color: transparent;
+  background-image: conic-gradient(
+    rgb(105, 105, 105) 90deg,
+    white 90deg 180deg,
+    rgb(105, 105, 105) 180deg 270deg,
+    white 270deg
+  );
+  background-size: 2px 2px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Style = Graphical: a classic button face across the control carrying the
+   caption; measured from the VM ground truth (row-by-row border structure).
+   Value=0 raises the face (white highlight, gray shadow); Value=1 presses it. */
+label.vb6-checkbox-graphical {
+  justify-content: center;
+  border: 1px solid rgb(255, 255, 255);
+  border-right-color: rgb(105, 105, 105);
+  border-bottom-color: rgb(105, 105, 105);
+  box-shadow: inset 0 1px 0 rgb(227, 227, 227), inset 0 -1px 0 rgb(160, 160, 160);
+}
+
+label.vb6-checkbox-graphical.vb6-checkbox-graphical-checked {
+  /* Pressed face — VM ground truth: outer top/left (105,105,105) with an
+     inner (160,160,160) line, right/bottom white with inner (227,227,227). */
+  background-color: white;
+  border-color: rgb(105, 105, 105) white white rgb(105, 105, 105);
+  box-shadow: inset 1px 1px 0 rgb(160, 160, 160), inset -1px -1px 0 rgb(227, 227, 227);
 }
 
 label.vb6-optionbutton input[type=radio] {

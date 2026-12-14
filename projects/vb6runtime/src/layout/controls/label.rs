@@ -13,13 +13,9 @@ use vb6parse::language::{Activation, BackStyle, LabelProperties, TextDirection, 
 use super::super::LayoutConfig;
 use super::super::color::{color_to_css, mouse_pointer_css};
 use super::super::font_points_to_px;
-use super::super::model::style::{CssColor, LayoutStyle, alignment_css, font_weight_css};
-
-/// The disabled label text color: VB6 ignores the assigned `ForeColor` for a
-/// disabled Label and paints the caption in the system disabled-text color
-/// (COLOR_GRAYTEXT) — measured from the VM ground truth, where a disabled red
-/// label renders identical to a disabled black one.
-const DISABLED_TEXT_COLOR: CssColor = CssColor::Rgb(109, 109, 109);
+use super::super::model::style::{
+    DISABLED_TEXT_COLOR, LayoutStyle, alignment_css, font_weight_css,
+};
 
 /// Build CSS style for a Label control.
 pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> LayoutStyle {
@@ -34,6 +30,7 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
         } else {
             Some(color_to_css(&props.fore_color))
         },
+
         font_family: props.font.as_ref().map(|f| f.name.clone()),
         font_size: props
             .font
@@ -44,12 +41,15 @@ pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> Layo
             .font
             .as_ref()
             .map(|f| if f.italic { "italic" } else { "normal" }.to_string()),
-        text_decoration: props.font.as_ref().map(|f| match (f.underline, f.strikethrough) {
-            (true, true) => "underline line-through".to_string(),
-            (true, false) => "underline".to_string(),
-            (false, true) => "line-through".to_string(),
-            (false, false) => "none".to_string(),
-        }),
+        text_decoration: props
+            .font
+            .as_ref()
+            .map(|f| match (f.underline, f.strikethrough) {
+                (true, true) => "underline line-through".to_string(),
+                (true, false) => "underline".to_string(),
+                (false, true) => "line-through".to_string(),
+                (false, false) => "none".to_string(),
+            }),
         // A VB6 RTL label anchors its caption at the control's left edge:
         // RightToLeft flips the reading order, not the paragraph alignment.
         // CSS `direction: rtl` also flips the (start) alignment, so pin it left.

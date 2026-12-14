@@ -4,7 +4,7 @@ Set-Location $PSScriptRoot
 
 $vbExe = 'C:\Program Files (x86)\Microsoft Visual Studio\VB98\VB6.EXE'
 
-foreach ($stem in 'basic_label', 'command_button', 'control_states', 'labels', 'nested_containers', 'shape_line') {
+foreach ($stem in 'basic_label', 'checkboxes', 'command_button', 'control_states', 'labels', 'nested_containers', 'shape_line') {
     if (-not (Test-Path "$stem.exe")) {
         & $vbExe /make "$stem.vbp"
     }

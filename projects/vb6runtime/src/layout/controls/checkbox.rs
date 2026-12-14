@@ -5,18 +5,26 @@
 //! - `fore_color` → `color`
 //! - `font` → `font_family`, `font_size`, `font_weight`, `font_style`, `text_decoration`
 
-use vb6parse::language::{CheckBoxProperties, OptionButtonProperties, TextDirection};
+use vb6parse::language::{Activation, CheckBoxProperties, OptionButtonProperties, TextDirection};
 
 use super::super::LayoutConfig;
 use super::super::color::{color_to_css, mouse_pointer_css};
 use super::super::font_points_to_px;
-use super::super::model::style::{LayoutStyle, font_weight_css};
+use super::super::model::style::{DISABLED_TEXT_COLOR, LayoutStyle, font_weight_css};
 
 /// Build CSS style for a CheckBox control.
 pub fn build_checkbox_style(props: &CheckBoxProperties, config: &LayoutConfig) -> LayoutStyle {
+    // VB6 paints a disabled caption in the system disabled-text color,
+    // ignoring the assigned ForeColor. A grayed (Value=2) checkbox keeps its
+    // caption black; only its checkmark grays (verified on the VM capture).
+    let caption_is_disabled = matches!(props.enabled, Activation::Disabled);
     let mut style = LayoutStyle {
         background_color: Some(color_to_css(&props.back_color)),
-        color: Some(color_to_css(&props.fore_color)),
+        color: if caption_is_disabled {
+            Some(DISABLED_TEXT_COLOR)
+        } else {
+            Some(color_to_css(&props.fore_color))
+        },
         ..LayoutStyle::default()
     };
 
@@ -44,11 +52,11 @@ pub fn build_checkbox_style(props: &CheckBoxProperties, config: &LayoutConfig) -
     };
 
     style.cursor = mouse_pointer_css(props.mouse_pointer);
-    style.direction = if matches!(props.right_to_left, TextDirection::RightToLeft) {
-        Some("rtl".to_string())
-    } else {
-        None
-    };
+    // NOTE: RightToLeft deliberately does NOT set LayoutStyle.direction: the
+    // wrapper is a flex container and `direction: rtl` on it would reverse the
+    // box/caption order, while VB6 keeps the box at the left and only flips
+    // the caption's reading order. The renderer applies the direction to the
+    // caption itself instead.
 
     // Diff against VB6 defaults — set matching fields to None
     let defaults = LayoutStyle::default_checkbox(config);

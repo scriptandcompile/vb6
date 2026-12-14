@@ -404,8 +404,42 @@ mod tests {
         }
         let html = renderer.render_leaf(&leaf);
         assert!(html.contains(r#"type="checkbox""#));
-        assert!(html.contains("opacity: 0.5"));
-        assert!(!html.contains("checked"));
+        // VB6 keeps the box and shows a gray check: no opacity dimming, the
+        // grayed state rides on the check glyph and the caption color.
+        assert!(html.contains("vb6-checkbox-state-grayed"));
+        assert!(html.contains("checked"));
+        assert!(html.contains("disabled"));
+        assert!(!html.contains("opacity"));
+    }
+
+    #[test]
+    fn render_graphical_checkbox_button_face() {
+        let renderer = TauriRenderer;
+        let mut leaf = make_checkbox("chkGraphical");
+        if let LayoutLeaf::CheckBox(ref mut l) = leaf {
+            l.graphical = true;
+            l.checked = "True".into();
+            l.caption = Some("Go".into());
+        }
+        let html = renderer.render_leaf(&leaf);
+        assert!(html.contains("vb6-checkbox-graphical vb6-checkbox-graphical-checked"));
+        assert!(!html.contains("<input"));
+        assert!(html.contains(">Go</span>"));
+    }
+
+    #[test]
+    fn render_rtl_checkbox_flips_caption_not_layout() {
+        let renderer = TauriRenderer;
+        let mut leaf = make_checkbox("chkRtl");
+        if let LayoutLeaf::CheckBox(ref mut l) = leaf {
+            l.right_to_left = true;
+            l.caption = Some("Right".into());
+        }
+        let html = renderer.render_leaf(&leaf);
+        // The box stays at the left; only the caption's reading order flips.
+        assert!(html.contains(r#"><input type="checkbox""#));
+        assert!(html.contains(r#"<span style="direction: rtl">Right</span>"#));
+        assert!(!html.contains("direction: rtl;"));
     }
 
     #[test]

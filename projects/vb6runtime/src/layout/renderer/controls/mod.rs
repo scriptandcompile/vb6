@@ -186,6 +186,9 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
             cb.tabindex,
             &cb.caption,
             &cb.alignment,
+            cb.graphical,
+            cb.flat,
+            cb.right_to_left,
         ),
         LayoutLeaf::OptionButton(ob) => optionbutton::render(
             &ob.name,
@@ -244,7 +247,10 @@ pub fn render_leaf_html(leaf: &LayoutLeaf, style: &str) -> String {
             let (vw, vh) = (line.size.width.max(stroke), line.size.height.max(stroke));
             // The `<line>` endpoints are stored in form coordinates and must
             // be rebased onto the viewport, centered within the grown axis.
-            let (origin_x, origin_y) = (line.style.left.unwrap_or(0.0), line.style.top.unwrap_or(0.0));
+            let (origin_x, origin_y) = (
+                line.style.left.unwrap_or(0.0),
+                line.style.top.unwrap_or(0.0),
+            );
             let (ox, oy) = ((vw - line.size.width) / 2.0, (vh - line.size.height) / 2.0);
             let x1 = line.style.line_x1.unwrap_or(origin_x) - origin_x + ox;
             let y1 = line.style.line_y1.unwrap_or(origin_y) - origin_y + oy;

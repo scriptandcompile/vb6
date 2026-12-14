@@ -22,6 +22,10 @@ pub enum CssColor {
     Named(String),
 }
 
+/// The color VB6 uses for disabled or grayed caption text (COLOR_GRAYTEXT,
+/// measured from the VM ground truth).
+pub const DISABLED_TEXT_COLOR: CssColor = CssColor::Rgb(109, 109, 109);
+
 impl CssColor {
     /// Returns the color formatted as a CSS `rgb(r, g, b)` or named value.
     #[must_use]
