@@ -114,7 +114,15 @@ Begin VB.Form labels
    End
    Begin VB.Label lblStrike 
       Caption         =   "Struck-through text"
-      FontStrikethrough =   -1
+      BeginProperty Font 
+         Name            =   "MS Sans Serif"
+         Size            =   8
+         Charset         =   0
+         Weight          =   400
+         Underline       =   0
+         Italic          =   0
+         Strikethrough   =   -1
+      EndProperty 
       Left            =   150
       Top             =   5940
       Width           =   5850
