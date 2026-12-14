@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "last_updated": "2026-12-14T00:16:46Z",
+  "last_updated": "2026-12-14T21:10:46Z",
   "snapshots": [
     {
       "timestamp": "2026-09-13T20:59:31Z",
@@ -579,38 +579,72 @@
           "percent": 75.22
         }
       }
+    },
+    {
+      "timestamp": "2026-12-14T21:10:46Z",
+      "commit_sha": "20af84e3ce507d9ec79a4ed603d9f9b302db705f",
+      "commit_message": "feat(visual): comboboxes corpus capturing the VM ground truth set",
+      "coverage": {
+        "line_coverage": 75.47,
+        "function_coverage": 67.21,
+        "region_coverage": 75.45
+      },
+      "tests": {
+        "total": 6169,
+        "lib_tests": 205,
+        "doc_tests": 123,
+        "integration_tests": 5841,
+        "fuzz_targets": 0
+      },
+      "details": {
+        "lines": {
+          "covered": 14679,
+          "total": 19451,
+          "percent": 75.47
+        },
+        "functions": {
+          "covered": 1035,
+          "total": 1540,
+          "percent": 67.21
+        },
+        "regions": {
+          "covered": 17143,
+          "total": 22721,
+          "percent": 75.45
+        }
+      }
     }
   ],
   "coverage_summary": {
     "line_coverage": {
-      "latest": 75.23,
-      "trend": "stable",
-      "change_percent": 0.0,
+      "latest": 75.47,
+      "trend": "improving",
+      "change_percent": 0.24,
       "best": 76.84,
       "worst": 75.23,
-      "average": 76.33
+      "average": 76.29
     },
     "function_coverage": {
-      "latest": 66.82,
-      "trend": "stable",
-      "change_percent": 0.0,
-      "best": 67.04,
+      "latest": 67.21,
+      "trend": "improving",
+      "change_percent": 0.39,
+      "best": 67.21,
       "worst": 66.12,
-      "average": 66.42
+      "average": 66.46
     },
     "region_coverage": {
-      "latest": 75.22,
-      "trend": "stable",
-      "change_percent": 0.0,
+      "latest": 75.45,
+      "trend": "improving",
+      "change_percent": 0.23,
       "best": 77.81,
       "worst": 75.22,
-      "average": 76.85
+      "average": 76.78
     },
     "test_count": {
-      "latest": 6164,
+      "latest": 6169,
       "trend": "stable",
-      "change_count": 0,
-      "growth_rate": 0.0
+      "change_count": 5,
+      "growth_rate": 0.08
     }
   }
 }
