@@ -57,7 +57,12 @@ pub(crate) fn parse_fragment(html: &str) -> Vec<Node> {
     while index < html.len() {
         let rest = &html[index..];
         if !rest.starts_with('<') {
-            let next = rest[1..].find('<').map_or(rest.len(), |p| p + 1);
+            // Skip the whole first character: it may be multibyte (the
+            // fragments carry Unicode captions).
+            let first_len = rest.chars().next().map_or(0, |c| c.len_utf8());
+            let next = rest[first_len..]
+                .find('<')
+                .map_or(rest.len(), |p| p + first_len);
             stack.last_mut().unwrap().push_text(&rest[..next]);
             index += next;
             continue;
