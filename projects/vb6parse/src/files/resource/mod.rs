@@ -911,7 +911,7 @@ impl FormResourceFile {
     }
 }
 
-/// Decodes one ListItems payload: the raw single bytes (ISO-8859-1) VB6
+/// Decodes one `ListItems` payload: the raw single bytes (ISO-8859-1) VB6
 /// stores after the item's size; some records pad with a trailing NUL.
 fn decode_list_item(bytes: &[u8]) -> String {
     let chars = bytes
