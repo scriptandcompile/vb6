@@ -738,7 +738,7 @@ impl FormResourceFile {
             }
 
             let item_bytes = &buffer[item_start..item_end];
-            let item_string = String::from_utf8_lossy(item_bytes).to_string();
+            let item_string = decode_list_item(item_bytes);
             items.push(item_string);
 
             current_offset = item_end;
@@ -908,5 +908,42 @@ impl FormResourceFile {
     #[must_use]
     pub fn file_size(&self) -> usize {
         self.buffer.len()
+    }
+}
+
+/// Decodes one ListItems payload: the raw single bytes (ISO-8859-1) VB6
+/// stores after the item's size; some records pad with a trailing NUL.
+fn decode_list_item(bytes: &[u8]) -> String {
+    let chars = bytes
+        .iter()
+        .map(|&byte| char::from(byte))
+        .collect::<String>();
+    chars.trim_end_matches('\u{0}').to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Builds a `.frx` with the 12-byte prologue VB6 IDE writes and one
+    /// string-list record (`[u16 count][u16 0x0007]` then per item
+    /// `[u16 len][ANSI bytes]`), then resolves it back by offset.
+    #[test]
+    fn list_items_record_round_trips_by_offset() {
+        let mut buffer = Vec::new();
+        buffer.extend_from_slice(&[0x08, 0, 0, 0, b'l', b't', 0, 0, 0, 0, 0, 0]);
+        let list_offset = buffer.len() as u32;
+        buffer.extend_from_slice(&2u16.to_le_bytes());
+        buffer.extend_from_slice(&0x0007u16.to_le_bytes());
+        for item in [b"First".as_slice(), b"Second item".as_slice()] {
+            buffer.extend_from_slice(&(item.len() as u16).to_le_bytes());
+            buffer.extend_from_slice(item);
+        }
+
+        let file = FormResourceFile::parse("test.frx", buffer).unwrap_or_fail();
+        let items = file
+            .get_list_items(list_offset as usize)
+            .expect("ListItems entry at the List offset");
+        assert_eq!(items, ["First", "Second item"]);
     }
 }

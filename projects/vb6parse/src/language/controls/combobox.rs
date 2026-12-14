@@ -269,6 +269,17 @@ impl Serialize for ComboBoxProperties {
     }
 }
 
+/// Parses a VB6 form resource reference like `"comboboxes.frx":0000`
+/// (optionally with a leading `$` memo marker) into a filename and a byte
+/// offset into the resource file.
+fn parse_frx_reference(value: &str) -> Option<(String, u32)> {
+    let value = value.trim().trim_start_matches('$');
+    let rest = value.strip_prefix('"')?;
+    let (name, offset) = rest.split_once("\":")?;
+    let offset = u32::from_str_radix(offset.trim(), 16).ok()?;
+    Some((name.to_string(), offset))
+}
+
 impl From<Properties> for ComboBoxProperties {
     fn from(prop: Properties) -> Self {
         let mut combobox_prop = ComboBoxProperties::default();
@@ -308,8 +319,15 @@ impl From<Properties> for ComboBoxProperties {
         combobox_prop.left = prop.get_i32("Left", combobox_prop.left);
         combobox_prop.locked = prop.get_bool("Locked", combobox_prop.locked);
 
-        // TODO: Handle ReferenceOrValue for list
-        // list
+        // The design-time items ride in the form resource: `List` is stored
+        // as a reference into the `.frx`, e.g. `List = "comboboxes.frx":0000`.
+        combobox_prop.list = match prop.get("List") {
+            Some(value) => match parse_frx_reference(value) {
+                Some((filename, offset)) => ReferenceOrValue::Reference { filename, offset },
+                None => combobox_prop.list,
+            },
+            None => combobox_prop.list,
+        };
 
         // TODO: Handle ReferenceOrValue for item_data
         // item_data
@@ -361,5 +379,35 @@ impl From<Properties> for ComboBoxProperties {
         }
 
         combobox_prop
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn list_reference_parsed_from_frx_pointer() {
+        let mut props = Properties::new();
+        props.insert("List", "\"comboboxes.frx\":00D4");
+        let props = ComboBoxProperties::from(props);
+        match &props.list {
+            ReferenceOrValue::Reference { filename, offset } => {
+                assert_eq!(filename, "comboboxes.frx");
+                assert_eq!(*offset, 0x00D4);
+            }
+            other => panic!("expected a List reference, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn list_without_frx_pointer_stays_inline() {
+        let mut props = Properties::new();
+        props.insert("List", "empty");
+        let props = ComboBoxProperties::from(props);
+        assert!(matches!(
+            props.list,
+            ReferenceOrValue::Value(items) if items.is_empty()
+        ));
     }
 }

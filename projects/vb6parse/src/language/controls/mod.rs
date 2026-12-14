@@ -1200,6 +1200,12 @@ impl Control {
         &self.kind
     }
 
+    /// Returns a mutable reference to the control kind.
+    #[must_use]
+    pub fn kind_mut(&mut self) -> &mut ControlKind {
+        &mut self.kind
+    }
+
     /// Consumes the control and returns its name.
     #[must_use]
     pub fn into_name(self) -> String {
