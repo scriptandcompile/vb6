@@ -23,10 +23,13 @@ impl TryFrom<&PropertyGroup> for Font {
             ));
         }
 
+        // .frm text quotes the font name (`Name            =   "Verdana"`). The CST keeps
+        // that quoting for source fidelity, so strip it to get the font name itself.
         let name = group
             .properties
             .get("Name")
             .and_then(|name| name.as_ref().left())
+            .map(|name| name.trim().trim_matches('"'))
             .ok_or_else(|| "Missing 'Name' property".to_string())?;
 
         let size = group
@@ -72,7 +75,7 @@ impl TryFrom<&PropertyGroup> for Font {
             .ok_or_else(|| "Missing 'Strikethrough' property".to_string())?;
 
         Ok(Font {
-            name: name.clone(),
+            name: name.to_string(),
             size,
             charset,
             weight,
@@ -88,7 +91,11 @@ impl From<&Font> for PropertyGroup {
     fn from(font: &Font) -> Self {
         let mut properties = HashMap::new();
 
-        properties.insert("Name".to_string(), Either::Left(font.name.clone()));
+        // Re-quote the name so the group serializes back as valid .frm text.
+        properties.insert(
+            "Name".to_string(),
+            Either::Left(format!("\"{}\"", font.name)),
+        );
         properties.insert("Size".to_string(), Either::Left(font.size.to_string()));
         properties.insert(
             "Charset".to_string(),
@@ -119,4 +126,46 @@ impl From<&Font> for PropertyGroup {
 // Helper function
 fn parse_vb6_bool(s: &str) -> bool {
     matches!(s, "-1" | "True" | "true")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn font_group(name: &str) -> PropertyGroup {
+        let properties = [
+            ("Name", name.to_string()),
+            ("Size", "12.5".to_string()),
+            ("Charset", "1".to_string()),
+            ("Weight", "400".to_string()),
+            ("Underline", "0".to_string()),
+            ("Italic", "-1".to_string()),
+            ("Strikethrough", "0".to_string()),
+        ]
+        .into_iter()
+        .map(|(k, v)| (k.to_string(), Either::Left(v)))
+        .collect();
+        PropertyGroup {
+            name: "Font".to_string(),
+            guid: None,
+            properties,
+        }
+    }
+
+    #[test]
+    fn font_name_drops_the_frm_quotes() {
+        let font = Font::try_from(&font_group("\"MS Sans Serif\"")).unwrap();
+        assert_eq!(font.name, "MS Sans Serif");
+        assert!(font.italic);
+    }
+
+    #[test]
+    fn font_name_round_trips_through_the_group() {
+        let font = Font::try_from(&font_group("\"Verdana\"")).unwrap();
+        let group = PropertyGroup::from(&font);
+        let quoted = group.properties["Name"].as_ref().left().unwrap();
+        assert_eq!(quoted, "\"Verdana\"");
+        let back = Font::try_from(&group).unwrap();
+        assert_eq!(back.name, font.name);
+    }
 }
