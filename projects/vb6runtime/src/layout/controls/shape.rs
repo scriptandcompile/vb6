@@ -190,10 +190,7 @@ mod tests {
         let config = test_config();
         let style = build_shape_style(&props, &config);
         // Bare Shape is Transparent-backed → Opaque must paint the fill
-        assert_eq!(
-            style.background_color,
-            Some(CssColor::Rgb(128, 128, 128))
-        );
+        assert_eq!(style.background_color, Some(CssColor::Rgb(128, 128, 128)));
     }
 
     #[test]
@@ -210,7 +207,10 @@ mod tests {
         let config = test_config();
         let style = build_shape_style(&props, &config);
         assert_eq!(style.border_width, Some(3.0));
-        assert_eq!(style.border.as_deref(), Some("3px solid rgb(128, 128, 128)"));
+        assert_eq!(
+            style.border.as_deref(),
+            Some("3px solid rgb(128, 128, 128)")
+        );
     }
 
     #[test]
