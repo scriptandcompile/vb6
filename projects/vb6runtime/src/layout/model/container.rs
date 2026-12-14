@@ -834,6 +834,15 @@ impl LayoutLeaf {
         }
     }
 
+    /// The enabled flag fed to the generic `opacity: 0.5` style override.
+    ///
+    /// Labels express their disabled state as a gray-text text color instead,
+    /// matching VB6, so they keep full opacity.
+    #[must_use]
+    pub fn style_enabled(&self) -> bool {
+        self.enabled() || matches!(self, Self::Label(_))
+    }
+
     /// Returns whether this leaf is enabled.
     #[must_use]
     pub fn enabled(&self) -> bool {

@@ -3295,9 +3295,12 @@ mod tests {
         let handle = load_form(&FormRoot::Form(form), vec![], &config);
         let renderer = renderer::TauriRenderer;
         let html = render(handle, &renderer);
-        // Runtime state (visibility, enabled) must always be inline
+        // Runtime state (visibility, enabled) must always be inline.
+        // A disabled Label expresses the disabled state as the disabled-text
+        // color instead of the generic `opacity: 0.5` override (VB6 behavior).
         assert!(html.contains("visibility: hidden"));
-        assert!(html.contains("opacity: 0.5"));
+        assert!(html.contains("color: rgb(109, 109, 109)"));
+        assert!(!html.contains("opacity: 0.5"));
     }
 
     #[test]

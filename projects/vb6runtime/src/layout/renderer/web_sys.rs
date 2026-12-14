@@ -237,9 +237,10 @@ impl WebSysRenderer {
             style_parts.push("visibility: hidden");
         }
 
-        // Update opacity for enabled state
+        // Update opacity for enabled state. Labels express the disabled state
+        // as a gray text color instead (VB6), so never dim them.
         style_parts.retain(|s| !s.trim().starts_with("opacity"));
-        if !enabled {
+        if !enabled && !el.class_name().contains("vb6-label") {
             style_parts.push("opacity: 0.5");
         }
 
@@ -415,7 +416,7 @@ impl Renderer for WebSysRenderer {
 
     #[cfg(any(target_arch = "wasm32", feature = "wasm"))]
     fn render_leaf(&self, leaf: &LayoutLeaf) -> Element {
-        let style = self.style_attr(&leaf.style(), leaf.visible(), leaf.enabled());
+        let style = self.style_attr(&leaf.style(), leaf.visible(), leaf.style_enabled());
         let html = crate::layout::renderer::controls::render_leaf_html(leaf, &style);
         html_to_element(&self.doc, &html)
     }

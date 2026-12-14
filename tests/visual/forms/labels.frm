@@ -172,7 +172,7 @@ Begin VB.Form labels
       Height          =   300
    End
    Begin VB.Label lblDisabledRed 
-      Caption         =   "Disabled still keeps red ink"
+      Caption         =   "Disabled red ink turns gray"
       ForeColor       =   &HFF&
       Enabled         =   0
       Left            =   6300

@@ -78,7 +78,7 @@ impl Renderer for TauriRenderer {
     }
 
     fn render_leaf(&self, leaf: &LayoutLeaf) -> String {
-        let style = self.style_attr(leaf.style(), leaf.visible(), leaf.enabled());
+        let style = self.style_attr(leaf.style(), leaf.visible(), leaf.style_enabled());
         controls::render_leaf_html(leaf, &style)
     }
 

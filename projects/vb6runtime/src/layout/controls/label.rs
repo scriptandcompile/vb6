@@ -8,21 +8,32 @@
 //! - `word_wrap` → `white_space`
 //! - `back_style` → `background_color` (Transparent → None)
 
-use vb6parse::language::{BackStyle, LabelProperties, TextDirection, WordWrap};
+use vb6parse::language::{Activation, BackStyle, LabelProperties, TextDirection, WordWrap};
 
 use super::super::LayoutConfig;
 use super::super::color::{color_to_css, mouse_pointer_css};
 use super::super::font_points_to_px;
-use super::super::model::style::{LayoutStyle, alignment_css, font_weight_css};
+use super::super::model::style::{CssColor, LayoutStyle, alignment_css, font_weight_css};
+
+/// The disabled label text color: VB6 ignores the assigned `ForeColor` for a
+/// disabled Label and paints the caption in the system disabled-text color
+/// (COLOR_GRAYTEXT) — measured from the VM ground truth, where a disabled red
+/// label renders identical to a disabled black one.
+const DISABLED_TEXT_COLOR: CssColor = CssColor::Rgb(109, 109, 109);
 
 /// Build CSS style for a Label control.
 pub fn build_label_style(props: &LabelProperties, config: &LayoutConfig) -> LayoutStyle {
+    let disabled = matches!(props.enabled, Activation::Disabled);
     let mut style = LayoutStyle {
         background_color: match props.back_style {
             BackStyle::Transparent => None,
             BackStyle::Opaque => Some(color_to_css(&props.back_color)),
         },
-        color: Some(color_to_css(&props.fore_color)),
+        color: if disabled {
+            Some(DISABLED_TEXT_COLOR)
+        } else {
+            Some(color_to_css(&props.fore_color))
+        },
         font_family: props.font.as_ref().map(|f| f.name.clone()),
         font_size: props
             .font
@@ -365,6 +376,29 @@ mod tests {
         let style = build_label_style(&props, &test_config());
         assert_eq!(style.direction, Some("rtl".to_string()));
         assert_eq!(style.text_align, Some("left".to_string()));
+    }
+
+    #[test]
+    fn disabled_label_uses_disabled_text_color() {
+        let props = LabelProperties {
+            enabled: Activation::Disabled,
+            fore_color: Color::new(255, 0, 0),
+            ..Default::default()
+        };
+        let style = build_label_style(&props, &test_config());
+        // VB6 ignores the assigned ForeColor for disabled labels: the caption
+        // is painted in the system disabled-text color, not dimmed red ink.
+        assert_eq!(style.color, Some(CssColor::Rgb(109, 109, 109)));
+    }
+
+    #[test]
+    fn enabled_label_keeps_fore_color() {
+        let props = LabelProperties {
+            fore_color: Color::new(255, 0, 0),
+            ..Default::default()
+        };
+        let style = build_label_style(&props, &test_config());
+        assert_eq!(style.color, Some(CssColor::Rgb(255, 0, 0)));
     }
 
     #[test]
